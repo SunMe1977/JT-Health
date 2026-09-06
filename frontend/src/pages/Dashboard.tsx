@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { defineAbilitiesFor } from '../abilities'
 import { api, getUser } from '../api'
 import { formatDateTime } from '../format'
 import type { AuditEntry, DashboardSummary } from '../types'
 
 export default function Dashboard() {
   const user = getUser()
+  const ability = defineAbilitiesFor(user)
+  const canReadAudit = ability.can('read', 'Audit')
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     api.dashboard().then(setSummary).catch((e: Error) => setError(e.message))
-    if (user && user.role !== 'MITARBEITER') {
+    if (canReadAudit) {
       api.audit().then((rows) => setAudit(rows.slice(0, 8))).catch(() => undefined)
     }
-  }, [user])
+  }, [canReadAudit])
 
   return (
     <>
@@ -51,7 +54,7 @@ export default function Dashboard() {
             <button className="secondary">Zu den Patienten</button>
           </Link>
         </div>
-        {user && user.role !== 'MITARBEITER' && (
+        {canReadAudit && (
           <div className="card">
             <b>Audit Log</b>
             <p className="muted">Wer hat wann welchen AI-Workflow ausgeführt?</p>
@@ -62,7 +65,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {user && user.role !== 'MITARBEITER' && audit.length > 0 && (
+      {canReadAudit && audit.length > 0 && (
         <>
           <h3 className="section-title">Letzte AI-Aktivitäten</h3>
           <table>

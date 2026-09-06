@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api, getUser } from '../api'
 import { formatDateTime, formatDate, todayLocal } from '../format'
 import type { Document, PatientDetail } from '../types'
@@ -8,7 +9,9 @@ export default function PatientDetail() {
   const { id } = useParams()
   const patientId = Number(id)
   const user = getUser()
-  const canGenerate = user?.role === 'THERAPIST' || user?.role === 'ADMIN'
+  const ability = defineAbilitiesFor(user)
+  const canGenerate = ability.can('generate', 'Document')
+  const canWriteNotes = ability.can('create', 'Note')
 
   const [detail, setDetail] = useState<PatientDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -203,7 +206,7 @@ export default function PatientDetail() {
             </div>
           </div>
         ))}
-        {user && user.role !== 'MITARBEITER' && (
+        {canWriteNotes && (
           <>
             <textarea
               style={{ marginTop: 12 }}
@@ -237,7 +240,7 @@ export default function PatientDetail() {
               {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''}
             </div>
             <pre className="draft">{doc.content ?? doc.aiDraft}</pre>
-            {doc.status === 'DRAFT' && canGenerate && (
+            {canManageDocument(ability, doc) && (
               <div className="row" style={{ marginTop: 10 }}>
                 <button onClick={() => approveDoc(doc)}>Freigeben</button>
                 <button className="secondary" onClick={() => openDocForEdit(doc)}>

@@ -65,6 +65,10 @@ public class DocumentationService {
     @Transactional
     public Document approve(Long organisationId, String actor, Long patientId, Long documentId, String content) {
         Documentation documentation = requireDocument(organisationId, patientId, documentId);
+        if (documentation.getStatus() != DocumentStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Nur Entwuerfe koennen freigegeben werden");
+        }
         Patient patient = documentation.getPatient();
         documentation.setContent(content == null || content.isBlank() ? documentation.getAiDraft() : content);
         documentation.setStatus(DocumentStatus.APPROVED);
@@ -82,6 +86,10 @@ public class DocumentationService {
     @Transactional
     public Document reject(Long organisationId, String actor, Long patientId, Long documentId) {
         Documentation documentation = requireDocument(organisationId, patientId, documentId);
+        if (documentation.getStatus() != DocumentStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Nur Entwuerfe koennen abgelehnt werden");
+        }
         Patient patient = documentation.getPatient();
         documentation.setStatus(DocumentStatus.REJECTED);
         documentation.touch();

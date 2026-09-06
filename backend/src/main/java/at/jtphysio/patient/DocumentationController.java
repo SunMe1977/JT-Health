@@ -48,7 +48,7 @@ public class DocumentationController {
     }
 
     @PostMapping("/{documentId}/approve")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
     public Document approve(@PathVariable Long patientId, @PathVariable Long documentId,
                             @RequestBody ApproveRequest request) {
         return documentationService.approve(securityService.organisationId(),
@@ -56,7 +56,7 @@ public class DocumentationController {
     }
 
     @PostMapping("/{documentId}/reject")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
     public Document reject(@PathVariable Long patientId, @PathVariable Long documentId) {
         return documentationService.reject(securityService.organisationId(),
             securityService.username(), patientId, documentId);

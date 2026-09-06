@@ -1,5 +1,6 @@
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
-import { getUser, roleLabel } from './api'
+import { defineAbilitiesFor } from './abilities'
+import { roleLabel } from './api'
 import { useAuth } from './auth'
 import Admin from './pages/Admin'
 import AuditLog from './pages/AuditLog'
@@ -20,12 +21,14 @@ export default function App() {
     )
   }
 
+  const ability = defineAbilitiesFor(user)
+  const canReadAudit = ability.can('read', 'Audit')
+  const canManageAdmin = ability.can('manage', 'Admin')
+
   const navItems = [{ to: '/', label: 'Dashboard' }]
   navItems.push({ to: '/patients', label: 'Patienten' })
-  if (user.role !== 'MITARBEITER') navItems.push({ to: '/audit', label: 'Audit Log' })
-  if (user.role === 'ADMIN') navItems.push({ to: '/admin', label: 'Admin' })
-
-  const stored = getUser()
+  if (canReadAudit) navItems.push({ to: '/audit', label: 'Audit Log' })
+  if (canManageAdmin) navItems.push({ to: '/admin', label: 'Admin' })
 
   return (
     <>
@@ -55,8 +58,8 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/patients" element={<Patients />} />
           <Route path="/patients/:id" element={<PatientDetail />} />
-          {stored && stored.role !== 'MITARBEITER' && <Route path="/audit" element={<AuditLog />} />}
-          {stored && stored.role === 'ADMIN' && <Route path="/admin" element={<Admin />} />}
+          {canReadAudit && <Route path="/audit" element={<AuditLog />} />}
+          {canManageAdmin && <Route path="/admin" element={<Admin />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
