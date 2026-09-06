@@ -1,13 +1,20 @@
+# JT-Health Demo — Docker Compose Stack
+# Best Practice: DB nicht an Host publizieren (nur intern), Backend auf freiem Port.
+# Secrets kommen aus .env (nie im Repo). Build + Run.
+
 services:
   db:
     image: postgres:17-alpine
     container_name: jt-health-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: jthealth
       POSTGRES_USER: jthealth
-      POSTGRES_PASSWORD: jthealth
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD im .env setzen}
+    # Kein Host-Port-Mapping noetig: nur Backend greift im Compose-Netz zu.
+    # Optional fuer lokales Debugging auf 127.0.0.1:5433:
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - jthealth_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -19,17 +26,21 @@ services:
   backend:
     build: ./backend
     container_name: jt-health-backend
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       DB_URL: jdbc:postgresql://db:5432/jthealth
       DB_USERNAME: jthealth
-      DB_PASSWORD: jthealth
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD im .env setzen}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
-      JWT_SECRET: ${JWT_SECRET:-jt-health-demo-secret-key-please-change-in-production-2026}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET im .env setzen (stark, >=32 Zeichen)}
+      JWT_EXPIRES_IN_MINUTES: ${JWT_EXPIRES_IN_MINUTES:-120}
       SERVER_PORT: 8080
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8095:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -37,8 +48,9 @@ services:
   frontend:
     build: ./frontend
     container_name: jt-health-frontend
+    restart: unless-stopped
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     depends_on:
       - backend
 

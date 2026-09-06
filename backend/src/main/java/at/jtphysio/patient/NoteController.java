@@ -2,6 +2,7 @@ package at.jtphysio.patient;
 
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +42,7 @@ public class NoteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
     public Note create(@PathVariable Long patientId, @RequestBody NoteRequest request) {
         Long orgId = securityService.organisationId();
         Patient patient = requirePatient(orgId, patientId);

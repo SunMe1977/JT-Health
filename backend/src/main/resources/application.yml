@@ -21,7 +21,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: ${ACTUATOR_EXPOSE:health,info}
   endpoint:
     health:
       probes:
@@ -30,6 +30,9 @@ management:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:true}
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
 
 app:
   ai:
@@ -41,5 +44,7 @@ app:
   jwt:
     secret: ${JWT_SECRET:jt-health-demo-secret-key-please-change-in-production-2026}
     expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:120}
+    issuer: ${JWT_ISSUER:jt-health-backend}
+    audience: ${JWT_AUDIENCE:jt-health-frontend}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}

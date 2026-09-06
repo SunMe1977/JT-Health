@@ -16,9 +16,11 @@ public class AppUserPrincipal implements UserDetails {
     private final AppUserRole role;
     private final Long organisationId;
     private final String organisationName;
+    private final boolean enabled;
 
     private AppUserPrincipal(Long id, String username, String passwordHash, String displayName,
-                             AppUserRole role, Long organisationId, String organisationName) {
+                             AppUserRole role, Long organisationId, String organisationName,
+                             boolean enabled) {
         this.id = id;
         this.username = username;
         this.passwordHash = passwordHash;
@@ -26,6 +28,7 @@ public class AppUserPrincipal implements UserDetails {
         this.role = role;
         this.organisationId = organisationId;
         this.organisationName = organisationName;
+        this.enabled = enabled;
     }
 
     public static AppUserPrincipal from(AppUser user) {
@@ -36,8 +39,14 @@ public class AppUserPrincipal implements UserDetails {
             user.getDisplayName(),
             user.getRole(),
             user.getOrganisation().getId(),
-            user.getOrganisation().getName()
+            user.getOrganisation().getName(),
+            user.isEnabled()
         );
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return enabled;
     }
 
     public Long getId() {
@@ -87,11 +96,6 @@ public class AppUserPrincipal implements UserDetails {
 
     @Override
     public boolean isCredentialsNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isEnabled() {
         return true;
     }
 }

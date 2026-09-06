@@ -20,6 +20,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import at.jtphysio.security.JwtAuthFilter;
+import at.jtphysio.security.LoginRateLimitFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -27,11 +28,14 @@ import at.jtphysio.security.JwtAuthFilter;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final LoginRateLimitFilter loginRateLimitFilter;
     private final String allowedOrigins;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
+                          LoginRateLimitFilter loginRateLimitFilter,
                           @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.loginRateLimitFilter = loginRateLimitFilter;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -56,6 +60,7 @@ public class SecurityConfig {
                 response.setContentType("application/json");
                 response.getWriter().write("{\"message\":\"Nicht angemeldet\"}");
             }))
+            .addFilterBefore(loginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
