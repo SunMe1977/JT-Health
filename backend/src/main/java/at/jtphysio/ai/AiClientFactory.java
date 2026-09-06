@@ -21,9 +21,13 @@ public class AiClientFactory {
     }
 
     public DocumentAiClient current() {
-        DocumentAiClient client = clients.get(activeProvider);
+        return byName(activeProvider);
+    }
+
+    public DocumentAiClient byName(String name) {
+        DocumentAiClient client = clients.get(name);
         if (client == null) {
-            throw new IllegalStateException("Unbekannter AI-Provider: " + activeProvider);
+            throw new IllegalStateException("Unbekannter AI-Provider: " + name);
         }
         return client;
     }

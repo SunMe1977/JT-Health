@@ -6,6 +6,7 @@ import java.util.List;
 import at.jtphysio.patient.domain.Appointment;
 import at.jtphysio.patient.domain.Documentation;
 import at.jtphysio.patient.domain.Patient;
+import at.jtphysio.patient.domain.PatientCommunication;
 import at.jtphysio.patient.domain.PatientNote;
 
 public final class PatientDtos {
@@ -28,6 +29,18 @@ public final class PatientDtos {
                            String content, String status, String aiProvider, String aiModel,
                            String promptVersion, String createdBy, String approvedBy,
                            LocalDateTime createdAt, LocalDateTime updatedAt) {
+    }
+
+    public record Communication(Long id, Long patientId, Long documentationId, String subject, String body,
+                                String status, String deliveryMethod, String createdBy, String sentBy,
+                                LocalDateTime sentAt, LocalDateTime createdAt, LocalDateTime updatedAt) {
+    }
+
+    public static Communication communicationOf(PatientCommunication c) {
+        return new Communication(c.getId(), c.getPatient().getId(),
+            c.getDocumentation() != null ? c.getDocumentation().getId() : null,
+            c.getSubject(), c.getBody(), c.getStatus().name(), c.getDeliveryMethod(),
+            c.getCreatedBy(), c.getSentBy(), c.getSentAt(), c.getCreatedAt(), c.getUpdatedAt());
     }
 
     public static AppointmentDto appointmentOf(Appointment a) {

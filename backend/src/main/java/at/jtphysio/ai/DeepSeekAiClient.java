@@ -40,7 +40,7 @@ public class DeepSeekAiClient implements DocumentAiClient {
             throw new IllegalStateException("DEEPSEEK_API_KEY ist nicht gesetzt");
         }
         String system = request.promptContent();
-        String user = "Patient/in: anonymisierte Person\n\nBehandlungsnotizen:\n" + request.sourceNotes();
+        String user = "Patient/in: " + request.patientName() + "\n\nBehandlungsnotizen:\n" + request.sourceNotes();
         ChatResponse response = restClient.post()
             .uri("/chat/completions")
             .header("Authorization", "Bearer " + apiKey)

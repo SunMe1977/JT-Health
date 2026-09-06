@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jt-health-backend
+  labels:
+    app: jt-health-backend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: jt-health-backend
+  template:
+    metadata:
+      labels:
+        app: jt-health-backend
+    spec:
+      containers:
+        - name: backend
+          image: jt-health-backend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "postgres"
+            - name: DB_URL
+              value: "jdbc:postgresql://jt-health-postgres:5432/jthealth"
+            - name: DB_USERNAME
+              value: "jthealth"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: db-password
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: jwt-secret
+            - name: DEEPSEEK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: deepseek-api-key
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jt-health-backend
+spec:
+  selector:
+    app: jt-health-backend
+  ports:
+    - port: 8080
+      targetPort: 8080

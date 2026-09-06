@@ -15,4 +15,6 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntry, Long> {
 
     @Query("select count(a) from AuditLogEntry a where a.organisation.id = :orgId and a.action in :actions")
     long countByActions(@Param("orgId") Long orgId, @Param("actions") List<String> actions);
+
+    long deleteByOrganisationIdAndPatientId(Long organisationId, Long patientId);
 }

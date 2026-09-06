@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api, getUser } from '../api'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
-import type { Document, PatientDetail } from '../types'
+import type { Communication, Document, PatientDetail } from '../types'
 
 export default function PatientDetail() {
   const { id } = useParams()
@@ -25,12 +25,53 @@ export default function PatientDetail() {
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [comms, setComms] = useState<Communication[]>([])
+  const [activeComm, setActiveComm] = useState<Communication | null>(null)
+  const [commSubject, setCommSubject] = useState('')
+  const [commBody, setCommBody] = useState('')
 
   const load = () => {
     api.patient(patientId).then(setDetail).catch((e: Error) => setError(e.message))
+    api.communications(patientId).then(setComms).catch(() => undefined)
   }
 
   useEffect(load, [patientId])
+
+  const generateComm = async () => {
+    const approved = detail?.documents.find((d) => d.status === 'APPROVED')
+    if (!approved) return
+    try {
+      const comm = await api.generateCommunication(patientId, approved.id)
+      setActiveComm(comm)
+      setCommSubject(comm.subject)
+      setCommBody(comm.body)
+      load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler beim Erstellen der Patienteninfo')
+    }
+  }
+
+  const approveComm = async () => {
+    if (!activeComm) return
+    try {
+      const comm = await api.approveCommunication(patientId, activeComm.id, commSubject, commBody)
+      setActiveComm(comm)
+      load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler bei Freigabe der Patienteninfo')
+    }
+  }
+
+  const sendComm = async () => {
+    if (!activeComm) return
+    try {
+      await api.sendCommunication(patientId, activeComm.id)
+      setActiveComm(null)
+      load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler beim Versand')
+    }
+  }
 
   if (error) return <div className="error">{error}</div>
   if (!detail) return <p className="muted">Lade Patient …</p>
@@ -251,6 +292,57 @@ export default function PatientDetail() {
                 </button>
               </div>
             )}
+          </div>
+        ))}
+      </div>
+
+      <h3 className="section-title">Patientenkommunikation</h3>
+      <div className="card">
+        {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
+          <div className="row" style={{ marginBottom: 12 }}>
+            <button onClick={generateComm}>Patienten-Zusammenfassung erstellen (KI)</button>
+          </div>
+        )}
+        {activeComm && (
+          <>
+            <label>Betreff</label>
+            <input
+              value={commSubject}
+              onChange={(e) => setCommSubject(e.target.value)}
+              readOnly={activeComm.status !== 'DRAFT'}
+            />
+            <label>Text</label>
+            <textarea
+              value={commBody}
+              onChange={(e) => setCommBody(e.target.value)}
+              readOnly={activeComm.status !== 'DRAFT'}
+            />
+            {activeComm.status === 'DRAFT' && (
+              <div className="row" style={{ marginTop: 10 }}>
+                <button onClick={approveComm}>Freigeben</button>
+              </div>
+            )}
+            {activeComm.status === 'APPROVED' && (
+              <div className="row" style={{ marginTop: 10 }}>
+                <button onClick={sendComm}>Versenden (MOCK)</button>
+              </div>
+            )}
+          </>
+        )}
+        {comms.length === 0 && <p className="muted">Noch keine Patienteninformationen.</p>}
+        {comms.map((c) => (
+          <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
+            <div className="patient-row">
+              <b>{c.subject}</b>
+              <span className={`badge ${c.status.toLowerCase()}`}>
+                {c.status === 'DRAFT' ? 'Entwurf' : c.status === 'APPROVED' ? 'Freigegeben' : 'Versendet'}
+              </span>
+            </div>
+            <p style={{ margin: '6px 0 0' }}>{c.body}</p>
+            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+              {c.deliveryMethod}
+              {c.sentAt ? ` · ${formatDateTime(c.sentAt)}` : ''}
+            </div>
           </div>
         ))}
       </div>

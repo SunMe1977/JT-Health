@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 
 import at.jtphysio.audit.domain.AuditLogEntry;
 import at.jtphysio.audit.domain.AuditLogRepository;
+import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
@@ -33,6 +34,10 @@ public class AuditLogListener {
 
     @EventListener
     public void onAuditEvent(AuditEvent event) {
+        if (AuditActions.PATIENT_PURGE.equals(event.action())) {
+            handlePurge(event);
+            return;
+        }
         Organisation organisation = organisationRepository.findById(event.organisationId())
             .orElseThrow(() -> new IllegalStateException(
                 "Unbekannte Organisation fuer Audit-Event: " + event.organisationId()));
@@ -49,5 +54,15 @@ public class AuditLogListener {
             organisation, patient, actorUserId, event.actor(), event.action(), event.entityType(),
             event.entityId(), event.model(), event.promptVersion(), documentationId,
             event.detail()));
+    }
+
+    private void handlePurge(AuditEvent event) {
+        auditLogRepository.deleteByOrganisationIdAndPatientId(event.organisationId(), event.entityId());
+        Organisation organisation = organisationRepository.findById(event.organisationId())
+            .orElseThrow(() -> new IllegalStateException(
+                "Unbekannte Organisation fuer Purge-Event: " + event.organisationId()));
+        auditLogRepository.save(new AuditLogEntry(
+            organisation, null, null, event.actor(), AuditActions.PATIENT_PURGED, "PATIENT",
+            event.entityId(), null, null, null, "Patientendaten geloescht (Purge)"));
     }
 }

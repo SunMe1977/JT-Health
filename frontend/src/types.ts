@@ -102,3 +102,43 @@ export interface ProviderEntry {
   baseUrl: string | null
   active: boolean
 }
+
+export interface Communication {
+  id: number
+  patientId: number
+  documentationId: number | null
+  subject: string
+  body: string
+  status: 'DRAFT' | 'APPROVED' | 'SENT'
+  deliveryMethod: string
+  createdBy: string | null
+  sentBy: string | null
+  sentAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface EvaluationTestCase {
+  id: number
+  testKey: string
+  title: string
+}
+
+export interface PromptEvaluation {
+  id: number
+  promptVersionId: number
+  testCaseId: number
+  model: string | null
+  generatedOutput: string | null
+  regressionStatus: string | null
+  manualScore: number | null
+  reviewer: string | null
+  note: string | null
+  createdAt: string
+}
+
+export interface AiConsent {
+  externalAiConsent: boolean
+  pseudonymizationMode: string
+  dataResidencyNote: string
+}

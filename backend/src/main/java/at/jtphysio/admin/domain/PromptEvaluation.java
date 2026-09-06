@@ -1,0 +1,111 @@
+package at.jtphysio.admin.domain;
+
+import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "prompt_evaluation")
+public class PromptEvaluation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "prompt_version_id", nullable = false)
+    private Long promptVersionId;
+
+    @Column(name = "test_case_id", nullable = false)
+    private Long testCaseId;
+
+    @Column(length = 100)
+    private String model;
+
+    @Column(name = "generated_output", columnDefinition = "TEXT")
+    private String generatedOutput;
+
+    @Column(name = "regression_status", length = 20)
+    private String regressionStatus;
+
+    @Column(name = "manual_score")
+    private Integer manualScore;
+
+    @Column(length = 100)
+    private String reviewer;
+
+    @Column(length = 2000)
+    private String note;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    protected PromptEvaluation() {
+    }
+
+    public PromptEvaluation(Long promptVersionId, Long testCaseId, String model, String generatedOutput,
+                            String regressionStatus, String reviewer) {
+        this.promptVersionId = promptVersionId;
+        this.testCaseId = testCaseId;
+        this.model = model;
+        this.generatedOutput = generatedOutput;
+        this.regressionStatus = regressionStatus;
+        this.reviewer = reviewer;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getPromptVersionId() {
+        return promptVersionId;
+    }
+
+    public Long getTestCaseId() {
+        return testCaseId;
+    }
+
+    public String getModel() {
+        return model;
+    }
+
+    public String getGeneratedOutput() {
+        return generatedOutput;
+    }
+
+    public String getRegressionStatus() {
+        return regressionStatus;
+    }
+
+    public Integer getManualScore() {
+        return manualScore;
+    }
+
+    public String getReviewer() {
+        return reviewer;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setManualScore(Integer manualScore) {
+        this.manualScore = manualScore;
+    }
+
+    public void setReviewer(String reviewer) {
+        this.reviewer = reviewer;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
+    }
+}

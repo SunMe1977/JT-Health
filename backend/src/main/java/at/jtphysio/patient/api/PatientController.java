@@ -3,6 +3,7 @@ package at.jtphysio.patient.api;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import at.jtphysio.patient.application.PatientDtos.PatientDetail;
+import at.jtphysio.patient.application.PatientPurgeService;
 import at.jtphysio.patient.application.PatientQueryService;
 import at.jtphysio.patient.application.PatientService;
 import at.jtphysio.patient.application.PatientSummary;
@@ -26,13 +28,16 @@ public class PatientController {
 
     private final PatientQueryService patientQueryService;
     private final PatientService patientService;
+    private final PatientPurgeService patientPurgeService;
     private final SecurityService securityService;
 
     public PatientController(PatientQueryService patientQueryService,
                              PatientService patientService,
+                             PatientPurgeService patientPurgeService,
                              SecurityService securityService) {
         this.patientQueryService = patientQueryService;
         this.patientService = patientService;
+        this.patientPurgeService = patientPurgeService;
         this.securityService = securityService;
     }
 
@@ -53,6 +58,37 @@ public class PatientController {
         return patientQueryService.detail(securityService.organisationId(), patientId);
     }
 
+    @PostMapping("/{patientId}/purge-data")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    public void purgePatient(@PathVariable Long patientId) {
+        patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
+    }
+
+    @PostMapping("/import/csv")
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    public ImportResult importCsv(@RequestBody String csv) {
+        String organisation = securityService.username();
+        List<String> errors = new java.util.ArrayList<>();
+        int created = 0;
+        String[] lines = csv.split("\\r?\\n");
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+            String[] parts = line.split("[;,]");
+            if (parts.length < 2 || parts[0].isBlank() || parts[1].isBlank()) {
+                errors.add("Zeile " + (i + 1) + ": erwartet Format 'Vorname,Nachname'");
+                continue;
+            }
+            patientService.create(securityService.organisationId(), organisation,
+                parts[0].trim(), parts[1].trim());
+            created++;
+        }
+        return new ImportResult(created, errors);
+    }
+
     public record PatientCreateRequest(
         @NotBlank(message = "Vorname darf nicht leer sein")
         @Size(max = 100, message = "Vorname zu lang")
@@ -60,5 +96,8 @@ public class PatientController {
         @NotBlank(message = "Nachname darf nicht leer sein")
         @Size(max = 100, message = "Nachname zu lang")
         String lastName) {
+    }
+
+    public record ImportResult(int created, List<String> errors) {
     }
 }

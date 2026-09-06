@@ -1,0 +1,109 @@
+package at.jtphysio.admin.application;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import at.jtphysio.admin.domain.PromptEvaluation;
+import at.jtphysio.admin.domain.PromptEvaluationRepository;
+import at.jtphysio.admin.domain.PromptTestCase;
+import at.jtphysio.admin.domain.PromptTestCaseRepository;
+import at.jtphysio.admin.domain.PromptVersion;
+import at.jtphysio.admin.domain.PromptVersionRepository;
+import at.jtphysio.ai.AiClientFactory;
+import at.jtphysio.ai.AiRequest;
+import at.jtphysio.ai.DocumentAiClient;
+import at.jtphysio.organisation.Organisation;
+import at.jtphysio.organisation.OrganisationRepository;
+
+@Service
+public class PromptEvaluationService {
+
+    private static final String[] EXPECTED_SECTIONS = {"Befund", "Behandlung", "Empfehlung"};
+
+    private final PromptEvaluationRepository evaluationRepository;
+    private final PromptTestCaseRepository testCaseRepository;
+    private final PromptVersionRepository promptVersionRepository;
+    private final AiClientFactory aiClientFactory;
+    private final OrganisationRepository organisationRepository;
+
+    public PromptEvaluationService(PromptEvaluationRepository evaluationRepository,
+                                   PromptTestCaseRepository testCaseRepository,
+                                   PromptVersionRepository promptVersionRepository,
+                                   AiClientFactory aiClientFactory,
+                                   OrganisationRepository organisationRepository) {
+        this.evaluationRepository = evaluationRepository;
+        this.testCaseRepository = testCaseRepository;
+        this.promptVersionRepository = promptVersionRepository;
+        this.aiClientFactory = aiClientFactory;
+        this.organisationRepository = organisationRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<PromptTestCase> testCases() {
+        return testCaseRepository.findAllByOrderById();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PromptEvaluation> listAll() {
+        return evaluationRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @Transactional
+    public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer) {
+        PromptVersion version = promptVersionRepository.findById(promptVersionId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden"));
+
+        DocumentAiClient client = selectClient(organisationId);
+        String patientRef = "Testperson (synthetischer Evaluierungsfall)";
+
+        List<PromptTestCase> testCases = testCaseRepository.findAllByOrderById();
+        for (PromptTestCase testCase : testCases) {
+            String output;
+            try {
+                output = client.generate(new AiRequest(
+                    patientRef, testCase.getInputNotes(), version.getContent())).content();
+            } catch (RuntimeException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "KI-Anbieter bei Evaluierung nicht verfuegbar");
+            }
+            String status = regressionStatus(output);
+            evaluationRepository.save(new PromptEvaluation(version.getId(), testCase.getId(),
+                client.name(), output, status, reviewer));
+        }
+        return evaluationRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @Transactional
+    public PromptEvaluation score(Long evaluationId, Integer manualScore, String reviewer, String note) {
+        PromptEvaluation evaluation = evaluationRepository.findById(evaluationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evaluation nicht gefunden"));
+        evaluation.setManualScore(manualScore);
+        evaluation.setReviewer(reviewer);
+        evaluation.setNote(note);
+        return evaluationRepository.save(evaluation);
+    }
+
+    private DocumentAiClient selectClient(Long organisationId) {
+        Organisation organisation = organisationRepository.findById(organisationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organisation nicht gefunden"));
+        DocumentAiClient current = aiClientFactory.current();
+        boolean external = !"mock".equals(current.name());
+        if (external && !organisation.isExternalAiConsent()) {
+            return aiClientFactory.byName("mock");
+        }
+        return current;
+    }
+
+    private String regressionStatus(String output) {
+        for (String section : EXPECTED_SECTIONS) {
+            if (output == null || !output.contains(section)) {
+                return "FAIL";
+            }
+        }
+        return "PASS";
+    }
+}

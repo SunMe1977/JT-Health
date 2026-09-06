@@ -12,4 +12,6 @@ public interface DocumentationRepository extends JpaRepository<Documentation, Lo
     Optional<Documentation> findByIdAndOrganisationIdAndPatientId(Long id, Long organisationId, Long patientId);
 
     long countByOrganisationIdAndStatus(Long organisationId, DocumentStatus status);
+
+    long deleteByOrganisationIdAndPatientId(Long organisationId, Long patientId);
 }

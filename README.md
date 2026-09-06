@@ -191,3 +191,28 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
 | Human approval                | DRAFT -> APPROVED, 409-State-Regeln                      | DocumentAccessPolicyTest, AiDocumentationFlowTest, E2E   |
 | API readiness                 | REST/OpenAPI (springdoc), einheitliches ApiError          | AuthApiTest, API-Integrationstests                        |
 | Deployment                    | Docker Compose (db/backend/frontend)                        | dokumentiert (Quickstart), CI-Workflow                      |
+
+---
+
+## Produktmerkmale (alle 8 Roadmap-Bereiche, ohne Microservices)
+
+1. **Prompt-Versionierung & Testing** – PromptVersion + Test-Case-Registry (3 synthetische Faelle), automatische
+   Regression (Struktur-Marker) + manueller Score. API: GET/POST /api/admin/evaluations/**, PUT .../{id}/score.
+   Admin-UI zeigt Regression/Score. Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
+2. **Datenschutz & EU** – Pseudonymisierungs-Modus (AI_PSEUDONYMIZATION_MODE, Default ANONYMIZE),
+   Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
+   POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),
+   Datenresidenz-Hinweis, Audit-Retention-Property (AUDIT_RETENTION_DAYS).
+3. **Integrationen (PoC-Beispiele)** – CSV-Import POST /api/patients/import/csv, Adapter-Uebersicht
+   GET /api/integrations/adapters, Webhook bei DOCUMENT_APPROVED (WEBHOOK_URL). FHIR/OAuth/OpenAPI-Clients
+   dokumentiert, aber bewusst nicht implementiert.
+4. **Infrastruktur** – Beigaben: kubernetes/backend.yaml (Rolling-Update, Probes, Resource-Limits, Secrets-Refs),
+   scripts/backup.sh (pg_dump + gzip, Restore-Hinweis). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
+5. **Patientenkommunikation** – Freigegebene Doku → KI-Zusammenfassung (DRAFT) → Freigabe → Versand
+   (Delivery MOCK) → Audit COMMUNICATION_SENT. UI im Patientenscreen.
+6. **Observability** – ECS-JSON-Logs (Boot logging.structured), MDC equestId/	enantId/userId/username,
+   Request-ID-Header, generischer 502 bei KI-Ausfall, optionaler Mock-Fallback (AI_FALLBACK_TO_MOCK).
+7. **Performance/Caching** – Caffeine (spring.cache.type=caffeine, 5 min) fuer PromptCatalog.
+8. **Security-Hardening** – Security-Header (X-Frame-Options DENY, nosniff, CSP, Referrer-Policy),
+   stateless JWT (CSRF korrekt deaktiviert), Tenant-Scoping, Rollen/ABAC, Rate-Limit, Append-only-Audit.
+   API-Versionierung (Stabilisierung unter /api/v1) ist fuer den Produktionsuebergang geplant.

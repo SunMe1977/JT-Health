@@ -2,6 +2,7 @@ package at.jtphysio.admin.application;
 
 import java.util.Optional;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import at.jtphysio.admin.api.PromptCatalog;
@@ -19,11 +20,13 @@ public class PromptCatalogService implements PromptCatalog {
     }
 
     @Override
+    @Cacheable(cacheNames = "prompts", key = "'active'")
     public Optional<PromptInfo> findActive() {
         return promptVersionRepository.findTopByActiveTrueOrderByIdDesc().map(this::toInfo);
     }
 
     @Override
+    @Cacheable(cacheNames = "prompts", key = "#id")
     public Optional<PromptInfo> findById(Long id) {
         if (id == null) {
             return Optional.empty();

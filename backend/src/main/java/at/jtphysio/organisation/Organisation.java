@@ -20,6 +20,9 @@ public class Organisation {
     @Column(nullable = false, unique = true, length = 200)
     private String name;
 
+    @Column(name = "external_ai_consent", nullable = false)
+    private boolean externalAiConsent = false;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private LocalDateTime createdAt;
 
@@ -36,6 +39,14 @@ public class Organisation {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isExternalAiConsent() {
+        return externalAiConsent;
+    }
+
+    public void setExternalAiConsent(boolean externalAiConsent) {
+        this.externalAiConsent = externalAiConsent;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,0 +1,85 @@
+package at.jtphysio.admin.api;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import at.jtphysio.user.AppUserPrincipal;
+import at.jtphysio.user.AppUserRepository;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:proomeval;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
+class PromptEvaluationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    private RequestPostProcessor as(String username) {
+        AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername(username).orElseThrow());
+        return authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
+    }
+
+    @Test
+    void seededTestCasesAreListed() throws Exception {
+        mockMvc.perform(get("/api/admin/evaluations/test-cases").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(3));
+    }
+
+    @Test
+    void regressionRunProducesPassResultsAndScoringWorks() throws Exception {
+        MvcResult run = mockMvc.perform(post("/api/admin/evaluations/run")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"promptVersionId\":1}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(3))
+            .andReturn();
+        JsonNode evaluations = objectMapper.readTree(run.getResponse().getContentAsString());
+        for (JsonNode evaluation : evaluations) {
+            org.assertj.core.api.Assertions.assertThat(evaluation.get("regressionStatus").asText())
+                .isEqualTo("PASS");
+        }
+        long evaluationId = evaluations.get(0).get("id").asLong();
+
+        mockMvc.perform(put("/api/admin/evaluations/" + evaluationId + "/score")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"manualScore\":5,\"note\":\"strukturiert und vollstaendig\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.manualScore").value(5))
+            .andExpect(jsonPath("$.reviewer").value("admin"));
+    }
+
+    @Test
+    void evaluationsAreAdminOnly() throws Exception {
+        mockMvc.perform(get("/api/admin/evaluations").with(as("therapeut")))
+            .andExpect(status().isForbidden());
+    }
+}

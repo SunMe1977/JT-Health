@@ -15,6 +15,8 @@ import at.jtphysio.admin.api.PromptInfo;
 import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.AiRequest;
 import at.jtphysio.ai.AiResult;
+import at.jtphysio.ai.DocumentAiClient;
+import at.jtphysio.ai.Pseudonymizer;
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.patient.application.PatientDtos.Document;
@@ -33,17 +35,23 @@ public class DocumentationService {
     private final PatientRepository patientRepository;
     private final PromptCatalog promptCatalog;
     private final AiClientFactory aiClientFactory;
+    private final Pseudonymizer pseudonymizer;
+    private final boolean fallbackToMock;
     private final ApplicationEventPublisher eventPublisher;
 
     public DocumentationService(DocumentationRepository documentationRepository,
                                 PatientRepository patientRepository,
                                 PromptCatalog promptCatalog,
                                 AiClientFactory aiClientFactory,
+                                Pseudonymizer pseudonymizer,
+                                @org.springframework.beans.factory.annotation.Value("${app.ai.fallback-to-mock}") boolean fallbackToMock,
                                 ApplicationEventPublisher eventPublisher) {
         this.documentationRepository = documentationRepository;
         this.patientRepository = patientRepository;
         this.promptCatalog = promptCatalog;
         this.aiClientFactory = aiClientFactory;
+        this.pseudonymizer = pseudonymizer;
+        this.fallbackToMock = fallbackToMock;
         this.eventPublisher = eventPublisher;
     }
 
@@ -64,15 +72,25 @@ public class DocumentationService {
         PromptInfo prompt = promptCatalog.findActive()
             .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
 
+        DocumentAiClient client = selectClient(patient);
+        String patientRef = pseudonymizer.patientReference(patientName(patient),
+            patient.getOrganisation().isExternalAiConsent());
+
         AiResult aiResult;
         try {
-            aiResult = aiClientFactory.current().generate(new AiRequest(
-                patientName(patient), sourceNotes, prompt.content()));
+            aiResult = client.generate(new AiRequest(patientRef, sourceNotes, prompt.content()));
         } catch (RuntimeException e) {
-            log.warn("AI provider failed while generating documentation for organisation {} and patient {}",
-                organisationId, patientId, e);
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                "KI-Anbieter derzeit nicht verfuegbar");
+            log.warn("AI provider {} failed for organisation {} patient {}",
+                client.name(), organisationId, patientId, e);
+            if (fallbackToMock && !"mock".equals(client.name())) {
+                log.warn("Falling back to mock provider for organisation {} patient {}",
+                    organisationId, patientId);
+                aiResult = aiClientFactory.byName("mock")
+                    .generate(new AiRequest(patientRef, sourceNotes, prompt.content()));
+            } else {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "KI-Anbieter derzeit nicht verfuegbar");
+            }
         }
 
         Documentation documentation = new Documentation(patient.getOrganisation(), patient, sourceNotes,
@@ -84,6 +102,16 @@ public class DocumentationService {
             "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), prompt.label(),
             "KI-Dokumentation als Entwurf erstellt fuer " + patientName(patient)));
         return toDocument(saved, patientName(patient));
+    }
+
+    private DocumentAiClient selectClient(Patient patient) {
+        DocumentAiClient client = aiClientFactory.current();
+        boolean external = !"mock".equals(client.name());
+        if (external && !patient.getOrganisation().isExternalAiConsent()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Mandant hat die Verarbeitung durch externe KI-Provider nicht freigegeben");
+        }
+        return client;
     }
 
     @Transactional

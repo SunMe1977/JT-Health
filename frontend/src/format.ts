@@ -27,17 +27,23 @@ export function todayLocal(): string {
 const AUDIT_ACTION_LABELS: Record<string, string> = {
   LOGIN: 'Login',
   PATIENT_CREATED: 'Patient angelegt',
+  PATIENT_PURGED: 'Patientendaten gelöscht (Purge)',
   AI_DOCUMENT_GENERATED: 'KI-Entwurf erstellt',
   DOCUMENT_APPROVED: 'Freigegeben',
   DOCUMENT_REJECTED: 'Abgelehnt',
+  COMMUNICATION_GENERATED: 'Patienteninfo erstellt',
+  COMMUNICATION_SENT: 'Patienteninfo versendet',
 }
 
 const AUDIT_ACTION_CLASS: Record<string, string> = {
   LOGIN: 'action',
   PATIENT_CREATED: 'action',
+  PATIENT_PURGED: 'rejected',
   AI_DOCUMENT_GENERATED: 'action',
   DOCUMENT_APPROVED: 'approved',
   DOCUMENT_REJECTED: 'rejected',
+  COMMUNICATION_GENERATED: 'action',
+  COMMUNICATION_SENT: 'approved',
 }
 
 export function auditActionLabel(action: string): string {

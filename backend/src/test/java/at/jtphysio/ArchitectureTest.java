@@ -33,7 +33,7 @@ class ArchitectureTest {
             "..admin.application..",
             "..dashboard.."
         )
-        .as("Patienten-Anwendungsschicht darf nicht in Audit-/Admin-Detail oder API greifen");
+        .as("Patienten-Anwendungsschicht nutzt Events/Public APIs statt Fremd-Interna");
 
     @ArchTest
     static final ArchRule patientDomainIsSelfContained = noClasses()

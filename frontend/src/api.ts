@@ -1,12 +1,16 @@
 import type {
   AdminUser,
+  AiConsent,
   AuditEntry,
+  Communication,
   DashboardSummary,
   Document,
+  EvaluationTestCase,
   LoginResponse,
   PatientDetail,
   PatientSummary,
   PromptEntry,
+  PromptEvaluation,
   ProviderEntry,
   Role,
 } from './types'
@@ -90,6 +94,39 @@ export const api = {
   adminUsers: () => request<AdminUser[]>('/admin/users'),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
   adminProviders: () => request<ProviderEntry[]>('/admin/providers'),
+
+  aiConsent: () => request<AiConsent>('/admin/organisation/ai-consent'),
+  updateAiConsent: (externalAiConsent: boolean) =>
+    request<AiConsent>('/admin/organisation/ai-consent', {
+      method: 'PUT',
+      body: JSON.stringify({ externalAiConsent }),
+    }),
+  evalTestCases: () => request<EvaluationTestCase[]>('/admin/evaluations/test-cases'),
+  evalRun: (promptVersionId: number) =>
+    request<PromptEvaluation[]>('/admin/evaluations/run', {
+      method: 'POST',
+      body: JSON.stringify({ promptVersionId }),
+    }),
+  evalList: () => request<PromptEvaluation[]>('/admin/evaluations'),
+  evalScore: (evaluationId: number, manualScore: number, note: string) =>
+    request<PromptEvaluation>(`/admin/evaluations/${evaluationId}/score`, {
+      method: 'PUT',
+      body: JSON.stringify({ manualScore, note }),
+    }),
+
+  communications: (patientId: number) => request<Communication[]>(`/patients/${patientId}/communications`),
+  generateCommunication: (patientId: number, documentationId: number) =>
+    request<Communication>(`/patients/${patientId}/communications/generate`, {
+      method: 'POST',
+      body: JSON.stringify({ documentationId }),
+    }),
+  approveCommunication: (patientId: number, communicationId: number, subject: string, body: string) =>
+    request<Communication>(`/patients/${patientId}/communications/${communicationId}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ subject, body }),
+    }),
+  sendCommunication: (patientId: number, communicationId: number) =>
+    request<Communication>(`/patients/${patientId}/communications/${communicationId}/send`, { method: 'POST' }),
 }
 
 export const roleLabel = (role: Role) =>
