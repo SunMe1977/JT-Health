@@ -48,6 +48,27 @@ public class AdminEvaluationController {
             .stream().map(this::toEntry).toList();
     }
 
+    @PostMapping("/run-current")
+    public List<CurrentRunEntry> runCurrent() {
+        java.util.Map<Long, TestCaseEntry> cases = new java.util.HashMap<>();
+        evaluationService.testCases().forEach(c -> cases.put(c.getId(), toCase(c)));
+        return evaluationService.runCurrent(securityService.organisationId(), securityService.username())
+            .stream()
+            .map(evaluation -> {
+                boolean pass = "PASS".equals(evaluation.getRegressionStatus());
+                TestCaseEntry testCase = cases.get(evaluation.getTestCaseId());
+                return new CurrentRunEntry(
+                    evaluation.getTestCaseId(),
+                    testCase != null ? testCase.testKey() : String.valueOf(evaluation.getTestCaseId()),
+                    testCase != null ? testCase.title() : null,
+                    evaluation.getExpectedOutput(),
+                    evaluation.getGeneratedOutput(),
+                    pass,
+                    pass ? 5 : 1);
+            })
+            .toList();
+    }
+
     @PutMapping("/{evaluationId}/score")
     public EvaluationEntry score(@PathVariable Long evaluationId, @RequestBody ScoreRequest request) {
         return toEntry(evaluationService.score(evaluationId, request.manualScore(),
@@ -78,5 +99,9 @@ public class AdminEvaluationController {
     public record EvaluationEntry(Long id, Long promptVersionId, Long testCaseId, String model,
                                   String generatedOutput, String regressionStatus, Integer manualScore,
                                   String reviewer, String note, LocalDateTime createdAt) {
+    }
+
+    public record CurrentRunEntry(Long testCaseId, String testKey, String title, String expectedOutput,
+                                  String actualOutput, boolean pass, Integer score) {
     }
 }

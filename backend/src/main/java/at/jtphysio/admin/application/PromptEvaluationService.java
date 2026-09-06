@@ -1,5 +1,6 @@
 package at.jtphysio.admin.application;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -22,7 +23,7 @@ import at.jtphysio.organisation.OrganisationRepository;
 @Service
 public class PromptEvaluationService {
 
-    private static final String[] EXPECTED_SECTIONS = {"Befund", "Behandlung", "Empfehlung"};
+    private static final String[] DEFAULT_SECTIONS = {"Befund", "Behandlung", "Empfehlung"};
 
     private final PromptEvaluationRepository evaluationRepository;
     private final PromptTestCaseRepository testCaseRepository;
@@ -58,6 +59,44 @@ public class PromptEvaluationService {
     }
 
     @Transactional
+    public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer) {
+        PromptVersion version = promptVersionRepository.findById(promptVersionId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden"));
+        return evaluate(version, organisationId, reviewer);
+    }
+
+    @Transactional
+    public List<PromptEvaluation> runCurrent(Long organisationId, String reviewer) {
+        PromptVersion active = promptVersionRepository.findTopByActiveTrueOrderByIdDesc()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Keine aktive Prompt-Version vorhanden"));
+        return evaluate(active, organisationId, reviewer);
+    }
+
+    private List<PromptEvaluation> evaluate(PromptVersion version, Long organisationId, String reviewer) {
+        DocumentAiClient client = selectClient(organisationId);
+        String patientRef = "Testperson (synthetischer Evaluierungsfall)";
+        List<PromptEvaluation> batch = new ArrayList<>();
+
+        for (PromptTestCase testCase : testCaseRepository.findAllByOrderById()) {
+            String output;
+            try {
+                output = client.generate(new AiRequest(
+                    patientRef, testCase.getInputNotes(), version.getContent())).content();
+            } catch (RuntimeException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "KI-Anbieter bei Evaluierung nicht verfuegbar");
+            }
+            String status = regressionStatus(testCase.getExpectedOutput(), output);
+            PromptEvaluation evaluation = new PromptEvaluation(version.getId(), testCase.getId(),
+                client.name(), output, status, reviewer);
+            evaluation.setExpectedOutput(testCase.getExpectedOutput());
+            batch.add(evaluationRepository.save(evaluation));
+        }
+        return batch;
+    }
+
+    @Transactional
     public PromptEvaluation createManual(Long promptVersionId, Long testCaseId, Integer manualScore,
                                          String reviewer, String note) {
         if (!promptVersionRepository.existsById(promptVersionId)) {
@@ -74,31 +113,6 @@ public class PromptEvaluationService {
         evaluation.setManualScore(manualScore);
         evaluation.setNote(note);
         return evaluationRepository.save(evaluation);
-    }
-
-    @Transactional
-    public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer) {
-        PromptVersion version = promptVersionRepository.findById(promptVersionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden"));
-
-        DocumentAiClient client = selectClient(organisationId);
-        String patientRef = "Testperson (synthetischer Evaluierungsfall)";
-
-        List<PromptTestCase> testCases = testCaseRepository.findAllByOrderById();
-        for (PromptTestCase testCase : testCases) {
-            String output;
-            try {
-                output = client.generate(new AiRequest(
-                    patientRef, testCase.getInputNotes(), version.getContent())).content();
-            } catch (RuntimeException e) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "KI-Anbieter bei Evaluierung nicht verfuegbar");
-            }
-            String status = regressionStatus(output);
-            evaluationRepository.save(new PromptEvaluation(version.getId(), testCase.getId(),
-                client.name(), output, status, reviewer));
-        }
-        return evaluationRepository.findAllByOrderByCreatedAtDesc();
     }
 
     @Transactional
@@ -122,9 +136,12 @@ public class PromptEvaluationService {
         return current;
     }
 
-    private String regressionStatus(String output) {
-        for (String section : EXPECTED_SECTIONS) {
-            if (output == null || !output.contains(section)) {
+    private String regressionStatus(String expectedOutput, String actualOutput) {
+        String[] sections = expectedOutput != null && !expectedOutput.isBlank()
+            ? expectedOutput.split(";")
+            : DEFAULT_SECTIONS;
+        for (String section : sections) {
+            if (actualOutput == null || !actualOutput.contains(section.trim())) {
                 return "FAIL";
             }
         }

@@ -26,6 +26,9 @@ public class PromptTestCase {
     @Column(name = "input_notes", nullable = false, columnDefinition = "TEXT")
     private String inputNotes;
 
+    @Column(name = "expected_output", columnDefinition = "TEXT")
+    private String expectedOutput;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -46,6 +49,10 @@ public class PromptTestCase {
 
     public String getInputNotes() {
         return inputNotes;
+    }
+
+    public String getExpectedOutput() {
+        return expectedOutput;
     }
 
     public LocalDateTime getCreatedAt() {

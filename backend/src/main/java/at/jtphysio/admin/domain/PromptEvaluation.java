@@ -29,6 +29,9 @@ public class PromptEvaluation {
     @Column(name = "generated_output", columnDefinition = "TEXT")
     private String generatedOutput;
 
+    @Column(name = "expected_output", columnDefinition = "TEXT")
+    private String expectedOutput;
+
     @Column(name = "regression_status", length = 20)
     private String regressionStatus;
 
@@ -77,6 +80,10 @@ public class PromptEvaluation {
         return generatedOutput;
     }
 
+    public String getExpectedOutput() {
+        return expectedOutput;
+    }
+
     public String getRegressionStatus() {
         return regressionStatus;
     }
@@ -95,6 +102,14 @@ public class PromptEvaluation {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public void setGeneratedOutput(String generatedOutput) {
+        this.generatedOutput = generatedOutput;
+    }
+
+    public void setExpectedOutput(String expectedOutput) {
+        this.expectedOutput = expectedOutput;
     }
 
     public void setManualScore(Integer manualScore) {

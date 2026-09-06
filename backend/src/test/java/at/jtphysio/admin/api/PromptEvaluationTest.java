@@ -99,4 +99,21 @@ class PromptEvaluationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].manualScore").value(4));
     }
+
+    @Test
+    void runCurrentEvaluatesActivePromptAgainstSeededCases() throws Exception {
+        MvcResult run = mockMvc.perform(post("/api/admin/evaluations/run-current")
+                .with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(3))
+            .andReturn();
+        JsonNode results = objectMapper.readTree(run.getResponse().getContentAsString());
+        for (JsonNode result : results) {
+            org.assertj.core.api.Assertions.assertThat(result.get("testKey").asText()).isNotBlank();
+            org.assertj.core.api.Assertions.assertThat(result.get("expectedOutput").asText()).isNotBlank();
+            org.assertj.core.api.Assertions.assertThat(result.get("actualOutput").asText()).isNotBlank();
+            org.assertj.core.api.Assertions.assertThat(result.get("pass").asBoolean()).isTrue();
+            org.assertj.core.api.Assertions.assertThat(result.get("score").asInt()).isEqualTo(5);
+        }
+    }
 }
