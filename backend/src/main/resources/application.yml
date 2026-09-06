@@ -46,5 +46,10 @@ app:
     expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:120}
     issuer: ${JWT_ISSUER:jt-health-backend}
     audience: ${JWT_AUDIENCE:jt-health-frontend}
+  ratelimit:
+    login:
+      enabled: ${LOGIN_RATE_LIMIT_ENABLED:true}
+      capacity: ${LOGIN_RATE_LIMIT_CAPACITY:10}
+      refill-per-minute: ${LOGIN_RATE_LIMIT_REFILL_PER_MINUTE:10}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}

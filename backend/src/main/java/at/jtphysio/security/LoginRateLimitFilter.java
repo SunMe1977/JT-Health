@@ -1,77 +1,103 @@
 package at.jtphysio.security;
 
 import java.io.IOException;
-import java.util.concurrent.ConcurrentHashMap;
+import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.Bucket;
+import io.github.bucket4j.ConsumptionProbe;
+import io.github.bucket4j.Refill;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Leichtgewichtiges Login-Rate-Limit ohne externe Dependency.
- * Erlaubt max. N Login-Versuche pro Client-IP innerhalb eines Zeitfensters.
- * Best Practice: schuetzt den /api/auth/login-Endpunkt vor Brute-Force.
- *
- * Ab dem Limit antwortet der Filter mit HTTP 429, bevor der Request das
- * Passwort-Verifikations-Overhead (bcrypt) erreicht.
- */
 @Component
 public class LoginRateLimitFilter extends OncePerRequestFilter {
 
-    static final int MAX_ATTEMPTS = 5;                 // max 5 Versuche
-    static final long WINDOW_MS = 60_000L;             // pro Minute
+    private static final long REFILL_WINDOW_MINUTES = 1;
 
-    private final Map<String, AttemptWindow> attempts = new ConcurrentHashMap<>();
+    private final boolean enabled;
+    private final int capacity;
+    private final long refillPerMinute;
 
-    record AttemptWindow(long startMillis, int count) {
-        AttemptWindow withIncrement() { return new AttemptWindow(startMillis, count + 1); }
+    private final Map<String, Entry> buckets = new ConcurrentHashMap<>();
+
+    public LoginRateLimitFilter(@Value("${app.ratelimit.login.enabled}") boolean enabled,
+                                @Value("${app.ratelimit.login.capacity}") int capacity,
+                                @Value("${app.ratelimit.login.refill-per-minute}") long refillPerMinute) {
+        this.enabled = enabled;
+        this.capacity = capacity;
+        this.refillPerMinute = Math.max(1, refillPerMinute);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        // Nur den Login-Endpunkt überwachen
-        if (!request.getMethod().equalsIgnoreCase("POST")
+        if (!enabled
+                || !request.getMethod().equalsIgnoreCase("POST")
                 || !isLoginEndpoint(request.getRequestURI())) {
             filterChain.doFilter(request, response);
             return;
         }
 
         String clientIp = clientIp(request);
-        long now = System.currentTimeMillis();
+        Bucket bucket = bucketFor(clientIp);
 
-        AttemptWindow merged = attempts.compute(clientIp, (key, window) -> {
-            if (window == null || (now - window.startMillis) > WINDOW_MS) {
-                return new AttemptWindow(now, 1);
-            }
-            return window.withIncrement();
-        });
-
-        if (merged.count > MAX_ATTEMPTS) {
-            response.setStatus(429);
-            response.setContentType("application/json");
-            response.getWriter().write(
-                "{\"message\":\"Zu viele Anmeldeversuche. Bitte warte eine Minute und versuche es erneut.\"}");
+        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+        if (probe.isConsumed()) {
+            response.setHeader("X-RateLimit-Remaining", String.valueOf(probe.getRemainingTokens()));
+            filterChain.doFilter(request, response);
             return;
         }
 
-        filterChain.doFilter(request, response);
+        long retrySeconds = Math.max(1,
+            Duration.ofNanos(probe.getNanosToWaitForRefill()).toSeconds());
+        response.setStatus(429);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.setHeader("Retry-After", String.valueOf(retrySeconds));
+        response.setHeader("X-RateLimit-Remaining", "0");
+        response.getWriter().write("""
+            {"status":429,"error":"RATE_LIMITED","message":"Zu viele Anmeldeversuche. Bitte warte eine Minute und versuche es erneut."}""");
+    }
+
+    private Bucket bucketFor(String clientIp) {
+        long now = System.nanoTime();
+        Entry existing = buckets.get(clientIp);
+        if (existing != null) {
+            existing.lastTouchedNanos = now;
+            if (buckets.size() > 10_000) {
+                evictExpired(now);
+            }
+            return existing.bucket;
+        }
+        Bucket bucket = Bucket.builder()
+            .addLimit(Bandwidth.classic(capacity,
+                Refill.greedy(refillPerMinute, Duration.ofMinutes(REFILL_WINDOW_MINUTES))))
+            .build();
+        buckets.put(clientIp, new Entry(bucket, now));
+        return bucket;
+    }
+
+    private void evictExpired(long now) {
+        long idleThreshold = Duration.ofMinutes(2 * REFILL_WINDOW_MINUTES).toNanos();
+        buckets.entrySet().removeIf(e -> (now - e.getValue().lastTouchedNanos) > idleThreshold);
     }
 
     private boolean isLoginEndpoint(String uri) {
         return uri != null && uri.startsWith("/api/auth/login");
     }
 
-    /** Quelle des echten Client (beruecksichtigt Reverse-Proxies/Cloudflare). */
     private String clientIp(HttpServletRequest request) {
         String xff = request.getHeader("X-Forwarded-For");
         if (xff != null && !xff.isBlank()) {
-            // Erste IP im Header ist der Client
             return xff.split(",")[0].trim();
         }
         String cf = request.getHeader("CF-Connecting-IP");
@@ -81,9 +107,13 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 
-    /** Nur für Tests/Debug nützlich — In-Memory-Zaehler aufraeumen koennen. */
-    void evictExpired() {
-        long cutoff = System.currentTimeMillis() - WINDOW_MS;
-        attempts.entrySet().removeIf(e -> (cutoff - e.getValue().startMillis()) > 0);
+    private static final class Entry {
+        private final Bucket bucket;
+        private volatile long lastTouchedNanos;
+
+        private Entry(Bucket bucket, long lastTouchedNanos) {
+            this.bucket = bucket;
+            this.lastTouchedNanos = lastTouchedNanos;
+        }
     }
 }
