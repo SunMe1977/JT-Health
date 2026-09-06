@@ -46,7 +46,7 @@ springdoc:
 app:
   ai:
     provider: ${AI_PROVIDER:mock}
-    fallback-to-mock: ${AI_FALLBACK_TO_MOCK:false}
+    fallback-to-mock: ${AI_FALLBACK_TO_MOCK:true}
     pseudonymization:
       mode: ${AI_PSEUDONYMIZATION_MODE:ANONYMIZE}
     deepseek:

@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface PromptEvaluationRepository extends JpaRepository<PromptEvaluation, Long> {
 
     List<PromptEvaluation> findAllByOrderByCreatedAtDesc();
+
+    List<PromptEvaluation> findByPromptVersionIdOrderByCreatedAtDesc(Long promptVersionId);
 }

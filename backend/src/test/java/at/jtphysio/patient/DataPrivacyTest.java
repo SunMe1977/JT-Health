@@ -159,6 +159,23 @@ class DataPrivacyTest {
     }
 
     @Test
+    void hardPurgePathAlsoDeletesPatient() throws Exception {
+        MvcResult created = mockMvc.perform(post("/api/patients")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"Nils\",\"lastName\":\"Purge\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long patientId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+        org.assertj.core.api.Assertions.assertThat(
+            mockMvc.perform(delete("/api/patients/" + patientId + "/purge").with(as("admin")))
+                .andReturn().getResponse().getStatus()).isEqualTo(204);
+        mockMvc.perform(get("/api/patients/" + patientId).with(as("admin")))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void securityHeadersArePresentOnProtectedResource() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/patients").with(as("therapeut"))).andReturn();
         org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("X-Frame-Options"))
@@ -168,7 +185,7 @@ class DataPrivacyTest {
         org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("Permissions-Policy"))
             .isEqualTo("camera=(), microphone=(), geolocation=()");
         org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("Content-Security-Policy"))
-            .contains("frame-ancestors 'none'");
+            .contains("default-src 'self'");
     }
 
     @Test

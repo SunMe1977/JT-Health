@@ -52,6 +52,30 @@ public class PromptEvaluationService {
         return evaluationRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    @Transactional(readOnly = true)
+    public List<PromptEvaluation> listForVersion(Long promptVersionId) {
+        return evaluationRepository.findByPromptVersionIdOrderByCreatedAtDesc(promptVersionId);
+    }
+
+    @Transactional
+    public PromptEvaluation createManual(Long promptVersionId, Long testCaseId, Integer manualScore,
+                                         String reviewer, String note) {
+        if (!promptVersionRepository.existsById(promptVersionId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden");
+        }
+        if (!testCaseRepository.existsById(testCaseId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Testfall nicht gefunden");
+        }
+        if (manualScore == null || manualScore < 1 || manualScore > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Score muss zwischen 1 und 5 liegen");
+        }
+        PromptEvaluation evaluation = evaluationRepository.save(
+            new PromptEvaluation(promptVersionId, testCaseId, null, null, "MANUAL", reviewer));
+        evaluation.setManualScore(manualScore);
+        evaluation.setNote(note);
+        return evaluationRepository.save(evaluation);
+    }
+
     @Transactional
     public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer) {
         PromptVersion version = promptVersionRepository.findById(promptVersionId)

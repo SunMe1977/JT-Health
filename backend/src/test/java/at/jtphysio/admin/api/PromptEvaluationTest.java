@@ -82,4 +82,21 @@ class PromptEvaluationTest {
         mockMvc.perform(get("/api/admin/evaluations").with(as("therapeut")))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    void manualEvaluationCanBeCapturedPerPromptVersion() throws Exception {
+        mockMvc.perform(post("/api/admin/prompts/1/evaluations")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"testCaseId\":1,\"manualScore\":4,\"reviewerNote\":\"gute Struktur\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regressionStatus").value("MANUAL"))
+            .andExpect(jsonPath("$.manualScore").value(4))
+            .andExpect(jsonPath("$.note").value("gute Struktur"))
+            .andExpect(jsonPath("$.reviewer").value("admin"));
+
+        mockMvc.perform(get("/api/admin/prompts/1/evaluations").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].manualScore").value(4));
+    }
 }

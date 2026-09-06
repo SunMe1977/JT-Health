@@ -77,6 +77,7 @@ public class DocumentationService {
             patient.getOrganisation().isExternalAiConsent());
 
         AiResult aiResult;
+        boolean usedFallback = false;
         try {
             aiResult = client.generate(new AiRequest(patientRef, sourceNotes, prompt.content()));
         } catch (RuntimeException e) {
@@ -87,6 +88,7 @@ public class DocumentationService {
                     organisationId, patientId);
                 aiResult = aiClientFactory.byName("mock")
                     .generate(new AiRequest(patientRef, sourceNotes, prompt.content()));
+                usedFallback = true;
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "KI-Anbieter derzeit nicht verfuegbar");
@@ -101,6 +103,12 @@ public class DocumentationService {
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.AI_DOCUMENT_GENERATED,
             "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), prompt.label(),
             "KI-Dokumentation als Entwurf erstellt fuer " + patientName(patient)));
+        if (usedFallback) {
+            eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
+                AuditActions.AI_FALLBACK_USED, "DOCUMENTATION", saved.getId(), patientId,
+                "mock", prompt.label(),
+                "KI-Fallback auf Mock verwendet (externer Anbieter nicht verfuegbar)"));
+        }
         return toDocument(saved, patientName(patient));
     }
 

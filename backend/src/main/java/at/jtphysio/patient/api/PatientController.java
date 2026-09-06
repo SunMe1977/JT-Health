@@ -73,6 +73,13 @@ public class PatientController {
         patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
     }
 
+    @DeleteMapping("/{patientId}/purge")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    public void purgePatientHard(@PathVariable Long patientId) {
+        patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
+    }
+
     @PostMapping("/import/csv")
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
     public ImportResult importCsv(@RequestBody String csv) {
