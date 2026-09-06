@@ -1,5 +1,7 @@
 # JT Health
 
+[![CI](https://github.com/SunMe1977/JT-Health/actions/workflows/ci.yml/badge.svg)](https://github.com/SunMe1977/JT-Health/actions/workflows/ci.yml)
+
 Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumentation (DeepSeek) und nachvollziehbarem Audit-Log.
 
 ## Stack
