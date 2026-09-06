@@ -44,7 +44,7 @@ public class AdminController {
     @GetMapping("/prompts")
     public List<PromptEntry> prompts() {
         return promptVersionRepository.findAll().stream()
-            .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive()))
+            .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive(), p.getCreatedAt()))
             .toList();
     }
 
@@ -63,7 +63,8 @@ public class AdminController {
     public record UserEntry(Long id, String username, String displayName, String role, String organisation) {
     }
 
-    public record PromptEntry(Long id, String name, int version, boolean active) {
+    public record PromptEntry(Long id, String name, int version, boolean active,
+                              java.time.LocalDateTime createdAt) {
     }
 
     public record ProviderEntry(Long id, String name, String model, String baseUrl, boolean active) {

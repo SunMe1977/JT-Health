@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { defineAbilitiesFor } from '../abilities'
 import { api, getUser } from '../api'
-import { formatDateTime } from '../format'
+import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import type { AuditEntry, DashboardSummary } from '../types'
 
 export default function Dashboard() {
@@ -85,7 +85,7 @@ export default function Dashboard() {
                   <td>{formatDateTime(entry.createdAt)}</td>
                   <td>{entry.actor}</td>
                   <td>
-                    <span className={`badge ${entry.action.toLowerCase()}`}>{entry.action}</span>
+                    <span className={`badge ${auditActionClass(entry.action)}`}>{auditActionLabel(entry.action)}</span>
                   </td>
                   <td>{entry.model ?? '–'}</td>
                   <td>{entry.promptVersion ?? '–'}</td>

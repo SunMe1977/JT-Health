@@ -10,6 +10,7 @@ import at.jtphysio.audit.domain.AuditLogRepository;
 import at.jtphysio.patient.domain.DocumentStatus;
 import at.jtphysio.patient.domain.DocumentationRepository;
 import at.jtphysio.patient.domain.PatientRepository;
+import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.security.SecurityService;
 
 @RestController
@@ -35,7 +36,7 @@ public class DashboardController {
     public DashboardSummary summary() {
         Long orgId = securityService.organisationId();
         long open = documentationRepository.countByOrganisationIdAndStatus(orgId, DocumentStatus.DRAFT);
-        long aiActivities = auditLogRepository.countByActions(orgId, List.of("GENERATE", "APPROVE", "REJECT"));
+        long aiActivities = auditLogRepository.countByActions(orgId, List.of(AuditActions.AI_DOCUMENT_GENERATED, AuditActions.DOCUMENT_APPROVED, AuditActions.DOCUMENT_REJECTED));
         return new DashboardSummary(
             patientRepository.countByOrganisationId(orgId),
             open,

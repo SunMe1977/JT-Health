@@ -28,7 +28,8 @@ public class AuditLogService {
         String patientName = e.getPatient() != null
             ? e.getPatient().getFirstName() + " " + e.getPatient().getLastName()
             : null;
-        return new AuditEntry(e.getId(), e.getActor(), e.getAction(), e.getModel(),
-            e.getPromptVersion(), patientName, e.getDocumentationId(), e.getDetail(), e.getCreatedAt());
+        return new AuditEntry(e.getId(), e.getActorUserId(), e.getActor(), e.getAction(),
+            e.getEntityType(), e.getEntityId(), patientName, e.getModel(), e.getPromptVersion(),
+            e.getDetail(), e.getCreatedAt());
     }
 }

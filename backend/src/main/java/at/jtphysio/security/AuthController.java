@@ -1,5 +1,6 @@
 package at.jtphysio.security;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -8,15 +9,15 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import at.jtphysio.common.events.AuditActions;
+import at.jtphysio.common.events.AuditEvent;
+import at.jtphysio.user.AppUserPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
-import at.jtphysio.user.AppUserPrincipal;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -24,10 +25,14 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtService jwtService) {
+    public AuthController(AuthenticationManager authenticationManager,
+                          JwtService jwtService,
+                          ApplicationEventPublisher eventPublisher) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.eventPublisher = eventPublisher;
     }
 
     @PostMapping("/login")
@@ -37,6 +42,12 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
             AppUserPrincipal principal = (AppUserPrincipal) authentication.getPrincipal();
             String token = jwtService.generateToken(principal.getUsername(), principal.getRole().name());
+
+            eventPublisher.publishEvent(new AuditEvent(
+                principal.getOrganisationId(), principal.getUsername(), AuditActions.LOGIN,
+                "AUTH", null, null, null, null,
+                "Login erfolgreich (" + principal.getDisplayName() + ")"));
+
             return new LoginResponse(token, principal.getUsername(), principal.getDisplayName(),
                 principal.getRole().name(), principal.getOrganisationName());
         } catch (AuthenticationException e) {

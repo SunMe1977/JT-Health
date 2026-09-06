@@ -23,3 +23,37 @@ export function todayLocal(): string {
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset())
   return d.toISOString().slice(0, 16)
 }
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  LOGIN: 'Login',
+  PATIENT_CREATED: 'Patient angelegt',
+  AI_DOCUMENT_GENERATED: 'KI-Entwurf erstellt',
+  DOCUMENT_APPROVED: 'Freigegeben',
+  DOCUMENT_REJECTED: 'Abgelehnt',
+}
+
+const AUDIT_ACTION_CLASS: Record<string, string> = {
+  LOGIN: 'action',
+  PATIENT_CREATED: 'action',
+  AI_DOCUMENT_GENERATED: 'action',
+  DOCUMENT_APPROVED: 'approved',
+  DOCUMENT_REJECTED: 'rejected',
+}
+
+export function auditActionLabel(action: string): string {
+  return AUDIT_ACTION_LABELS[action] ?? action
+}
+
+export function auditActionClass(action: string): string {
+  return AUDIT_ACTION_CLASS[action] ?? 'action'
+}
+
+const DOCUMENT_STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Entwurf – fachliche Prüfung erforderlich',
+  APPROVED: 'Freigegeben',
+  REJECTED: 'Abgelehnt',
+}
+
+export function documentStatusLabel(status: string): string {
+  return DOCUMENT_STATUS_LABELS[status] ?? status
+}

@@ -2,7 +2,7 @@ package at.jtphysio.audit.application;
 
 import java.time.LocalDateTime;
 
-public record AuditEntry(Long id, String actor, String action, String model, String promptVersion,
-                         String patientName, Long documentationId, String detail,
-                         LocalDateTime createdAt) {
+public record AuditEntry(Long id, Long actorUserId, String actor, String action, String entityType,
+                         Long entityId, String patientName, String model, String promptVersion,
+                         String detail, LocalDateTime createdAt) {
 }

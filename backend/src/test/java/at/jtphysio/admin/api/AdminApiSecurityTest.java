@@ -44,12 +44,26 @@ class AdminApiSecurityTest {
             .andExpect(jsonPath("$[0].name").value("Dokumentation Physiotherapie"))
             .andExpect(jsonPath("$[0].version").value(1))
             .andExpect(jsonPath("$[0].active").value(true))
+            .andExpect(jsonPath("$[0].createdAt").isString())
             .andExpect(jsonPath("$[0].content").doesNotExist())
             .andReturn();
 
         String body = result.getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(body).doesNotContain(SEED_PROMPT_CONTENT_MARKER);
         org.assertj.core.api.Assertions.assertThat(body).doesNotContain("Du bist eine unterstuetzende KI");
+    }
+
+    @Test
+    void providersEndpointNeverExposesApiKeys() throws Exception {
+        var result = mockMvc.perform(get("/api/admin/providers").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name").exists())
+            .andExpect(jsonPath("$[0].baseUrl").exists())
+            .andExpect(jsonPath("$[0].apiKey").doesNotExist())
+            .andReturn();
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getContentAsString())
+            .doesNotContain("sk-")
+            .doesNotContain("DEEPSEEK_API_KEY");
     }
 
     @Test

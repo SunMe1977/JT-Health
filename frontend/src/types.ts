@@ -68,12 +68,14 @@ export interface DashboardSummary {
 
 export interface AuditEntry {
   id: number
+  actorUserId: number | null
   actor: string
   action: string
+  entityType: string | null
+  entityId: number | null
+  patientName: string | null
   model: string | null
   promptVersion: string | null
-  patientName: string | null
-  documentationId: number | null
   detail: string
   createdAt: string
 }

@@ -81,9 +81,9 @@ class AiDocumentationFlowTest {
 
     private JsonNode findAuditFor(JsonNode entries, long documentationId, String action) {
         for (JsonNode entry : entries) {
-            if (entry.get("documentationId") != null
-                    && !entry.get("documentationId").isNull()
-                    && entry.get("documentationId").asLong() == documentationId
+            if (entry.get("entityId") != null
+                    && !entry.get("entityId").isNull()
+                    && entry.get("entityId").asLong() == documentationId
                     && entry.get("action").asText().equals(action)) {
                 return entry;
             }
@@ -101,7 +101,7 @@ class AiDocumentationFlowTest {
     @Test
     void generateProducesDraftAndAuditEntry() throws Exception {
         long docId = generate(1L);
-        JsonNode audit = findAuditFor(auditEntries(), docId, "GENERATE");
+        JsonNode audit = findAuditFor(auditEntries(), docId, "AI_DOCUMENT_GENERATED");
         org.assertj.core.api.Assertions.assertThat(audit).as("GENERATE-Eintrag fuer Dokumentation %s", docId).isNotNull();
         org.assertj.core.api.Assertions.assertThat(audit.get("model").asText()).isEqualTo("mock-doc");
         org.assertj.core.api.Assertions.assertThat(audit.get("patientName").asText()).isEqualTo("Anna Mayer");
@@ -120,7 +120,7 @@ class AiDocumentationFlowTest {
             .isEqualTo("Endgueltiger freigegebener Text");
         org.assertj.core.api.Assertions.assertThat(approved.get("approvedBy").asText()).isEqualTo("therapeut");
 
-        JsonNode audit = findAuditFor(auditEntries(), docId, "APPROVE");
+        JsonNode audit = findAuditFor(auditEntries(), docId, "DOCUMENT_APPROVED");
         org.assertj.core.api.Assertions.assertThat(audit).isNotNull();
         org.assertj.core.api.Assertions.assertThat(audit.get("actor").asText()).isEqualTo("therapeut");
     }
@@ -131,7 +131,7 @@ class AiDocumentationFlowTest {
         JsonNode rejected = postJson("/api/patients/2/documents/" + docId + "/reject", null);
         org.assertj.core.api.Assertions.assertThat(rejected.get("status").asText()).isEqualTo("REJECTED");
 
-        JsonNode audit = findAuditFor(auditEntries(), docId, "REJECT");
+        JsonNode audit = findAuditFor(auditEntries(), docId, "DOCUMENT_REJECTED");
         org.assertj.core.api.Assertions.assertThat(audit).isNotNull();
     }
 
@@ -165,6 +165,24 @@ class AiDocumentationFlowTest {
             .andExpect(jsonPath("$[0].sourceNotes").isString())
             .andExpect(jsonPath("$[0].aiProvider").isString())
             .andExpect(jsonPath("$[0].createdAt").isString());
+    }
+
+    @Test
+    void generationNeverExposesPromptContentOrCredentials() throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/patients/1/documents/generate")
+                .with(therapeut)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sourceNotes\":\"Testnotiz ohne Geheimnisse.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("DRAFT"))
+            .andReturn();
+        String body = result.getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(body)
+            .doesNotContain("Du bist eine unterstuetzende KI")
+            .doesNotContain("Befund / Anamnese\n")
+            .doesNotContain("sk-")
+            .doesNotContain("Bearer ")
+            .doesNotContain("DEEPSEEK_API_KEY");
     }
 
     @Test

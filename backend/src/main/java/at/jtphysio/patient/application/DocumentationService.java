@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,6 +15,8 @@ import at.jtphysio.admin.api.PromptInfo;
 import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.AiRequest;
 import at.jtphysio.ai.AiResult;
+import at.jtphysio.common.events.AuditActions;
+import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.patient.application.PatientDtos.Document;
 import at.jtphysio.patient.domain.DocumentStatus;
 import at.jtphysio.patient.domain.Documentation;
@@ -79,9 +80,9 @@ public class DocumentationService {
             prompt.id(), actor);
         Documentation saved = documentationRepository.save(documentation);
 
-        eventPublisher.publishEvent(new DocumentWorkflowEvent(
-            organisationId, patientId, actor, "GENERATE", aiResult.model(), prompt.label(),
-            saved.getId(), "AI-Entwurf generiert fuer " + patientName(patient)));
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.AI_DOCUMENT_GENERATED,
+            "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), prompt.label(),
+            "KI-Dokumentation als Entwurf erstellt fuer " + patientName(patient)));
         return toDocument(saved, patientName(patient));
     }
 
@@ -99,9 +100,9 @@ public class DocumentationService {
         documentation.touch();
         documentationRepository.save(documentation);
 
-        eventPublisher.publishEvent(new DocumentWorkflowEvent(
-            organisationId, patientId, actor, "APPROVE", documentation.getAiModel(),
-            promptLabel(documentation.getPromptVersionId()), documentation.getId(),
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_APPROVED,
+            "DOCUMENTATION", documentation.getId(), patientId, documentation.getAiModel(),
+            promptLabel(documentation.getPromptVersionId()),
             "Dokumentation freigegeben fuer " + patientName(patient)));
         return toDocument(documentation, patientName(patient));
     }
@@ -118,9 +119,9 @@ public class DocumentationService {
         documentation.touch();
         documentationRepository.save(documentation);
 
-        eventPublisher.publishEvent(new DocumentWorkflowEvent(
-            organisationId, patientId, actor, "REJECT", documentation.getAiModel(),
-            promptLabel(documentation.getPromptVersionId()), documentation.getId(),
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_REJECTED,
+            "DOCUMENTATION", documentation.getId(), patientId, documentation.getAiModel(),
+            promptLabel(documentation.getPromptVersionId()),
             "Dokumentation abgelehnt fuer " + patientName(patient)));
         return toDocument(documentation, patientName(patient));
     }

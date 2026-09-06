@@ -30,11 +30,20 @@ public class AuditLogEntry {
     @JoinColumn(name = "patient_id")
     private Patient patient;
 
+    @Column(name = "actor_user_id")
+    private Long actorUserId;
+
     @Column(nullable = false, length = 100)
     private String actor;
 
     @Column(nullable = false, length = 50)
     private String action;
+
+    @Column(name = "entity_type", length = 50)
+    private String entityType;
+
+    @Column(name = "entity_id")
+    private Long entityId;
 
     @Column(length = 100)
     private String model;
@@ -54,12 +63,16 @@ public class AuditLogEntry {
     protected AuditLogEntry() {
     }
 
-    public AuditLogEntry(Organisation organisation, Patient patient, String actor, String action,
-                         String model, String promptVersion, Long documentationId, String detail) {
+    public AuditLogEntry(Organisation organisation, Patient patient, Long actorUserId, String actor,
+                         String action, String entityType, Long entityId, String model,
+                         String promptVersion, Long documentationId, String detail) {
         this.organisation = organisation;
         this.patient = patient;
+        this.actorUserId = actorUserId;
         this.actor = actor;
         this.action = action;
+        this.entityType = entityType;
+        this.entityId = entityId;
         this.model = model;
         this.promptVersion = promptVersion;
         this.documentationId = documentationId;
@@ -78,12 +91,24 @@ public class AuditLogEntry {
         return patient;
     }
 
+    public Long getActorUserId() {
+        return actorUserId;
+    }
+
     public String getActor() {
         return actor;
     }
 
     public String getAction() {
         return action;
+    }
+
+    public String getEntityType() {
+        return entityType;
+    }
+
+    public Long getEntityId() {
+        return entityId;
     }
 
     public String getModel() {

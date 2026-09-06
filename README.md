@@ -128,3 +128,66 @@ npx playwright test
 - Patientenkommunikation mit fachlicher Freigabe und Vorlagen-/Zustimmungsverwaltung
 - Integrationsadapter oder dokumentierte API-Verträge für die bestehende Praxissoftware
 - Produktionsbetrieb mit TLS, zentralem Logging, Monitoring, Alarmierung, Restore-Test und Security-Test
+
+---
+
+## Security Architecture
+
+- **Server-seitige Prompt-Orchestrierung:** Der JT-Health-Master-Prompt wird ausschliesslich im Backend verwaltet
+  (PromptCatalog/dmin.api) und nur an die interne KI-Orchestrierung gereicht. Kein REST-Endpoint liefert den
+  Prompt-Inhalt; die API stellt ausschliesslich Metadaten bereit (GET /api/admin/prompts: id/name/version/active/createdAt).
+  ArchUnit-Regel promptContentIsServerSideOnly erzwingt dies (nur dmin und patient.application duerfen die Prompt-API nutzen).
+- **Provider-Abstraktion:** DocumentAiClient (Mock/DeepSeek) – Provider werden serverseitig ueber die .env gewaehlt.
+  Vor externen KI-Aufrufen werden Patientendaten pseudonymisiert („anonymisierte Person") statt Klarname uebermittelt.
+- **Mandanten-Isolation:** Jede Mandantentabelle traegt organisation_id; alle Queries sind tenant-scoped
+  (indByIdAndOrganisationId(...)), Ressourcen anderer Mandanten liefern 404 (kein Existenz-Leak).
+  Der Mandant wird ausschliesslich aus dem authentifizierten JWT-Prinzipal abgeleitet – nie aus dem Request-Body.
+- **Rollen-Autorisierung:** Spring Security + Method-Security (@PreAuthorize), ergaenzt durch ABAC
+  (@perm.isDocumentOwner, Statusregeln mit 409). Rollen: ADMIN, THERAPIST, MITARBEITER.
+- **Audit-Trail:** Append-only (PUT/DELETE -> 405), tenant-scoped, mit Actor/User-ID, Action, Entitaets-Typ/-ID,
+  Modell und Prompt-Version. Keine sensiblen Inhalte (Notizen, Prompts, Keys) im Audit.
+- **Human-in-the-Loop:** KI erzeugt ausschliesslich DRAFT; APPROVED erfordert explizite Freigabe durch
+  Ersteller/Therapeut oder Admin.
+- **Secrets-Management:** DEEPSEEK_API_KEY, JWT_SECRET, DB_PASSWORD nur aus Umgebung/.env. .env ist in
+  .gitignore, .env.example enthaelt nur Platzhalter. API-Keys erscheinen in keinem Log oder Response.
+
+## Tenant Isolation
+
+Die Mandantenzugehoerigkeit wird serverseitig aus dem eingeloggten Benutzer abgeleitet (SecurityService.organisationId()).
+Vom Client uebermittelte Mandanten-IDs werden nicht vertraut. Alle fachlichen Zugriffe pruefen explizit
+entity.organisation == currentOrganisation; mandantenfremde oder unbekannte Ressourcen liefern **404**.
+Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lesen, anlegen, freigeben noch ablehnen
+(verifiziert in TenantIsolationTest und per Testcontainers-Postgres in PostgresIntegrationTest).
+
+## AI Safety Model
+
+- KI erzeugt **nur Entwuerfe** (DRAFT – fachliche Pruefung erforderlich).
+- Ein APPROVED-Status ist ohne explizite menschliche Freigabe nicht erreichbar (State-Regel mit 409).
+- REJECTED-Entwuerfe koennen nicht freigegeben werden.
+- Pro Entwurf werden Provider, Modell und Prompt-Version gespeichert und im Audit dokumentiert.
+
+## Automated Security Tests
+
+- **Cross-Tenant:** TenantIsolationTest (H2) und PostgresIntegrationTest (Testcontainers PostgreSQL) –
+  Cross-Tenant-Zugriffe auf Patienten, Dokumente, Freigaben und Audit liefern 404/403.
+- **Rollen:** RbacMatrixTest (alle Rollen x Endpoints) und DocumentAccessPolicyTest (Owner/Admin/State-409).
+- **Prompt-Exposure:** AdminApiSecurityTest (Metadaten, kein content, keine Keys), ArchUnit promptContentIsServerSideOnly.
+- **Audit:** AiDocumentationFlowTest (AI_DOCUMENT_GENERATED/DOCUMENT_APPROVED/DOCUMENT_REJECTED),
+  Append-only-Checks, Tenant-Scoping.
+- **Human-in-the-Loop:** DocumentAccessPolicyTest, AiDocumentationFlowTest.
+- **Login/Validierung:** AuthApiTest, RateLimitApiTest (Bucket4j), LoginRateLimitFilterTest.
+- **E2E:** rontend/e2e/workflow.spec.ts + oles.spec.ts (Playwright).
+
+## JT Health Requirement Coverage
+
+| Customer Requirement          | Implementation                                             | Test                                                        |
+| ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
+| Roles and permissions         | Spring Security RBAC + ABAC (@PreAuthorize, perm)       | RbacMatrixTest, DocumentAccessPolicyTest                |
+| Hidden master prompt          | Server-side PromptCatalog, Metadaten-API ohne Content     | AdminApiSecurityTest, ArchUnit promptContentIsServerSideOnly |
+| Provider abstraction          | DocumentAiClient (Mock/DeepSeek), Registry                | AiDocumentationFlowTest (Mock deterministisch)            |
+| Multi-tenancy                 | Tenant-scoped Repositories (organisation_id)              | TenantIsolationTest, PostgresIntegrationTest            |
+| Audit logging                 | Append-only AuditLogListener via Events                  | AiDocumentationFlowTest, TenantIsolationTest            |
+| Prompt versioning             | PromptVersion-Entity, gespeichert je Dokument            | AiDocumentationFlowTest (promptVersion-Assertions)        |
+| Human approval                | DRAFT -> APPROVED, 409-State-Regeln                      | DocumentAccessPolicyTest, AiDocumentationFlowTest, E2E   |
+| API readiness                 | REST/OpenAPI (springdoc), einheitliches ApiError          | AuthApiTest, API-Integrationstests                        |
+| Deployment                    | Docker Compose (db/backend/frontend)                        | dokumentiert (Quickstart), CI-Workflow                      |

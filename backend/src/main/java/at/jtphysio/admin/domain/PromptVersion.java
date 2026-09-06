@@ -55,6 +55,10 @@ public class PromptVersion {
         return active;
     }
 
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
     public String label() {
         return name + " v" + version;
     }

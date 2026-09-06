@@ -27,12 +27,16 @@ test.describe('Demo-Workflow', () => {
     const draftPanel = page.locator('.card', { hasText: 'Strukturierter Entwurf' })
     await expect(draftPanel).toBeVisible()
     await expect(draftPanel).toContainText('1. Befund')
+    await expect(page.getByText(/fachliche Prüfung erforderlich/).first()).toBeVisible()
 
     await draftPanel.getByRole('button', { name: 'Freigeben' }).click()
     await expect(page.locator('.badge.approved').first()).toBeVisible()
+    await expect(page.getByText('Freigegeben').first()).toBeVisible()
 
     await page.goto('/audit')
     await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
+    await expect(page.getByText('KI-Entwurf erstellt').first()).toBeVisible()
+    await expect(page.getByText('Freigegeben').first()).toBeVisible()
     await expect(page.locator('tr', { hasText: 'Lukas Berger' }).first()).toBeVisible()
   })
 })

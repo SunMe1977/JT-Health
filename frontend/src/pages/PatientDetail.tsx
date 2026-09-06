@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api, getUser } from '../api'
-import { formatDateTime, formatDate, todayLocal } from '../format'
+import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
 import type { Document, PatientDetail } from '../types'
 
 export default function PatientDetail() {
@@ -232,7 +232,7 @@ export default function PatientDetail() {
           <div className="card" key={doc.id}>
             <div className="patient-row">
               <b>Dokumentation #{doc.id}</b>
-              <span className={`badge ${doc.status.toLowerCase()}`}>{doc.status}</span>
+              <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
             </div>
             <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
               {doc.aiProvider}/{doc.aiModel} · {doc.promptVersion ?? 'ohne Version'} ·{' '}
