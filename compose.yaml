@@ -12,9 +12,11 @@ services:
       POSTGRES_USER: jthealth
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD im .env setzen}
     # Kein Host-Port-Mapping noetig: nur Backend greift im Compose-Netz zu.
-    # Optional fuer lokales Debugging (Default 5432; bei Konflikt DB_HOST_PORT setzen):
+    # Optional fuer lokales Debugging. Default 5433, da 5432 im Betrieb meist
+    # durch andere Postgres-Instanzen (postarmory-postgres) belegt ist.
+    # Ueberschreibbar via DB_HOST_PORT.
     ports:
-      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_HOST_PORT:-5433}:5432"
     volumes:
       - jthealth_pgdata:/var/lib/postgresql/data
     healthcheck:
