@@ -20,14 +20,15 @@ Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumen
 ## Schnellstart (Docker Compose)
 
 ```bash
-copy .env.example .env      # Windows; Werte eintragen (DeepSeek-Key optional)
+copy .env.example .env      # Windows; Werte eintragen:
+                            #   DB_PASSWORD (erzwingt compose.yaml), JWT_SECRET, optional DEEPSEEK_API_KEY
 docker compose up -d --build
 ```
 
 - Frontend/UI: http://localhost:5173
-- Backend API direkt: http://localhost:8081
-- Swagger UI: http://localhost:8081/swagger-ui.html
-- Postgres: localhost:5432 (DB `jthealth`)
+- Backend API direkt: http://localhost:8095 (nur localhost gebunden)
+- Swagger UI: http://localhost:8095/swagger-ui.html
+- Postgres: 127.0.0.1 (Default-Port 5432, konfigurierbar via `DB_HOST_PORT`)
 
 Ohne `DEEPSEEK_API_KEY` startet das Backend mit `AI_PROVIDER=mock`, damit die Demo
 auch offline durchgespielt werden kann. Für echtes DeepSeek in der `.env` setzen:

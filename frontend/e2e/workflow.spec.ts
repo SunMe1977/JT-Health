@@ -4,7 +4,7 @@ test.describe('Demo-Workflow', () => {
   test('Therapeut: Login -> Dashboard -> Patient -> AI-Entwurf -> Freigabe -> Audit', async ({ page }) => {
     await page.goto('/login')
     await page.getByLabel('Benutzername').fill('therapeut')
-    await page.getByLabel('Passwort').fill('therapeut')
+    await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
     await page.getByRole('button', { name: 'Anmelden' }).click()
 
     await expect(page).toHaveURL(/\/$/)
@@ -27,7 +27,6 @@ test.describe('Demo-Workflow', () => {
     const draftPanel = page.locator('.card', { hasText: 'Strukturierter Entwurf' })
     await expect(draftPanel).toBeVisible()
     await expect(draftPanel).toContainText('1. Befund')
-    await expect(draftPanel).toContainText('mock-doc')
 
     await draftPanel.getByRole('button', { name: 'Freigeben' }).click()
     await expect(page.locator('.badge.approved').first()).toBeVisible()

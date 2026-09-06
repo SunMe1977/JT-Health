@@ -203,17 +203,21 @@ export default function PatientDetail() {
             </div>
           </div>
         ))}
-        <textarea
-          style={{ marginTop: 12 }}
-          placeholder="Neue Notiz …"
-          value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-        />
-        <div className="row" style={{ marginTop: 8 }}>
-          <button className="secondary" onClick={addNote} disabled={!newNote.trim()}>
-            Notiz speichern
-          </button>
-        </div>
+        {user && user.role !== 'MITARBEITER' && (
+          <>
+            <textarea
+              style={{ marginTop: 12 }}
+              placeholder="Neue Notiz …"
+              value={newNote}
+              onChange={(e) => setNewNote(e.target.value)}
+            />
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="secondary" onClick={addNote} disabled={!newNote.trim()}>
+                Notiz speichern
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       <h3 className="section-title">Dokumentationshistorie</h3>
