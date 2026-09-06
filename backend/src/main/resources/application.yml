@@ -30,9 +30,9 @@ management:
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-    enabled: ${SWAGGER_ENABLED:true}
+    enabled: ${SWAGGER_ENABLED:false}
   api-docs:
-    enabled: ${SWAGGER_ENABLED:true}
+    enabled: ${SWAGGER_ENABLED:false}
 
 app:
   ai:
@@ -42,7 +42,7 @@ app:
       base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
       model: ${DEEPSEEK_MODEL:deepseek-chat}
   jwt:
-    secret: ${JWT_SECRET:jt-health-demo-secret-key-please-change-in-production-2026}
+    secret: ${JWT_SECRET:}
     expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:120}
     issuer: ${JWT_ISSUER:jt-health-backend}
     audience: ${JWT_AUDIENCE:jt-health-frontend}

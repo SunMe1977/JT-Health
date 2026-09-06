@@ -1,28 +1,30 @@
 package at.jtphysio.ai;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
 
 @Component
 public class AiClientFactory {
 
     private final String activeProvider;
-    private final MockAiClient mockAiClient;
-    private final DeepSeekAiClient deepSeekAiClient;
+    private final Map<String, DocumentAiClient> clients;
 
     public AiClientFactory(@Value("${app.ai.provider}") String activeProvider,
-                           MockAiClient mockAiClient,
-                           DeepSeekAiClient deepSeekAiClient) {
+                           java.util.List<DocumentAiClient> clients) {
         this.activeProvider = activeProvider;
-        this.mockAiClient = mockAiClient;
-        this.deepSeekAiClient = deepSeekAiClient;
+        this.clients = clients.stream().collect(Collectors.toUnmodifiableMap(
+            DocumentAiClient::name, Function.identity()));
     }
 
     public DocumentAiClient current() {
-        return switch (activeProvider) {
-            case "deepseek" -> deepSeekAiClient;
-            case "mock" -> mockAiClient;
-            default -> throw new IllegalStateException("Unbekannter AI-Provider: " + activeProvider);
-        };
+        DocumentAiClient client = clients.get(activeProvider);
+        if (client == null) {
+            throw new IllegalStateException("Unbekannter AI-Provider: " + activeProvider);
+        }
+        return client;
     }
 }

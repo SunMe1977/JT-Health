@@ -2,6 +2,9 @@ package at.jtphysio.patient.application;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,8 @@ import at.jtphysio.patient.domain.PatientRepository;
 
 @Service
 public class DocumentationService {
+
+    private static final Logger log = LoggerFactory.getLogger(DocumentationService.class);
 
     private final DocumentationRepository documentationRepository;
     private final PatientRepository patientRepository;
@@ -63,8 +68,10 @@ public class DocumentationService {
             aiResult = aiClientFactory.current().generate(new AiRequest(
                 patientName(patient), sourceNotes, prompt.content()));
         } catch (RuntimeException e) {
+            log.warn("AI provider failed while generating documentation for organisation {} and patient {}",
+                organisationId, patientId, e);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                "KI-Anbieter nicht verfuegbar: " + e.getMessage(), e);
+                "KI-Anbieter derzeit nicht verfuegbar");
         }
 
         Documentation documentation = new Documentation(patient.getOrganisation(), patient, sourceNotes,

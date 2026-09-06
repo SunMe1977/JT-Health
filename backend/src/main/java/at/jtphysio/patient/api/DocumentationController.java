@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import at.jtphysio.patient.application.DocumentationService;
 import at.jtphysio.patient.application.PatientDtos.Document;
 import at.jtphysio.security.SecurityService;
@@ -34,7 +38,7 @@ public class DocumentationController {
 
     @PostMapping("/generate")
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
-    public Document generate(@PathVariable Long patientId, @RequestBody GenerateRequest request) {
+    public Document generate(@PathVariable Long patientId, @Valid @RequestBody GenerateRequest request) {
         return documentationService.generate(securityService.organisationId(),
             securityService.username(), patientId, request.sourceNotes());
     }
@@ -42,7 +46,7 @@ public class DocumentationController {
     @PostMapping("/{documentId}/approve")
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
     public Document approve(@PathVariable Long patientId, @PathVariable Long documentId,
-                            @RequestBody ApproveRequest request) {
+                            @Valid @RequestBody ApproveRequest request) {
         return documentationService.approve(securityService.organisationId(),
             securityService.username(), patientId, documentId, request.content());
     }
@@ -54,9 +58,14 @@ public class DocumentationController {
             securityService.username(), patientId, documentId);
     }
 
-    public record GenerateRequest(String sourceNotes) {
+    public record GenerateRequest(
+        @NotBlank(message = "Behandlungsnotizen dürfen nicht leer sein")
+        @Size(max = 20000, message = "Behandlungsnotizen sind zu lang")
+        String sourceNotes) {
     }
 
-    public record ApproveRequest(String content) {
+    public record ApproveRequest(
+        @Size(max = 50000, message = "Dokumentation ist zu lang")
+        String content) {
     }
 }

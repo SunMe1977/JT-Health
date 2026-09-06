@@ -4,6 +4,11 @@
 
 Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumentation (DeepSeek) und nachvollziehbarem Audit-Log.
 
+> **PoC-Grenze:** Technischer Demo-Prototyp, keine produktionsreife Gesundheitsanwendung.
+> Ausschließlich synthetische Demo-Daten verwenden. Vor einem Pilotbetrieb sind
+> Datenschutz-/AV-Verträge, Pseudonymisierung, Löschung, Backups, Secrets-Management,
+> Monitoring, Penetrationstests und ein formaler Security-/DSGVO-Check erforderlich.
+
 ## Stack
 
 | Bereich     | Technologie                                                     |
@@ -47,7 +52,9 @@ ausgeliefert. `.env` ist in `.gitignore`.
 
 Rollen: `ADMIN`, `THERAPIST`, `MITARBEITER`. Die Zugangsdaten der Demo-Konten
 (`admin`, `therapeut`, `mitarbeiter`) werden über Flyway-Migrationen gesetzt und
-sind nicht Teil dieses Repos.
+die E2E-Tests enthalten Demo-Passwörter. Diese Zugangsdaten sind ausschließlich
+für lokale synthetische Tests gedacht und dürfen niemals produktiv verwendet
+oder mit echten Patientendaten kombiniert werden.
 
 ## Demo-Workflow
 
@@ -69,8 +76,12 @@ Backend (Java 21 + Maven Wrapper):
 ```bash
 cd backend
 set JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot
+set JWT_SECRET=ein-langes-lokales-test-secret-min-32-zeichen
 .\mvnw.cmd spring-boot:run   # Standard-Port 8080; bei Konflikt SERVER_PORT=8081
 ```
+
+`JWT_SECRET` ist bewusst ohne Default (fail-fast); ohne Umgebungsvariable startet
+das Backend nicht. Für Tests ist ein Test-Secret in `application-test.yml` hinterlegt.
 
 Frontend:
 
@@ -91,3 +102,26 @@ cd backend
 cd frontend
 npx playwright test
 ```
+
+## Lieferumfang und Pilot-Grenzen
+
+### Im technischen PoC enthalten
+
+- Rollenbasierte Anmeldung mit Mandantenprüfung und dokumentierten Zugriffstests
+- Patienten-, Termin- und Notizworkflow mit synthetischen Seed-Daten
+- KI-Dokumentationsentwurf über serverseitige Prompt-Auswahl
+- Fachliche Bearbeitung, Freigabe und Ablehnung mit Zustandsregeln
+- Audit-Einträge für den Dokumentationsworkflow inklusive Modell- und Prompt-Metadaten
+- Austauschbare `DocumentAiClient`-Implementierungen für Mock und DeepSeek
+- Flyway-Datenbankmigrationen, Docker-Compose-Startpunkt, OpenAPI und automatisierte Tests
+
+### Vor einem echten Praxispilot verbindlich zu ergänzen
+
+- Datenschutzkonzept inklusive AVV, EU-Datenresidenz, Löschung, Aufbewahrung und Betroffenenprozessen
+- Pseudonymisierung vor externen KI-Aufrufen sowie geprüfte Provider- und Modellfreigabe
+- Mandantenfähige Benutzer-/Organisationsadministration, sichere Secret-Verwaltung und Backup-Konzept
+- Vollständiges Audit für Zugriffe, Administration und Exporte mit Aufbewahrungsschutz
+- Prompt-/Workflow-Releaseprozess, Evaluationsdatensatz, Regressionstests und Freigabegates
+- Patientenkommunikation mit fachlicher Freigabe und Vorlagen-/Zustimmungsverwaltung
+- Integrationsadapter oder dokumentierte API-Verträge für die bestehende Praxissoftware
+- Produktionsbetrieb mit TLS, zentralem Logging, Monitoring, Alarmierung, Restore-Test und Security-Test

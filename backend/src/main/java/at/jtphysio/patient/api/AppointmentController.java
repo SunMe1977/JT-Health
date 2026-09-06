@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.FutureOrPresent;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
 import at.jtphysio.patient.application.AppointmentService;
 import at.jtphysio.patient.application.PatientDtos.AppointmentDto;
 import at.jtphysio.security.SecurityService;
@@ -35,11 +40,16 @@ public class AppointmentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public AppointmentDto create(@PathVariable Long patientId, @RequestBody AppointmentRequest request) {
+    public AppointmentDto create(@PathVariable Long patientId, @Valid @RequestBody AppointmentRequest request) {
         return appointmentService.create(securityService.organisationId(), securityService.username(),
             patientId, request.occursAt(), request.reason());
     }
 
-    public record AppointmentRequest(LocalDateTime occursAt, String reason) {
+    public record AppointmentRequest(
+        @NotNull(message = "Terminzeitpunkt ist erforderlich")
+        @FutureOrPresent(message = "Terminzeitpunkt muss in der Gegenwart oder Zukunft liegen")
+        LocalDateTime occursAt,
+        @Size(max = 2000, message = "Terminbegründung ist zu lang")
+        String reason) {
     }
 }

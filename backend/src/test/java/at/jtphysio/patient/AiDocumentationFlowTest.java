@@ -166,4 +166,25 @@ class AiDocumentationFlowTest {
             .andExpect(jsonPath("$[0].aiProvider").isString())
             .andExpect(jsonPath("$[0].createdAt").isString());
     }
+
+    @Test
+    void blankSourceNotesAreRejectedBeforeAiCall() throws Exception {
+        mockMvc.perform(post("/api/patients/1/documents/generate")
+                .with(therapeut)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sourceNotes\":\" \"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void oversizedSourceNotesAreRejectedBeforeAiCall() throws Exception {
+        String sourceNotes = "x".repeat(20_001);
+        mockMvc.perform(post("/api/patients/1/documents/generate")
+                .with(therapeut)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.createObjectNode().put("sourceNotes", sourceNotes).toString()))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
+    }
 }

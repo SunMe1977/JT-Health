@@ -4,3 +4,7 @@ spring:
     username: sa
     password: ""
     driver-class-name: org.h2.Driver
+
+app:
+  jwt:
+    secret: test-only-jwt-secret-key-with-at-least-32-chars

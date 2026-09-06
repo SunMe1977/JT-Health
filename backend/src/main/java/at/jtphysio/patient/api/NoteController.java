@@ -12,6 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 import at.jtphysio.patient.application.NoteService;
 import at.jtphysio.patient.application.PatientDtos.Note;
 import at.jtphysio.security.SecurityService;
@@ -36,11 +40,14 @@ public class NoteController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
-    public Note create(@PathVariable Long patientId, @RequestBody NoteRequest request) {
+    public Note create(@PathVariable Long patientId, @Valid @RequestBody NoteRequest request) {
         return noteService.create(securityService.organisationId(), securityService.username(),
             patientId, request.body());
     }
 
-    public record NoteRequest(String body) {
+    public record NoteRequest(
+        @NotBlank(message = "Notiz darf nicht leer sein")
+        @Size(max = 10000, message = "Notiz ist zu lang")
+        String body) {
     }
 }
