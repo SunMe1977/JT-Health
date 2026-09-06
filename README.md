@@ -201,7 +201,7 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
    Admin-UI zeigt Regression/Score. Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
 2. **Datenschutz & EU** – Pseudonymisierungs-Modus (AI_PSEUDONYMIZATION_MODE, Default ANONYMIZE),
    Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
-   POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),
+   DELETE /api/patients/{id} bzw. POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),
    Datenresidenz-Hinweis, Audit-Retention-Property (AUDIT_RETENTION_DAYS).
 3. **Integrationen (PoC-Beispiele)** – CSV-Import POST /api/patients/import/csv, Adapter-Uebersicht
    GET /api/integrations/adapters, Webhook bei DOCUMENT_APPROVED (WEBHOOK_URL). FHIR/OAuth/OpenAPI-Clients

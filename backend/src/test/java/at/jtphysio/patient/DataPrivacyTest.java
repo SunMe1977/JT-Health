@@ -1,6 +1,7 @@
 package at.jtphysio.patient;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -137,6 +138,37 @@ class DataPrivacyTest {
                 .content("{\"externalAiConsent\":true}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.externalAiConsent").value(true));
+    }
+
+    @Test
+    void restDeletePurgesPatientData() throws Exception {
+        MvcResult created = mockMvc.perform(post("/api/patients")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"Lina\",\"lastName\":\"Loeschung\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+        JsonNode patient = objectMapper.readTree(created.getResponse().getContentAsString());
+        long patientId = patient.get("id").asLong();
+
+        org.assertj.core.api.Assertions.assertThat(
+            mockMvc.perform(delete("/api/patients/" + patientId).with(as("admin")))
+                .andReturn().getResponse().getStatus()).isEqualTo(204);
+        mockMvc.perform(get("/api/patients/" + patientId).with(as("admin")))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void securityHeadersArePresentOnProtectedResource() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/patients").with(as("therapeut"))).andReturn();
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("X-Frame-Options"))
+            .isEqualTo("DENY");
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("X-Content-Type-Options"))
+            .isEqualTo("nosniff");
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("Permissions-Policy"))
+            .isEqualTo("camera=(), microphone=(), geolocation=()");
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getHeader("Content-Security-Policy"))
+            .contains("frame-ancestors 'none'");
     }
 
     @Test

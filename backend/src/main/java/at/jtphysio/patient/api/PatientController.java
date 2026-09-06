@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -62,6 +63,13 @@ public class PatientController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
     public void purgePatient(@PathVariable Long patientId) {
+        patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
+    }
+
+    @DeleteMapping("/{patientId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    public void deletePatient(@PathVariable Long patientId) {
         patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
     }
 
