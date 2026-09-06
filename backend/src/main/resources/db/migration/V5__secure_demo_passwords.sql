@@ -1,0 +1,11 @@
+UPDATE app_user
+SET password_hash = '$2a$10$YpFdoX3SGZc1n8m/0SHQFO0z.ECeS8.KsJuCItSDIpmuEfag91zW.'
+WHERE username = 'admin';
+
+UPDATE app_user
+SET password_hash = '$2a$10$AnLCU29KrV/pQMVV80/NeO4XqrfUOIFlXDkoI.DjZ5b8VWhVZ4ofu'
+WHERE username = 'therapeut';
+
+UPDATE app_user
+SET password_hash = '$2a$10$Cnq8cPa4IwSi1QhrhfV7puKOIBeU1NMlxUlkd371PigSNyyj3OLHK'
+WHERE username = 'mitarbeiter';

@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/jthealth}
+    username: ${DB_USERNAME:jthealth}
+    password: ${DB_PASSWORD:jthealth}
+  jpa:
+    database: postgresql

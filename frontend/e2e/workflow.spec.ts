@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test'
+
+test.describe('Demo-Workflow', () => {
+  test('Therapeut: Login -> Dashboard -> Patient -> AI-Entwurf -> Freigabe -> Audit', async ({ page }) => {
+    await page.goto('/login')
+    await page.getByLabel('Benutzername').fill('therapeut')
+    await page.getByLabel('Passwort').fill('therapeut')
+    await page.getByRole('button', { name: 'Anmelden' }).click()
+
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByText('JT Health')).toBeVisible()
+    await expect(page.getByText('Therapeut', { exact: true })).toBeVisible()
+    await expect(page.locator('.stat .value').first()).toBeVisible()
+
+    await page.goto('/patients')
+    const lukasRow = page.locator('tr', { hasText: 'Lukas Berger' })
+    await expect(lukasRow).toBeVisible()
+    await lukasRow.getByRole('button', { name: 'Öffnen' }).click()
+
+    await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
+
+    await page.getByPlaceholder(/z\. B\.: Patient klagt/).fill(
+      'Patient klagt über Schmerzen im unteren Rücken beim Heben. Heute Mobilisation der LWS und Kräftigung der Rumpfmuskulatur durchgeführt. Verträgt Übungen gut.',
+    )
+    await page.getByRole('button', { name: 'Dokumentationsentwurf erstellen' }).click()
+
+    const draftPanel = page.locator('.card', { hasText: 'Strukturierter Entwurf' })
+    await expect(draftPanel).toBeVisible()
+    await expect(draftPanel).toContainText('1. Befund')
+    await expect(draftPanel).toContainText('mock-doc')
+
+    await draftPanel.getByRole('button', { name: 'Freigeben' }).click()
+    await expect(page.locator('.badge.approved').first()).toBeVisible()
+
+    await page.goto('/audit')
+    await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
+    await expect(page.locator('tr', { hasText: 'Lukas Berger' }).first()).toBeVisible()
+  })
+})
