@@ -1,0 +1,144 @@
+package at.jtphysio.patient.application;
+
+import java.util.List;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import at.jtphysio.admin.api.PromptCatalog;
+import at.jtphysio.admin.api.PromptInfo;
+import at.jtphysio.ai.AiClientFactory;
+import at.jtphysio.ai.AiRequest;
+import at.jtphysio.ai.AiResult;
+import at.jtphysio.patient.application.PatientDtos.Document;
+import at.jtphysio.patient.domain.DocumentStatus;
+import at.jtphysio.patient.domain.Documentation;
+import at.jtphysio.patient.domain.DocumentationRepository;
+import at.jtphysio.patient.domain.Patient;
+import at.jtphysio.patient.domain.PatientRepository;
+
+@Service
+public class DocumentationService {
+
+    private final DocumentationRepository documentationRepository;
+    private final PatientRepository patientRepository;
+    private final PromptCatalog promptCatalog;
+    private final AiClientFactory aiClientFactory;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public DocumentationService(DocumentationRepository documentationRepository,
+                                PatientRepository patientRepository,
+                                PromptCatalog promptCatalog,
+                                AiClientFactory aiClientFactory,
+                                ApplicationEventPublisher eventPublisher) {
+        this.documentationRepository = documentationRepository;
+        this.patientRepository = patientRepository;
+        this.promptCatalog = promptCatalog;
+        this.aiClientFactory = aiClientFactory;
+        this.eventPublisher = eventPublisher;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Document> history(Long organisationId, Long patientId) {
+        Patient patient = requirePatient(organisationId, patientId);
+        String patientName = patientName(patient);
+        return documentationRepository
+            .findByOrganisationIdAndPatientIdOrderByCreatedAtDesc(organisationId, patientId)
+            .stream()
+            .map(d -> toDocument(d, patientName))
+            .toList();
+    }
+
+    @Transactional
+    public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes) {
+        Patient patient = requirePatient(organisationId, patientId);
+        PromptInfo prompt = promptCatalog.findActive()
+            .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
+
+        AiResult aiResult;
+        try {
+            aiResult = aiClientFactory.current().generate(new AiRequest(
+                patientName(patient), sourceNotes, prompt.content()));
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "KI-Anbieter nicht verfuegbar: " + e.getMessage(), e);
+        }
+
+        Documentation documentation = new Documentation(patient.getOrganisation(), patient, sourceNotes,
+            aiResult.content(), DocumentStatus.DRAFT, aiResult.provider(), aiResult.model(),
+            prompt.id(), actor);
+        Documentation saved = documentationRepository.save(documentation);
+
+        eventPublisher.publishEvent(new DocumentWorkflowEvent(
+            organisationId, patientId, actor, "GENERATE", aiResult.model(), prompt.label(),
+            saved.getId(), "AI-Entwurf generiert fuer " + patientName(patient)));
+        return toDocument(saved, patientName(patient));
+    }
+
+    @Transactional
+    public Document approve(Long organisationId, String actor, Long patientId, Long documentId, String content) {
+        Documentation documentation = requireDocument(organisationId, patientId, documentId);
+        if (documentation.getStatus() != DocumentStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Nur Entwuerfe koennen freigegeben werden");
+        }
+        Patient patient = documentation.getPatient();
+        documentation.setContent(content == null || content.isBlank() ? documentation.getAiDraft() : content);
+        documentation.setStatus(DocumentStatus.APPROVED);
+        documentation.setApprovedBy(actor);
+        documentation.touch();
+        documentationRepository.save(documentation);
+
+        eventPublisher.publishEvent(new DocumentWorkflowEvent(
+            organisationId, patientId, actor, "APPROVE", documentation.getAiModel(),
+            promptLabel(documentation.getPromptVersionId()), documentation.getId(),
+            "Dokumentation freigegeben fuer " + patientName(patient)));
+        return toDocument(documentation, patientName(patient));
+    }
+
+    @Transactional
+    public Document reject(Long organisationId, String actor, Long patientId, Long documentId) {
+        Documentation documentation = requireDocument(organisationId, patientId, documentId);
+        if (documentation.getStatus() != DocumentStatus.DRAFT) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Nur Entwuerfe koennen abgelehnt werden");
+        }
+        Patient patient = documentation.getPatient();
+        documentation.setStatus(DocumentStatus.REJECTED);
+        documentation.touch();
+        documentationRepository.save(documentation);
+
+        eventPublisher.publishEvent(new DocumentWorkflowEvent(
+            organisationId, patientId, actor, "REJECT", documentation.getAiModel(),
+            promptLabel(documentation.getPromptVersionId()), documentation.getId(),
+            "Dokumentation abgelehnt fuer " + patientName(patient)));
+        return toDocument(documentation, patientName(patient));
+    }
+
+    private Documentation requireDocument(Long organisationId, Long patientId, Long documentId) {
+        return documentationRepository
+            .findByIdAndOrganisationIdAndPatientId(documentId, organisationId, patientId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokumentation nicht gefunden"));
+    }
+
+    private Patient requirePatient(Long organisationId, Long patientId) {
+        return patientRepository.findByIdAndOrganisationId(patientId, organisationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient nicht gefunden"));
+    }
+
+    private String patientName(Patient patient) {
+        return patient.getFirstName() + " " + patient.getLastName();
+    }
+
+    private String promptLabel(Long promptVersionId) {
+        return promptCatalog.findById(promptVersionId).map(info -> info.label()).orElse("");
+    }
+
+    private Document toDocument(Documentation documentation, String patientName) {
+        return PatientDtos.documentOf(documentation, patientName,
+            promptLabel(documentation.getPromptVersionId()));
+    }
+}

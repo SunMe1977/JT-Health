@@ -6,10 +6,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import at.jtphysio.audit.AuditLogRepository;
-import at.jtphysio.patient.DocumentStatus;
-import at.jtphysio.patient.DocumentationRepository;
-import at.jtphysio.patient.PatientRepository;
+import at.jtphysio.audit.domain.AuditLogRepository;
+import at.jtphysio.patient.domain.DocumentStatus;
+import at.jtphysio.patient.domain.DocumentationRepository;
+import at.jtphysio.patient.domain.PatientRepository;
 import at.jtphysio.security.SecurityService;
 
 @RestController

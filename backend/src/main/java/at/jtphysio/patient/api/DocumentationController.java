@@ -1,0 +1,62 @@
+package at.jtphysio.patient.api;
+
+import java.util.List;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import at.jtphysio.patient.application.DocumentationService;
+import at.jtphysio.patient.application.PatientDtos.Document;
+import at.jtphysio.security.SecurityService;
+
+@RestController
+@RequestMapping("/api/patients/{patientId}/documents")
+public class DocumentationController {
+
+    private final DocumentationService documentationService;
+    private final SecurityService securityService;
+
+    public DocumentationController(DocumentationService documentationService,
+                                   SecurityService securityService) {
+        this.documentationService = documentationService;
+        this.securityService = securityService;
+    }
+
+    @GetMapping
+    public List<Document> history(@PathVariable Long patientId) {
+        return documentationService.history(securityService.organisationId(), patientId);
+    }
+
+    @PostMapping("/generate")
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    public Document generate(@PathVariable Long patientId, @RequestBody GenerateRequest request) {
+        return documentationService.generate(securityService.organisationId(),
+            securityService.username(), patientId, request.sourceNotes());
+    }
+
+    @PostMapping("/{documentId}/approve")
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
+    public Document approve(@PathVariable Long patientId, @PathVariable Long documentId,
+                            @RequestBody ApproveRequest request) {
+        return documentationService.approve(securityService.organisationId(),
+            securityService.username(), patientId, documentId, request.content());
+    }
+
+    @PostMapping("/{documentId}/reject")
+    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
+    public Document reject(@PathVariable Long patientId, @PathVariable Long documentId) {
+        return documentationService.reject(securityService.organisationId(),
+            securityService.username(), patientId, documentId);
+    }
+
+    public record GenerateRequest(String sourceNotes) {
+    }
+
+    public record ApproveRequest(String content) {
+    }
+}
