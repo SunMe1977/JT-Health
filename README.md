@@ -113,6 +113,9 @@ npx playwright test
 - Fachliche Bearbeitung, Freigabe und Ablehnung mit Zustandsregeln
 - Audit-Einträge für den Dokumentationsworkflow inklusive Modell- und Prompt-Metadaten
 - Austauschbare `DocumentAiClient`-Implementierungen für Mock und DeepSeek
+- Serverseitig verwaltete Prompt-Versionen: Der JT-Health-Master-Prompt wird nur
+  intern an die KI-Orchestrierung gereicht; die REST-API liefert ausschließlich
+  Metadaten (Name/Version/Aktiv) und niemals den Prompt-Inhalt
 - Flyway-Datenbankmigrationen, Docker-Compose-Startpunkt, OpenAPI und automatisierte Tests
 
 ### Vor einem echten Praxispilot verbindlich zu ergänzen

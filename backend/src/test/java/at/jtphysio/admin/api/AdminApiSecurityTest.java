@@ -1,0 +1,72 @@
+package at.jtphysio.admin.api;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import at.jtphysio.user.AppUserPrincipal;
+import at.jtphysio.user.AppUserRepository;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:adminsec;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
+class AdminApiSecurityTest {
+
+    private static final String SEED_PROMPT_CONTENT_MARKER = "Befund / Anamnese";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    private RequestPostProcessor as(String username) {
+        AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername(username).orElseThrow());
+        return authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
+    }
+
+    @Test
+    void promptsEndpointExposesMetadataOnlyAndNeverPromptContent() throws Exception {
+        var result = mockMvc.perform(get("/api/admin/prompts").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].name").value("Dokumentation Physiotherapie"))
+            .andExpect(jsonPath("$[0].version").value(1))
+            .andExpect(jsonPath("$[0].active").value(true))
+            .andExpect(jsonPath("$[0].content").doesNotExist())
+            .andReturn();
+
+        String body = result.getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(body).doesNotContain(SEED_PROMPT_CONTENT_MARKER);
+        org.assertj.core.api.Assertions.assertThat(body).doesNotContain("Du bist eine unterstuetzende KI");
+    }
+
+    @Test
+    void usersEndpointNeverExposesPasswordHashes() throws Exception {
+        var result = mockMvc.perform(get("/api/admin/users").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].username").exists())
+            .andExpect(jsonPath("$[0].passwordHash").doesNotExist())
+            .andReturn();
+
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getContentAsString())
+            .doesNotContain("$2a$");
+    }
+
+    @Test
+    void promptsEndpointIsRestrictedToAdminRole() throws Exception {
+        mockMvc.perform(get("/api/admin/prompts").with(as("therapeut")))
+            .andExpect(status().isForbidden());
+    }
+}

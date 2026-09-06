@@ -68,6 +68,12 @@ class ArchitectureTest {
         .as("Admin-Interna sind gekapselt; Zugriff nur ueber admin.api (z. B. PromptCatalog)");
 
     @ArchTest
+    static final ArchRule promptContentIsServerSideOnly = noClasses()
+        .that().resideOutsideOfPackages("..admin..", "..patient.application..")
+        .should().dependOnClassesThat().resideInAPackage("..admin.api..")
+        .as("PromptCatalog/PromptInfo (inkl. Prompt-Inhalt) sind serverseitig; Web-/API-Schichten duerfen sie nicht nutzen");
+
+    @ArchTest
     static final ArchRule modulesAreFreeOfCycles = SlicesRuleDefinition.slices()
         .matching("at.jtphysio.(*)..")
         .should().beFreeOfCycles()
