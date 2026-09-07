@@ -1,34 +1,48 @@
-import React, { createContext, useContext } from 'react'
-import { clearSession, getUser, setSession } from './api'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { api, onUnauthenticated } from './api'
 import type { LoginResponse } from './types'
 
 interface AuthContextValue {
   user: LoginResponse | null
+  checking: boolean
   login: (login: LoginResponse) => void
   logout: () => void
 }
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
+  checking: true,
   login: () => undefined,
   logout: () => undefined,
 })
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = React.useState<LoginResponse | null>(getUser())
+  const [user, setUser] = useState<LoginResponse | null>(null)
+  const [checking, setChecking] = useState(true)
+
+  useEffect(() => {
+    api
+      .me()
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setChecking(false))
+  }, [])
+
+  useEffect(() => {
+    const unsubscribe = onUnauthenticated(() => setUser(null))
+    return unsubscribe
+  }, [])
 
   const login = (loginResponse: LoginResponse) => {
-    setSession(loginResponse)
     setUser(loginResponse)
   }
 
   const logout = () => {
-    clearSession()
+    void api.logout().catch(() => undefined)
     setUser(null)
-    window.location.href = '/login'
   }
 
-  return <AuthContext.Provider value={{ user, login, logout }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, checking, login, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

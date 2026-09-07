@@ -15,39 +15,51 @@ import type {
   Role,
 } from './types'
 
-const TOKEN_KEY = 'jthealth.token'
-const USER_KEY = 'jthealth.user'
+const API_CREDENTIALS: RequestCredentials = 'same-origin'
 
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY)
+type UnauthenticatedListener = () => void
+const unauthenticatedListeners = new Set<UnauthenticatedListener>()
+
+export function onUnauthenticated(listener: UnauthenticatedListener): () => void {
+  unauthenticatedListeners.add(listener)
+  return () => {
+    unauthenticatedListeners.delete(listener)
+  }
 }
 
-export function getUser(): LoginResponse | null {
-  const raw = localStorage.getItem(USER_KEY)
-  return raw ? (JSON.parse(raw) as LoginResponse) : null
+function notifyUnauthenticated() {
+  unauthenticatedListeners.forEach((listener) => listener())
 }
 
-export function setSession(login: LoginResponse) {
-  localStorage.setItem(TOKEN_KEY, login.token)
-  localStorage.setItem(USER_KEY, JSON.stringify(login))
+let refreshInFlight: Promise<boolean> | null = null
+function refreshSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch('/api/auth/refresh', { method: 'POST', credentials: API_CREDENTIALS })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshInFlight = null
+      })
+  }
+  return refreshInFlight
 }
 
-export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(USER_KEY)
+interface RequestOptions {
+  retryOnUnauthorized?: boolean
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, options: RequestInit = {}, opts: RequestOptions = {}): Promise<T> {
+  const { retryOnUnauthorized = true } = opts
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) }
-  const token = getToken()
-  if (token) headers['Authorization'] = `Bearer ${token}`
   if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json'
 
-  const response = await fetch(`/api${path}`, { ...options, headers })
-  if (response.status === 401) {
-    clearSession()
-    window.location.href = '/login'
-    throw new Error('Nicht angemeldet')
+  const response = await fetch(`/api${path}`, { ...options, headers, credentials: API_CREDENTIALS })
+
+  if (response.status === 401 && retryOnUnauthorized) {
+    if (await refreshSession()) {
+      return request<T>(path, options, { retryOnUnauthorized: false })
+    }
+    notifyUnauthenticated()
   }
   if (!response.ok) {
     let message = `Fehler ${response.status}`
@@ -65,7 +77,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
 export const api = {
   login: (username: string, password: string) =>
-    request<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+    request<LoginResponse>(
+      '/auth/login',
+      { method: 'POST', body: JSON.stringify({ username, password }) },
+      { retryOnUnauthorized: false },
+    ),
+
+  logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnUnauthorized: false }),
+  me: () => request<LoginResponse>('/auth/me'),
 
   patients: () => request<PatientSummary[]>('/patients'),
   patient: (id: number) => request<PatientDetail>(`/patients/${id}`),

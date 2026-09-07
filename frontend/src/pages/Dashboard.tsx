@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { defineAbilitiesFor } from '../abilities'
-import { api, getUser } from '../api'
+import { api } from '../api'
+import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import type { AuditEntry, DashboardSummary } from '../types'
 
 export default function Dashboard() {
-  const user = getUser()
+  const { user } = useAuth()
   const ability = defineAbilitiesFor(user)
   const canReadAudit = ability.can('read', 'Audit')
   const [summary, setSummary] = useState<DashboardSummary | null>(null)

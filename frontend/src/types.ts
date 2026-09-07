@@ -1,7 +1,6 @@
 export type Role = 'ADMIN' | 'THERAPIST' | 'MITARBEITER'
 
 export interface LoginResponse {
-  token: string
   username: string
   displayName: string
   role: Role

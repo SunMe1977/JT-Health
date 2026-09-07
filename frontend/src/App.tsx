@@ -10,7 +10,18 @@ import PatientDetail from './pages/PatientDetail'
 import Patients from './pages/Patients'
 
 export default function App() {
-  const { user, logout } = useAuth()
+  const { user, checking, logout } = useAuth()
+
+  if (checking) {
+    return (
+      <div className="login-wrap">
+        <div className="card">
+          <h1>JT Health – Demo</h1>
+          <p className="muted">Sitzung wird geladen …</p>
+        </div>
+      </div>
+    )
+  }
 
   if (!user) {
     return (

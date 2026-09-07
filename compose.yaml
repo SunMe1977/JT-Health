@@ -39,7 +39,8 @@ services:
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET im .env setzen (stark, >=32 Zeichen)}
-      JWT_EXPIRES_IN_MINUTES: ${JWT_EXPIRES_IN_MINUTES:-120}
+      # Kurzlebiges Access-Token (HttpOnly-Cookie); Verlaengerung ueber Refresh-Cookie.
+      JWT_EXPIRES_IN_MINUTES: ${JWT_EXPIRES_IN_MINUTES:-20}
       # Erlaubte Origins fuer CORS: oeffentliche Frontend-Domain + lokale Dev-URIs.
       # Wichtig: ohne die oeffentliche Domain lehnt Spring CORS ab ("Invalid CORS request" 403),
       # weil Browser bei fetch() immer den Origin-Header mitsenden.

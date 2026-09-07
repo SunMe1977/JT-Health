@@ -1,20 +1,26 @@
 package at.jtphysio.security;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.user.AppUserPrincipal;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -25,34 +31,95 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
+    private final AuthCookies authCookies;
+    private final SecurityService securityService;
     private final ApplicationEventPublisher eventPublisher;
 
     public AuthController(AuthenticationManager authenticationManager,
                           JwtService jwtService,
+                          RefreshTokenService refreshTokenService,
+                          AuthCookies authCookies,
+                          SecurityService securityService,
                           ApplicationEventPublisher eventPublisher) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.refreshTokenService = refreshTokenService;
+        this.authCookies = authCookies;
+        this.securityService = securityService;
         this.eventPublisher = eventPublisher;
     }
 
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest,
+                               HttpServletResponse response) {
         try {
             Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
             AppUserPrincipal principal = (AppUserPrincipal) authentication.getPrincipal();
-            String token = jwtService.generateToken(principal.getUsername(), principal.getRole().name());
+
+            String accessToken = jwtService.generateToken(principal.getUsername(), principal.getRole().name());
+            RefreshTokenService.SessionIssue session = refreshTokenService.issue(principal, httpRequest);
+            setCookies(response, accessToken, session.rawRefreshToken());
 
             eventPublisher.publishEvent(new AuditEvent(
                 principal.getOrganisationId(), principal.getUsername(), AuditActions.LOGIN,
                 "AUTH", null, null, null, null,
                 "Login erfolgreich (" + principal.getDisplayName() + ")"));
 
-            return new LoginResponse(token, principal.getUsername(), principal.getDisplayName(),
-                principal.getRole().name(), principal.getOrganisationName());
+            return toMeta(principal);
         } catch (AuthenticationException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Ungueltige Anmeldedaten");
         }
+    }
+
+    @PostMapping("/refresh")
+    public LoginResponse refresh(HttpServletRequest request, HttpServletResponse response) {
+        String rawRefresh = readCookie(request, AuthCookies.REFRESH_COOKIE);
+        if (rawRefresh == null || rawRefresh.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Keine gueltige Sitzung");
+        }
+        RefreshTokenService.SessionIssue session = refreshTokenService.rotate(rawRefresh, request);
+        AppUserPrincipal principal = refreshTokenService.toPrincipal(session.user());
+        String accessToken = jwtService.generateToken(principal.getUsername(), principal.getRole().name());
+        setCookies(response, accessToken, session.rawRefreshToken());
+        return toMeta(principal);
+    }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(HttpServletRequest request, HttpServletResponse response) {
+        String rawRefresh = readCookie(request, AuthCookies.REFRESH_COOKIE);
+        refreshTokenService.revoke(rawRefresh);
+        authCookies.clear().forEach(value -> response.addHeader(HttpHeaders.SET_COOKIE, value));
+    }
+
+    @GetMapping("/me")
+    public LoginResponse me() {
+        return toMeta(securityService.principal());
+    }
+
+    private void setCookies(HttpServletResponse response, String accessToken, String refreshToken) {
+        authCookies.forLogin(accessToken, refreshToken)
+            .forEach(value -> response.addHeader(HttpHeaders.SET_COOKIE, value));
+    }
+
+    private String readCookie(HttpServletRequest request, String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (name.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
+    }
+
+    private LoginResponse toMeta(AppUserPrincipal principal) {
+        return new LoginResponse(principal.getUsername(), principal.getDisplayName(),
+            principal.getRole().name(), principal.getOrganisationName());
     }
 
     public record LoginRequest(
@@ -65,7 +132,6 @@ public class AuthController {
         String password) {
     }
 
-    public record LoginResponse(String token, String username, String displayName,
-                                String role, String organisation) {
+    public record LoginResponse(String username, String displayName, String role, String organisation) {
     }
 }

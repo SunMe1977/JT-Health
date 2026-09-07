@@ -37,16 +37,30 @@ class AuthApiTest {
     }
 
     @Test
-    void successfulLoginReturnsTokenAndRole() throws Exception {
+    void successfulLoginSetsHttpOnlyCookiesAndReturnsUser() throws Exception {
         MvcResult result = login("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}");
         String json = result.getResponse().getContentAsString();
         JsonNode node = objectMapper.readTree(json);
         org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus()).isEqualTo(200);
-        org.assertj.core.api.Assertions.assertThat(node.get("token").asText()).hasSizeGreaterThan(40);
+        org.assertj.core.api.Assertions.assertThat(node.has("token")).isFalse();
         org.assertj.core.api.Assertions.assertThat(node.get("username").asText()).isEqualTo("therapeut");
         org.assertj.core.api.Assertions.assertThat(node.get("role").asText()).isEqualTo("THERAPIST");
         org.assertj.core.api.Assertions.assertThat(node.get("organisation").asText())
             .isEqualTo("Physio Praxis JT Demo");
+
+        String access = cookieHeader(result, AuthCookies.ACCESS_COOKIE);
+        String refresh = cookieHeader(result, AuthCookies.REFRESH_COOKIE);
+        org.assertj.core.api.Assertions.assertThat(access)
+            .contains("HttpOnly").contains("Secure").contains("SameSite=Strict").contains("Path=/");
+        org.assertj.core.api.Assertions.assertThat(refresh)
+            .contains("HttpOnly").contains("Secure").contains("SameSite=Strict").contains("Path=/api/auth");
+    }
+
+    private String cookieHeader(MvcResult result, String name) {
+        return result.getResponse().getHeaders("Set-Cookie").stream()
+            .filter(c -> c.startsWith(name + "="))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Set-Cookie " + name + " fehlt"));
     }
 
     @Test

@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
-import { api, getUser } from '../api'
+import { api } from '../api'
+import { useAuth } from '../auth'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
 import type { Communication, Document, PatientDetail } from '../types'
 
 export default function PatientDetail() {
   const { id } = useParams()
   const patientId = Number(id)
-  const user = getUser()
+  const { user } = useAuth()
   const ability = defineAbilitiesFor(user)
   const canGenerate = ability.can('generate', 'Document')
   const canWriteNotes = ability.can('create', 'Note')
