@@ -15,7 +15,7 @@ test.describe('Demo-Workflow', () => {
     await page.goto('/patients')
     const lukasRow = page.locator('tr', { hasText: 'Lukas Berger' })
     await expect(lukasRow).toBeVisible()
-    await lukasRow.getByRole('button', { name: 'Öffnen' }).click()
+    await lukasRow.getByRole('link', { name: 'Öffnen' }).click()
 
     await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
 

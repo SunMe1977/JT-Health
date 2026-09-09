@@ -205,4 +205,13 @@ class AiDocumentationFlowTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"));
     }
+
+    @Test
+    void auditLimitBoundsResultSize() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/audit?limit=1").with(therapeut))
+            .andExpect(status().isOk())
+            .andReturn();
+        JsonNode rows = objectMapper.readTree(result.getResponse().getContentAsString());
+        org.assertj.core.api.Assertions.assertThat(rows.size()).isLessThanOrEqualTo(1);
+    }
 }

@@ -1,5 +1,6 @@
 package at.jtphysio.patient.application;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -7,7 +8,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.admin.api.PromptCatalog;
@@ -38,6 +41,7 @@ public class DocumentationService {
     private final Pseudonymizer pseudonymizer;
     private final boolean fallbackToMock;
     private final ApplicationEventPublisher eventPublisher;
+    private final TransactionTemplate tx;
 
     public DocumentationService(DocumentationRepository documentationRepository,
                                 PatientRepository patientRepository,
@@ -45,7 +49,8 @@ public class DocumentationService {
                                 AiClientFactory aiClientFactory,
                                 Pseudonymizer pseudonymizer,
                                 @org.springframework.beans.factory.annotation.Value("${app.ai.fallback-to-mock}") boolean fallbackToMock,
-                                ApplicationEventPublisher eventPublisher) {
+                                ApplicationEventPublisher eventPublisher,
+                                PlatformTransactionManager transactionManager) {
         this.documentationRepository = documentationRepository;
         this.patientRepository = patientRepository;
         this.promptCatalog = promptCatalog;
@@ -53,6 +58,7 @@ public class DocumentationService {
         this.pseudonymizer = pseudonymizer;
         this.fallbackToMock = fallbackToMock;
         this.eventPublisher = eventPublisher;
+        this.tx = new TransactionTemplate(transactionManager);
     }
 
     @Transactional(readOnly = true)
@@ -66,20 +72,22 @@ public class DocumentationService {
             .toList();
     }
 
-    @Transactional
+    /**
+     * Erzeugt den KI-Entwurf. Externe KI-Aufrufe laufen bewusst ausserhalb einer
+     * Datenbank-Transaktion: kurze Transaktionen zum Lesen/Validieren bzw. Speichern,
+     * der potenziell langsame Provider-Aufruf dazwischen.
+     */
     public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes) {
-        Patient patient = requirePatient(organisationId, patientId);
-        PromptInfo prompt = promptCatalog.findActive()
-            .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
+        GenerateContext ctx = tx.execute(status -> prepare(organisationId, patientId, sourceNotes));
+        if (ctx == null) {
+            throw new IllegalStateException("Vorbereitung der KI-Erstellung fehlgeschlagen");
+        }
 
-        DocumentAiClient client = selectClient(patient);
-        String patientRef = pseudonymizer.patientReference(patientName(patient),
-            patient.getOrganisation().isExternalAiConsent());
-
+        DocumentAiClient client = selectClient(ctx.externalConsent());
         AiResult aiResult;
         boolean usedFallback = false;
         try {
-            aiResult = client.generate(new AiRequest(patientRef, sourceNotes, prompt.content()));
+            aiResult = client.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()));
         } catch (RuntimeException e) {
             log.warn("AI provider {} failed for organisation {} patient {}",
                 client.name(), organisationId, patientId, e);
@@ -87,7 +95,7 @@ public class DocumentationService {
                 log.warn("Falling back to mock provider for organisation {} patient {}",
                     organisationId, patientId);
                 aiResult = aiClientFactory.byName("mock")
-                    .generate(new AiRequest(patientRef, sourceNotes, prompt.content()));
+                    .generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()));
                 usedFallback = true;
             } else {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
@@ -95,27 +103,47 @@ public class DocumentationService {
             }
         }
 
-        Documentation documentation = new Documentation(patient.getOrganisation(), patient, sourceNotes,
+        final AiResult result = aiResult;
+        final boolean fallback = usedFallback;
+        return tx.execute(status -> persist(organisationId, actor, patientId, ctx, result, fallback));
+    }
+
+    private GenerateContext prepare(Long organisationId, Long patientId, String sourceNotes) {
+        Patient patient = requirePatient(organisationId, patientId);
+        PromptInfo prompt = promptCatalog.findActive()
+            .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
+        boolean externalConsent = patient.getOrganisation().isExternalAiConsent();
+        String patientRef = pseudonymizer.patientReference(patientName(patient), externalConsent);
+        String safeNotes = pseudonymizer.scrubFreeText(sourceNotes, patient.getFirstName(),
+            patient.getLastName(), externalConsent);
+        return new GenerateContext(patientName(patient), patientRef, safeNotes, externalConsent,
+            prompt.content(), prompt.id(), prompt.label());
+    }
+
+    private Document persist(Long organisationId, String actor, Long patientId, GenerateContext ctx,
+                             AiResult aiResult, boolean usedFallback) {
+        Patient patient = requirePatient(organisationId, patientId);
+        Documentation documentation = new Documentation(patient.getOrganisation(), patient, ctx.sourceNotes(),
             aiResult.content(), DocumentStatus.DRAFT, aiResult.provider(), aiResult.model(),
-            prompt.id(), actor);
+            ctx.promptVersionId(), actor);
         Documentation saved = documentationRepository.save(documentation);
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.AI_DOCUMENT_GENERATED,
-            "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), prompt.label(),
-            "KI-Dokumentation als Entwurf erstellt fuer " + patientName(patient)));
+            "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), ctx.promptLabel(),
+            "KI-Dokumentation als Entwurf erstellt fuer " + ctx.patientName()));
         if (usedFallback) {
             eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
                 AuditActions.AI_FALLBACK_USED, "DOCUMENTATION", saved.getId(), patientId,
-                "mock", prompt.label(),
+                "mock", ctx.promptLabel(),
                 "KI-Fallback auf Mock verwendet (externer Anbieter nicht verfuegbar)"));
         }
-        return toDocument(saved, patientName(patient));
+        return toDocument(saved, ctx.patientName());
     }
 
-    private DocumentAiClient selectClient(Patient patient) {
+    private DocumentAiClient selectClient(boolean externalConsent) {
         DocumentAiClient client = aiClientFactory.current();
         boolean external = !"mock".equals(client.name());
-        if (external && !patient.getOrganisation().isExternalAiConsent()) {
+        if (external && !externalConsent) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "Mandant hat die Verarbeitung durch externe KI-Provider nicht freigegeben");
         }
@@ -125,41 +153,46 @@ public class DocumentationService {
     @Transactional
     public Document approve(Long organisationId, String actor, Long patientId, Long documentId, String content) {
         Documentation documentation = requireDocument(organisationId, patientId, documentId);
-        if (documentation.getStatus() != DocumentStatus.DRAFT) {
+        Patient patient = documentation.getPatient();
+        String patientName = patientName(patient);
+        String model = documentation.getAiModel();
+        Long promptVersionId = documentation.getPromptVersionId();
+        String effectiveContent = content == null || content.isBlank() ? documentation.getAiDraft() : content;
+
+        int updated = documentationRepository.transitionToApproved(documentId, organisationId, patientId,
+            DocumentStatus.DRAFT, DocumentStatus.APPROVED, effectiveContent, actor, LocalDateTime.now());
+        if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Nur Entwuerfe koennen freigegeben werden");
         }
-        Patient patient = documentation.getPatient();
-        documentation.setContent(content == null || content.isBlank() ? documentation.getAiDraft() : content);
-        documentation.setStatus(DocumentStatus.APPROVED);
-        documentation.setApprovedBy(actor);
-        documentation.touch();
-        documentationRepository.save(documentation);
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_APPROVED,
-            "DOCUMENTATION", documentation.getId(), patientId, documentation.getAiModel(),
-            promptLabel(documentation.getPromptVersionId()),
-            "Dokumentation freigegeben fuer " + patientName(patient)));
-        return toDocument(documentation, patientName(patient));
+            "DOCUMENTATION", documentId, patientId, model,
+            promptLabel(promptVersionId),
+            "Dokumentation freigegeben fuer " + patientName));
+        return toDocument(requireDocument(organisationId, patientId, documentId), patientName);
     }
 
     @Transactional
     public Document reject(Long organisationId, String actor, Long patientId, Long documentId) {
         Documentation documentation = requireDocument(organisationId, patientId, documentId);
-        if (documentation.getStatus() != DocumentStatus.DRAFT) {
+        Patient patient = documentation.getPatient();
+        String patientName = patientName(patient);
+        String model = documentation.getAiModel();
+        Long promptVersionId = documentation.getPromptVersionId();
+
+        int updated = documentationRepository.transitionToRejected(documentId, organisationId, patientId,
+            DocumentStatus.DRAFT, DocumentStatus.REJECTED, LocalDateTime.now());
+        if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Nur Entwuerfe koennen abgelehnt werden");
         }
-        Patient patient = documentation.getPatient();
-        documentation.setStatus(DocumentStatus.REJECTED);
-        documentation.touch();
-        documentationRepository.save(documentation);
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_REJECTED,
-            "DOCUMENTATION", documentation.getId(), patientId, documentation.getAiModel(),
-            promptLabel(documentation.getPromptVersionId()),
-            "Dokumentation abgelehnt fuer " + patientName(patient)));
-        return toDocument(documentation, patientName(patient));
+            "DOCUMENTATION", documentId, patientId, model,
+            promptLabel(promptVersionId),
+            "Dokumentation abgelehnt fuer " + patientName));
+        return toDocument(requireDocument(organisationId, patientId, documentId), patientName);
     }
 
     private Documentation requireDocument(Long organisationId, Long patientId, Long documentId) {
@@ -184,5 +217,10 @@ public class DocumentationService {
     private Document toDocument(Documentation documentation, String patientName) {
         return PatientDtos.documentOf(documentation, patientName,
             promptLabel(documentation.getPromptVersionId()));
+    }
+
+    private record GenerateContext(String patientName, String patientRef, String sourceNotes,
+                                   boolean externalConsent, String promptContent,
+                                   Long promptVersionId, String promptLabel) {
     }
 }

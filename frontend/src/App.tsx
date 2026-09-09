@@ -10,7 +10,7 @@ import PatientDetail from './pages/PatientDetail'
 import Patients from './pages/Patients'
 
 export default function App() {
-  const { user, checking, logout } = useAuth()
+  const { user, checking, loggingOut, logoutError, logout } = useAuth()
 
   if (checking) {
     return (
@@ -52,11 +52,19 @@ export default function App() {
           <span>
             {user.displayName} · {user.organisation}
           </span>
-          <button className="secondary" onClick={logout}>
-            Abmelden
+          <button className="secondary" onClick={() => void logout()} disabled={loggingOut}>
+            {loggingOut ? 'Abmelden …' : 'Abmelden'}
           </button>
         </div>
       </header>
+      {logoutError && (
+        <div className="error" role="alert">
+          {logoutError} Die Sitzung konnte nicht serverseitig beendet werden.
+          <button className="secondary" style={{ marginLeft: 12 }} onClick={() => void logout()}>
+            Erneut versuchen
+          </button>
+        </div>
+      )}
       <div className="layout">
         <nav className="nav">
           {navItems.map((item) => (

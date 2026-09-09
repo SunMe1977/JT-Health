@@ -15,13 +15,20 @@ export type AppAbility = MongoAbility<[Action, AppSubjects]>
 
 const noRules: RawRuleOf<AppAbility>[] = []
 
+function detectSubjectType(subject: AppSubjects): SubjectName {
+  return typeof subject === 'string' ? subject : subject.type
+}
+
 export function defineAbilitiesFor(user: LoginResponse | null): AppAbility {
   if (!user) {
-    return createMongoAbility<AppAbility>(noRules)
+    return createMongoAbility<AppAbility>(noRules, { detectSubjectType })
   }
 
   if (user.role === 'ADMIN') {
-    return createMongoAbility<AppAbility>([{ action: 'manage', subject: 'all' }])
+    return createMongoAbility<AppAbility>(
+      [{ action: 'manage', subject: 'all' }],
+      { detectSubjectType },
+    )
   }
 
   const rules: RawRuleOf<AppAbility>[] = [
@@ -43,12 +50,13 @@ export function defineAbilitiesFor(user: LoginResponse | null): AppAbility {
     )
   }
 
-  return createMongoAbility<AppAbility>(rules)
+  return createMongoAbility<AppAbility>(rules, { detectSubjectType })
 }
 
 export function canManageDocument(
   ability: AppAbility,
   doc: { status: string; createdBy: string | null },
 ): boolean {
+  if (doc.status !== 'DRAFT') return false
   return ability.can('approve', { type: 'Document', status: doc.status, createdBy: doc.createdBy })
 }

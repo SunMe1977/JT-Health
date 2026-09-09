@@ -87,7 +87,8 @@ export const api = {
   me: () => request<LoginResponse>('/auth/me'),
 
   patients: () => request<PatientSummary[]>('/patients'),
-  patient: (id: number) => request<PatientDetail>(`/patients/${id}`),
+  patient: (id: number, signal?: AbortSignal) =>
+    request<PatientDetail>(`/patients/${id}`, { signal }),
 
   addAppointment: (patientId: number, occursAt: string, reason: string) =>
     request(`/patients/${patientId}/appointments`, { method: 'POST', body: JSON.stringify({ occursAt, reason }) }),
@@ -108,7 +109,7 @@ export const api = {
     request<Document>(`/patients/${patientId}/documents/${documentId}/reject`, { method: 'POST' }),
 
   dashboard: () => request<DashboardSummary>('/dashboard/summary'),
-  audit: () => request<AuditEntry[]>('/audit'),
+  audit: (limit?: number) => request<AuditEntry[]>(`/audit${limit != null ? `?limit=${limit}` : ''}`),
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
@@ -133,7 +134,8 @@ export const api = {
       body: JSON.stringify({ manualScore, note }),
     }),
 
-  communications: (patientId: number) => request<Communication[]>(`/patients/${patientId}/communications`),
+  communications: (patientId: number, signal?: AbortSignal) =>
+    request<Communication[]>(`/patients/${patientId}/communications`, { signal }),
   generateCommunication: (patientId: number, documentationId: number) =>
     request<Communication>(`/patients/${patientId}/communications/generate`, {
       method: 'POST',

@@ -1,10 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
 import type { Communication, Document, PatientDetail } from '../types'
+
+function isAbort(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { name?: string }).name === 'AbortError'
+}
+
+function messageOf(e: unknown, fallback: string): string {
+  return e instanceof Error && e.message ? e.message : fallback
+}
 
 export default function PatientDetail() {
   const { id } = useParams()
@@ -14,8 +22,11 @@ export default function PatientDetail() {
   const canGenerate = ability.can('generate', 'Document')
   const canWriteNotes = ability.can('create', 'Note')
 
+  const abortRef = useRef<AbortController | null>(null)
+
   const [detail, setDetail] = useState<PatientDetail | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const [notesInput, setNotesInput] = useState('')
   const [appointmentAt, setAppointmentAt] = useState(todayLocal())
@@ -25,130 +36,231 @@ export default function PatientDetail() {
   const [generating, setGenerating] = useState(false)
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [docBusy, setDocBusy] = useState(false)
+  const [appointmentBusy, setAppointmentBusy] = useState(false)
+  const [noteBusy, setNoteBusy] = useState(false)
+
   const [comms, setComms] = useState<Communication[]>([])
   const [activeComm, setActiveComm] = useState<Communication | null>(null)
   const [commSubject, setCommSubject] = useState('')
   const [commBody, setCommBody] = useState('')
+  const [commBusy, setCommBusy] = useState(false)
 
-  const load = () => {
-    api.patient(patientId).then(setDetail).catch((e: Error) => setError(e.message))
-    api.communications(patientId).then(setComms).catch(() => undefined)
+  const load = (signal?: AbortSignal) => {
+    api
+      .patient(patientId, signal)
+      .then((d) => {
+        setDetail(d)
+        setLoadError(null)
+      })
+      .catch((e: unknown) => {
+        if (!isAbort(e)) setLoadError(messageOf(e, 'Patient konnte nicht geladen werden'))
+      })
+    api.communications(patientId, signal).then(setComms).catch(() => undefined)
   }
 
-  useEffect(load, [patientId])
+  useEffect(() => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
 
-  const generateComm = async () => {
-    const approved = detail?.documents.find((d) => d.status === 'APPROVED')
-    if (!approved) return
-    try {
-      const comm = await api.generateCommunication(patientId, approved.id)
-      setActiveComm(comm)
-      setCommSubject(comm.subject)
-      setCommBody(comm.body)
-      load()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Erstellen der Patienteninfo')
+    setDetail(null)
+    setLoadError(null)
+    setActionError(null)
+    setNotesInput('')
+    setAppointmentAt(todayLocal())
+    setAppointmentReason('')
+    setNewNote('')
+    setGenerating(false)
+    setActiveDoc(null)
+    setEditable(false)
+    setDocBusy(false)
+    setAppointmentBusy(false)
+    setNoteBusy(false)
+    setComms([])
+    setActiveComm(null)
+    setCommSubject('')
+    setCommBody('')
+    setCommBusy(false)
+
+    load(controller.signal)
+    return () => controller.abort()
+  }, [patientId])
+
+  if (!detail) {
+    if (loadError) {
+      return (
+        <div className="card">
+          <div className="error" role="alert">
+            {loadError}
+          </div>
+          <button
+            onClick={() => {
+              setLoadError(null)
+              load(abortRef.current?.signal)
+            }}
+          >
+            Erneut versuchen
+          </button>
+        </div>
+      )
     }
+    return <p className="muted">Lade Patient …</p>
   }
-
-  const approveComm = async () => {
-    if (!activeComm) return
-    try {
-      const comm = await api.approveCommunication(patientId, activeComm.id, commSubject, commBody)
-      setActiveComm(comm)
-      load()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler bei Freigabe der Patienteninfo')
-    }
-  }
-
-  const sendComm = async () => {
-    if (!activeComm) return
-    try {
-      await api.sendCommunication(patientId, activeComm.id)
-      setActiveComm(null)
-      load()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Versand')
-    }
-  }
-
-  if (error) return <div className="error">{error}</div>
-  if (!detail) return <p className="muted">Lade Patient …</p>
 
   const generate = async () => {
-    if (!notesInput.trim()) return
+    if (!notesInput.trim() || generating) return
     setGenerating(true)
-    setError(null)
+    setActionError(null)
     try {
       const doc = await api.generateDocument(patientId, notesInput.trim())
       setActiveDoc(doc)
       setEditable(false)
       setNotesInput('')
-      load()
+      load(abortRef.current?.signal)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler bei der KI-Erstellung')
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei der KI-Erstellung'))
     } finally {
       setGenerating(false)
     }
   }
 
   const approveDoc = async (doc: Document, content?: string) => {
-    setBusy(true)
-    setError(null)
+    if (docBusy) return
+    setDocBusy(true)
+    setActionError(null)
     try {
       await api.approveDocument(patientId, doc.id, content ?? doc.content ?? doc.aiDraft)
       setActiveDoc(null)
-      load()
+      setEditable(false)
+      load(abortRef.current?.signal)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler bei Freigabe')
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei Freigabe'))
     } finally {
-      setBusy(false)
+      setDocBusy(false)
     }
   }
 
   const rejectDoc = async (doc: Document) => {
-    setBusy(true)
-    setError(null)
+    if (docBusy) return
+    setDocBusy(true)
+    setActionError(null)
     try {
       await api.rejectDocument(patientId, doc.id)
       setActiveDoc(null)
-      load()
+      setEditable(false)
+      load(abortRef.current?.signal)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Ablehnen')
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Ablehnen'))
     } finally {
-      setBusy(false)
+      setDocBusy(false)
     }
   }
 
   const addAppointment = async () => {
-    if (!appointmentAt) return
+    if (!appointmentAt || appointmentBusy) return
+    setAppointmentBusy(true)
+    setActionError(null)
     try {
       await api.addAppointment(patientId, appointmentAt, appointmentReason)
       setAppointmentReason('')
       setAppointmentAt(todayLocal())
-      load()
+      load(abortRef.current?.signal)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Anlegen')
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Anlegen'))
+    } finally {
+      setAppointmentBusy(false)
     }
   }
 
   const addNote = async () => {
-    if (!newNote.trim()) return
+    if (!newNote.trim() || noteBusy) return
+    setNoteBusy(true)
+    setActionError(null)
     try {
       await api.addNote(patientId, newNote.trim())
       setNewNote('')
-      load()
+      load(abortRef.current?.signal)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Speichern')
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Speichern'))
+    } finally {
+      setNoteBusy(false)
     }
   }
 
   const openDocForEdit = (doc: Document) => {
     setActiveDoc(doc)
-    setEditable(false)
+    setEditable(true)
   }
+
+  const generateComm = async () => {
+    if (commBusy) return
+    const approved = detail.documents.find((d) => d.status === 'APPROVED')
+    if (!approved) return
+    setCommBusy(true)
+    setActionError(null)
+    try {
+      const comm = await api.generateCommunication(patientId, approved.id)
+      setActiveComm(comm)
+      setCommSubject(comm.subject)
+      setCommBody(comm.body)
+      load(abortRef.current?.signal)
+    } catch (e) {
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Erstellen der Patienteninfo'))
+    } finally {
+      setCommBusy(false)
+    }
+  }
+
+  const openComm = (comm: Communication) => {
+    setActiveComm(comm)
+    setCommSubject(comm.subject)
+    setCommBody(comm.body)
+  }
+
+  const approveComm = async (comm?: Communication) => {
+    if (commBusy) return
+    const target = comm ?? activeComm
+    if (!target) return
+    setCommBusy(true)
+    setActionError(null)
+    try {
+      const updated = await api.approveCommunication(
+        patientId,
+        target.id,
+        comm ? comm.subject : commSubject,
+        comm ? comm.body : commBody,
+      )
+      setActiveComm(updated)
+      setCommSubject(updated.subject)
+      setCommBody(updated.body)
+      load(abortRef.current?.signal)
+    } catch (e) {
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei Freigabe der Patienteninfo'))
+    } finally {
+      setCommBusy(false)
+    }
+  }
+
+  const sendComm = async (comm?: Communication) => {
+    if (commBusy) return
+    const target = comm ?? activeComm
+    if (!target) return
+    setCommBusy(true)
+    setActionError(null)
+    try {
+      await api.sendCommunication(patientId, target.id)
+      setActiveComm(null)
+      load(abortRef.current?.signal)
+    } catch (e) {
+      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Versand'))
+    } finally {
+      setCommBusy(false)
+    }
+  }
+
+  const commStatusLabel = (status: Communication['status']) =>
+    status === 'DRAFT' ? 'Entwurf' : status === 'APPROVED' ? 'Freigegeben' : 'Versendet'
 
   return (
     <>
@@ -162,12 +274,26 @@ export default function PatientDetail() {
         </p>
       </div>
 
+      {actionError && (
+        <div className="error" role="alert">
+          {actionError}
+          <button
+            className="secondary"
+            style={{ marginLeft: 12 }}
+            onClick={() => setActionError(null)}
+          >
+            Schließen
+          </button>
+        </div>
+      )}
+
       {canGenerate && (
         <>
           <h3 className="section-title">AI-Dokumentation</h3>
           <div className="card">
-            <label>Behandlungsnotizen (Eingabe)</label>
+            <label htmlFor="notes-input">Behandlungsnotizen (Eingabe)</label>
             <textarea
+              id="notes-input"
               placeholder="z. B.: Patient klagt über Schmerzen im Knie beim Treppensteigen. Heute Mobilisation und Kräftigung durchgeführt …"
               value={notesInput}
               onChange={(e) => setNotesInput(e.target.value)}
@@ -188,19 +314,23 @@ export default function PatientDetail() {
             ({activeDoc.aiProvider} / {activeDoc.aiModel} · {activeDoc.promptVersion})
           </span>
           <textarea
+            aria-label="Entwurfstext"
             readOnly={!editable}
             style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
             value={activeDoc.content ?? activeDoc.aiDraft}
             onChange={(e) => setActiveDoc({ ...activeDoc, content: e.target.value })}
           />
           <div className="row" style={{ marginTop: 10 }}>
-            <button disabled={busy} onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}>
+            <button
+              disabled={docBusy}
+              onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
+            >
               Freigeben
             </button>
-            <button className="secondary" disabled={busy} onClick={() => setEditable(true)}>
+            <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
               Bearbeiten
             </button>
-            <button className="danger" disabled={busy} onClick={() => rejectDoc(activeDoc)}>
+            <button className="danger" disabled={docBusy} onClick={() => rejectDoc(activeDoc)}>
               Ablehnen
             </button>
           </div>
@@ -224,14 +354,26 @@ export default function PatientDetail() {
           </tbody>
         </table>
         <div className="row" style={{ marginTop: 12 }}>
-          <input type="datetime-local" value={appointmentAt} onChange={(e) => setAppointmentAt(e.target.value)} />
+          <label htmlFor="appointment-at" className="sr-only">
+            Terminzeitpunkt
+          </label>
           <input
+            id="appointment-at"
+            type="datetime-local"
+            value={appointmentAt}
+            onChange={(e) => setAppointmentAt(e.target.value)}
+          />
+          <label htmlFor="appointment-reason" className="sr-only">
+            Grund / Bemerkung
+          </label>
+          <input
+            id="appointment-reason"
             style={{ flex: 1 }}
             placeholder="Grund / Bemerkung"
             value={appointmentReason}
             onChange={(e) => setAppointmentReason(e.target.value)}
           />
-          <button className="secondary" onClick={addAppointment}>
+          <button className="secondary" onClick={addAppointment} disabled={appointmentBusy}>
             Termin anlegen
           </button>
         </div>
@@ -250,14 +392,18 @@ export default function PatientDetail() {
         ))}
         {canWriteNotes && (
           <>
+            <label htmlFor="new-note" className="sr-only">
+              Neue Notiz
+            </label>
             <textarea
+              id="new-note"
               style={{ marginTop: 12 }}
               placeholder="Neue Notiz …"
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
             />
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="secondary" onClick={addNote} disabled={!newNote.trim()}>
+              <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
                 Notiz speichern
               </button>
             </div>
@@ -284,11 +430,13 @@ export default function PatientDetail() {
             <pre className="draft">{doc.content ?? doc.aiDraft}</pre>
             {canManageDocument(ability, doc) && (
               <div className="row" style={{ marginTop: 10 }}>
-                <button onClick={() => approveDoc(doc)}>Freigeben</button>
-                <button className="secondary" onClick={() => openDocForEdit(doc)}>
+                <button disabled={docBusy} onClick={() => approveDoc(doc)}>
+                  Freigeben
+                </button>
+                <button className="secondary" disabled={docBusy} onClick={() => openDocForEdit(doc)}>
                   Bearbeiten
                 </button>
-                <button className="danger" onClick={() => rejectDoc(doc)}>
+                <button className="danger" disabled={docBusy} onClick={() => rejectDoc(doc)}>
                   Ablehnen
                 </button>
               </div>
@@ -301,31 +449,39 @@ export default function PatientDetail() {
       <div className="card">
         {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
           <div className="row" style={{ marginBottom: 12 }}>
-            <button onClick={generateComm}>Patienten-Zusammenfassung erstellen (KI)</button>
+            <button onClick={generateComm} disabled={commBusy}>
+              Patienten-Zusammenfassung erstellen (KI)
+            </button>
           </div>
         )}
         {activeComm && (
           <>
-            <label>Betreff</label>
+            <label htmlFor="comm-subject">Betreff</label>
             <input
+              id="comm-subject"
               value={commSubject}
               onChange={(e) => setCommSubject(e.target.value)}
               readOnly={activeComm.status !== 'DRAFT'}
             />
-            <label>Text</label>
+            <label htmlFor="comm-body">Text</label>
             <textarea
+              id="comm-body"
               value={commBody}
               onChange={(e) => setCommBody(e.target.value)}
               readOnly={activeComm.status !== 'DRAFT'}
             />
             {activeComm.status === 'DRAFT' && (
               <div className="row" style={{ marginTop: 10 }}>
-                <button onClick={approveComm}>Freigeben</button>
+                <button onClick={() => approveComm()} disabled={commBusy}>
+                  Freigeben
+                </button>
               </div>
             )}
             {activeComm.status === 'APPROVED' && (
               <div className="row" style={{ marginTop: 10 }}>
-                <button onClick={sendComm}>Versenden (MOCK)</button>
+                <button onClick={() => sendComm()} disabled={commBusy}>
+                  Versenden (MOCK)
+                </button>
               </div>
             )}
           </>
@@ -335,15 +491,32 @@ export default function PatientDetail() {
           <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
             <div className="patient-row">
               <b>{c.subject}</b>
-              <span className={`badge ${c.status.toLowerCase()}`}>
-                {c.status === 'DRAFT' ? 'Entwurf' : c.status === 'APPROVED' ? 'Freigegeben' : 'Versendet'}
-              </span>
+              <span className={`badge ${c.status.toLowerCase()}`}>{commStatusLabel(c.status)}</span>
             </div>
             <p style={{ margin: '6px 0 0' }}>{c.body}</p>
             <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
               {c.deliveryMethod}
               {c.sentAt ? ` · ${formatDateTime(c.sentAt)}` : ''}
             </div>
+            {(c.status === 'DRAFT' || c.status === 'APPROVED') && (
+              <div className="row" style={{ marginTop: 8 }}>
+                {c.status === 'DRAFT' && (
+                  <>
+                    <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
+                      Bearbeiten
+                    </button>
+                    <button disabled={commBusy} onClick={() => approveComm(c)}>
+                      Freigeben
+                    </button>
+                  </>
+                )}
+                {c.status === 'APPROVED' && (
+                  <button disabled={commBusy} onClick={() => sendComm(c)}>
+                    Versenden (MOCK)
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </div>

@@ -15,7 +15,11 @@ export default function Patients() {
   return (
     <>
       <h2>Patienten</h2>
-      {error && <div className="error">{error}</div>}
+      {error && (
+        <div className="error" role="alert">
+          {error}
+        </div>
+      )}
       {loading && <p className="muted">Lade Patienten …</p>}
       {!loading && (
         <table>
@@ -34,8 +38,8 @@ export default function Patients() {
                 </td>
                 <td className="muted">{p.organisation}</td>
                 <td style={{ textAlign: 'right' }}>
-                  <Link to={`/patients/${p.id}`}>
-                    <button className="secondary">Öffnen</button>
+                  <Link className="link-btn" to={`/patients/${p.id}`}>
+                    Öffnen
                   </Link>
                 </td>
               </tr>

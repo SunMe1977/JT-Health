@@ -3,23 +3,35 @@ package at.jtphysio;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.AppUserRepository;
@@ -38,6 +50,9 @@ class PostgresIntegrationTest {
 
     @Autowired
     private AppUserRepository appUserRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
@@ -103,5 +118,42 @@ class PostgresIntegrationTest {
             .andExpect(status().isMethodNotAllowed());
         mockMvc.perform(delete("/api/audit/1").with(as("admin")))
             .andExpect(status().isMethodNotAllowed());
+    }
+
+    @Test
+    void concurrentApproveOnlyOneSucceedsOnRealPostgres() throws Exception {
+        MvcResult gen = mockMvc.perform(post("/api/patients/1/documents/generate")
+                .with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sourceNotes\":\"Parallel-Freigabe-Test.\"}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        long docId = objectMapper.readTree(gen.getResponse().getContentAsString()).get("id").asLong();
+
+        int workers = 2;
+        ExecutorService pool = Executors.newFixedThreadPool(workers);
+        CountDownLatch ready = new CountDownLatch(workers);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Integer>> results = new ArrayList<>();
+        for (int i = 0; i < workers; i++) {
+            results.add(pool.submit(() -> {
+                ready.countDown();
+                start.await();
+                return mockMvc.perform(post("/api/patients/1/documents/" + docId + "/approve")
+                        .with(as("therapeut"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"Freigabetext\"}"))
+                    .andReturn().getResponse().getStatus();
+            }));
+        }
+        ready.await();
+        start.countDown();
+        pool.shutdown();
+
+        List<Integer> codes = new ArrayList<>();
+        for (Future<Integer> f : results) {
+            codes.add(f.get());
+        }
+        org.assertj.core.api.Assertions.assertThat(codes).containsExactlyInAnyOrder(200, 409);
     }
 }

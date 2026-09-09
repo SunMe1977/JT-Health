@@ -17,14 +17,18 @@ export default function Dashboard() {
   useEffect(() => {
     api.dashboard().then(setSummary).catch((e: Error) => setError(e.message))
     if (canReadAudit) {
-      api.audit().then((rows) => setAudit(rows.slice(0, 8))).catch(() => undefined)
+      api.audit(8).then(setAudit).catch(() => undefined)
     }
   }, [canReadAudit])
 
   return (
     <>
       <h2>Dashboard</h2>
-      {error && <div className="error">{error}</div>}
+      {error && (
+        <div className="error" role="alert">
+          {error}
+        </div>
+      )}
       {summary && (
         <div className="grid stats">
           <div className="card stat">
@@ -51,16 +55,16 @@ export default function Dashboard() {
         <div className="card">
           <b>Patienten verwalten</b>
           <p className="muted">Stammdaten, Termine und Notizen der Patienten.</p>
-          <Link to="/patients">
-            <button className="secondary">Zu den Patienten</button>
+          <Link className="link-btn" to="/patients">
+            Zu den Patienten
           </Link>
         </div>
         {canReadAudit && (
           <div className="card">
             <b>Audit Log</b>
             <p className="muted">Wer hat wann welchen AI-Workflow ausgeführt?</p>
-            <Link to="/audit">
-              <button className="secondary">Audit öffnen</button>
+            <Link className="link-btn" to="/audit">
+              Audit öffnen
             </Link>
           </div>
         )}

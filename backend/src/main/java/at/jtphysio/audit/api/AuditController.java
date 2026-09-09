@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -29,8 +30,8 @@ public class AuditController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
-    public List<AuditEntry> list() {
-        return auditLogService.list(securityService.organisationId());
+    public List<AuditEntry> list(@RequestParam(required = false) Integer limit) {
+        return auditLogService.list(securityService.organisationId(), limit);
     }
 
     @PutMapping("/{id}")

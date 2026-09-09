@@ -36,7 +36,11 @@ export default function Login() {
           <input id="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
           <label htmlFor="password">Passwort</label>
           <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          {error && <div className="error">{error}</div>}
+          {error && (
+            <div className="error" role="alert">
+              {error}
+            </div>
+          )}
           <div style={{ marginTop: 18 }}>
             <button type="submit" disabled={busy}>
               {busy ? 'Anmelden …' : 'Anmelden'}

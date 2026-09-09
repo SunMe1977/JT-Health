@@ -2,6 +2,7 @@ package at.jtphysio.audit.application;
 
 import java.util.List;
 
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,8 +19,11 @@ public class AuditLogService {
     }
 
     @Transactional(readOnly = true)
-    public List<AuditEntry> list(Long organisationId) {
-        return auditLogRepository.findByOrganisation(organisationId).stream()
+    public List<AuditEntry> list(Long organisationId, Integer limit) {
+        List<AuditLogEntry> entries = limit != null && limit > 0
+            ? auditLogRepository.findByOrganisation(organisationId, PageRequest.of(0, limit))
+            : auditLogRepository.findByOrganisation(organisationId);
+        return entries.stream()
             .map(this::toEntry)
             .toList();
     }

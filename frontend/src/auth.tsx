@@ -5,20 +5,26 @@ import type { LoginResponse } from './types'
 interface AuthContextValue {
   user: LoginResponse | null
   checking: boolean
+  loggingOut: boolean
+  logoutError: string | null
   login: (login: LoginResponse) => void
-  logout: () => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   checking: true,
+  loggingOut: false,
+  logoutError: null,
   login: () => undefined,
-  logout: () => undefined,
+  logout: async () => undefined,
 })
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<LoginResponse | null>(null)
   const [checking, setChecking] = useState(true)
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
 
   useEffect(() => {
     api
@@ -34,15 +40,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const login = (loginResponse: LoginResponse) => {
+    setLogoutError(null)
     setUser(loginResponse)
   }
 
-  const logout = () => {
-    void api.logout().catch(() => undefined)
-    setUser(null)
+  const logout = async () => {
+    if (loggingOut) return
+    setLoggingOut(true)
+    setLogoutError(null)
+    try {
+      await api.logout()
+      setUser(null)
+    } catch (e) {
+      setLogoutError(e instanceof Error && e.message ? e.message : 'Abmeldung fehlgeschlagen')
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
-  return <AuthContext.Provider value={{ user, checking, login, logout }}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ user, checking, loggingOut, logoutError, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {
