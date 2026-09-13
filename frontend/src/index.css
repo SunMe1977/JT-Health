@@ -1810,4 +1810,31 @@ a.card.stat:hover {
     grid-template-columns: 1fr 1fr;
     row-gap: 14px;
   }
+
+  .grid.stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid > div:has(.card):not(.stats) {
+    min-width: 0;
+  }
+
+  .table-scroll {
+    margin: 0 -16px;
+    padding: 0 16px;
+    width: calc(100% + 32px);
+  }
+
+  .card b, .card h3 {
+    overflow-wrap: anywhere;
+  }
+
+  .timeline-time {
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .stat .value {
+    font-size: 28px;
+  }
 }
