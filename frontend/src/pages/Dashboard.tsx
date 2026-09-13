@@ -74,23 +74,33 @@ export default function Dashboard() {
 
   return (
     <>
-      <h2>
-        <Icon name="home" />
-        Dashboard
-      </h2>
-      <p className="muted" style={{ marginTop: -8 }}>
-        {greeting()}
-        {user ? `, ${user.displayName}` : ''} – AI-gestützte Praxisorganisation und Dokumentation
-      </p>
-      <p className="muted" style={{ marginTop: -8 }}>
-        {new Date().toLocaleDateString('de-DE', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        })}{' '}
-        · {todayCount === 0 ? 'keine Termine heute' : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}
-      </p>
+      <section className="dashboard-hero" aria-labelledby="dashboard-title">
+        <div className="dashboard-hero-copy">
+          <span className="eyebrow"><span className="pulse-dot" /> Praxisübersicht · Live</span>
+          <h1 id="dashboard-title">{greeting()}{user ? `, ${user.displayName}` : ''}.</h1>
+          <p>Alles Wesentliche für einen ruhigen, gut dokumentierten Praxistag.</p>
+          <div className="dashboard-date">
+            <Icon name="calendar" size={14} />
+            {new Date().toLocaleDateString('de-DE', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+          </div>
+        </div>
+        <div className="practice-pulse" aria-label="Praxisstatus">
+          <div className="pulse-orbit" aria-hidden="true"><Icon name="sparkles" size={20} /></div>
+          <div>
+            <span className="eyebrow">Praxis-Puls</span>
+            <strong>{todayCount === 0 ? 'Bereit für den Tag' : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}</strong>
+            <span className="pulse-caption">
+              {drafts.length === 0 ? 'Keine offenen KI-Prüfungen' : `${drafts.length} Entwürfe warten auf dich`}
+            </span>
+          </div>
+          <span className="pulse-status"><span className="pulse-dot" /> Stabil</span>
+        </div>
+      </section>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}
       {loadingSummary && !summary && <Skeleton lines={4} label="Kennzahlen werden geladen" />}
       {canGenerate && <DemoPlayer />}

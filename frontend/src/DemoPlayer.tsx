@@ -47,43 +47,43 @@ export default function DemoPlayer() {
   }
 
   return (
-    <div className="card" style={{ borderLeft: '4px solid var(--primary)', marginBottom: 16 }}>
-      <div className="patient-row">
-        <b>
-          <Icon name="play" />
-          Demo-Modus: Fall einmal durchspielen
-        </b>
-        <button onClick={run} disabled={running}>
+    <section className="demo-stage" aria-labelledby="demo-stage-title">
+      <div className="demo-stage-head">
+        <div>
+          <span className="eyebrow"><Icon name="sparkles" size={13} /> Geführte Produktdemo</span>
+          <h2 id="demo-stage-title">Vom Gespräch zum sicheren Nachweis.</h2>
+          <p>Ein echter Praxisablauf, in weniger als einer Minute.</p>
+        </div>
+        <button className="demo-run" onClick={run} disabled={running}>
           <Icon name="play" size={14} />
-          {running ? 'Läuft …' : 'Demo-Fall abspielen'}
+          {running ? 'Demo läuft …' : 'Demo-Fall abspielen'}
         </button>
       </div>
-      <p className="muted" style={{ marginBottom: 8 }}>
-        Legt einen Demo-Patienten an, erstellt einen Entwurf, gibt ihn frei und verlinkt den
-        Nachweis – der komplette Ablauf in unter einer Minute.
-      </p>
       {step >= 0 && (
-        <ol style={{ margin: '8px 0', paddingLeft: 20, fontSize: 14 }}>
+        <ol className="demo-steps">
           {STEPS.map((label, i) => (
-            <li key={label} style={{ fontWeight: i === step && running ? 700 : 400 }}>
-              {i < step || (!running && patientId !== null) ? '✓ ' : i === step && running ? '▶ ' : '○ '}
-              {label}
+            <li key={label} className={i < step || (!running && patientId !== null) ? 'done' : i === step && running ? 'active' : ''}>
+              <span className="demo-step-marker">{i < step || (!running && patientId !== null) ? '✓' : i + 1}</span>
+              <span>{label}</span>
             </li>
           ))}
         </ol>
       )}
+      {step < 0 && <div className="demo-teaser"><span><Icon name="shield" size={16} /> Erstellt einen nachvollziehbaren Demo-Fall mit Audit-Spur.</span><span>4 Schritte · 1 Klick</span></div>}
       {error && <ErrorPanel message={error} onRetry={run} retryLabel="Nochmal abspielen" />}
       {!running && patientId !== null && (
-        <div className="row" style={{ marginTop: 8 }}>
-          <span className="badge approved">Demo-Fall abgeschlossen</span>
+        <div className="demo-complete">
+          <div><span className="success-mark">✓</span><div><strong>Fall sicher abgeschlossen</strong><span>Patient, Entwurf und Audit-Nachweis sind bereit.</span></div></div>
+          <div className="row">
           <Link className="link-btn" to={`/patients/${patientId}`}>
             Zum Demo-Patienten ({patientName}) →
           </Link>
           <Link className="link-btn" to="/audit">
             Im Audit ansehen →
           </Link>
+          </div>
         </div>
       )}
-    </div>
+    </section>
   )
 }
