@@ -57,7 +57,12 @@ Trial-Bedingungen – daher werden Eingaben pseudonymisiert übertragen (keine
 Klarnamen) und die UI zeigt bei `nvidia/...`-Modellen einen Hinweis.
 
 `KILO_MODELS` (Komma-Liste) bestimmt, welche Modelle die Selectboxen in Admin-UI
-und Patientenseite anbieten; `KILO_MODEL` ist der Standard. Die Auswahl wird pro
+und Patientenseite anbieten; `KILO_MODEL` ist der Start-Standard. Mit
+`KILO_FREE_ONLY=true` (Standard) werden nur Free-Modelle (`:free`/`/free`)
+angeboten und serverseitig akzeptiert. Die Admin-Auswahl lässt sich per
+„Modell speichern" dauerhaft in der DB (`kilo_model_selection`) ablegen
+(`PUT /api/ai/models`, nur ADMIN) und bleibt nach Reload erhalten – sie gilt
+dann als Standard für Dokumentation und Regression. Die Auswahl wird pro
 Aufruf an Generierung (`POST .../documents/generate`) und Regression
 (`POST /api/admin/evaluations/run`) übergeben und serverseitig validiert
 (unbekanntes Modell → 400). Lesbar via `GET /api/ai/models` (ADMIN/THERAPIST,

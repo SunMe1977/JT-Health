@@ -13,16 +13,20 @@ import org.springframework.web.server.ResponseStatusException;
  * Konfigurierbare Kilo-Modellliste (KILO_MODELS, Komma-separiert) plus Default
  * (KILO_MODEL). Mit KILO_FREE_ONLY=true (Standard) werden nur Free-Modelle
  * (Suffix :free bzw. /free) in der Selectbox angeboten und validiert.
+ * Die per Admin-UI gespeicherte Auswahl (kilo_model_selection) hat Vorrang
+ * vor dem env-Standard und bleibt nach Reload erhalten.
  */
 @Component
 public class KiloModelCatalog {
 
-    private final String defaultModel;
+    private final String envDefault;
     private final List<String> models;
+    private final KiloModelSelectionRepository selectionRepository;
 
     public KiloModelCatalog(@Value("${app.ai.kilo.model}") String defaultModel,
                             @Value("${app.ai.kilo.models}") String modelsCsv,
-                            @Value("${app.ai.kilo.free-only:true}") boolean freeOnly) {
+                            @Value("${app.ai.kilo.free-only:true}") boolean freeOnly,
+                            KiloModelSelectionRepository selectionRepository) {
         String fallback = defaultModel == null || defaultModel.isBlank()
             ? "nvidia/nemotron-3-ultra-550b-a55b:free"
             : defaultModel.trim();
@@ -40,16 +44,28 @@ public class KiloModelCatalog {
             extended.add(0, fallback);
             parsed = extended;
         }
-        this.defaultModel = fallback;
+        this.envDefault = fallback;
         this.models = List.copyOf(parsed);
+        this.selectionRepository = selectionRepository;
     }
 
+    /** Gespeichertes Modell oder env-Standard. */
     public String defaultModel() {
-        return defaultModel;
+        return selectionRepository.findById(1L)
+            .map(KiloModelSelection::getSelectedModel)
+            .filter(s -> s != null && !s.isBlank())
+            .orElse(envDefault);
     }
 
+    /** Free-Modellliste inkl. aktuell gespeichertem Modell (falls abweichend). */
     public List<String> models() {
-        return models;
+        String current = defaultModel();
+        if (models.contains(current)) {
+            return models;
+        }
+        List<String> extended = new ArrayList<>(models);
+        extended.add(0, current);
+        return List.copyOf(extended);
     }
 
     public static boolean isFree(String modelId) {
@@ -62,13 +78,24 @@ public class KiloModelCatalog {
 
     public String resolve(String requested) {
         if (requested == null || requested.isBlank()) {
-            return defaultModel;
+            return defaultModel();
         }
         String candidate = requested.trim();
-        if (!models.contains(candidate)) {
+        if (!models().contains(candidate)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Unbekanntes Kilo-Modell: " + candidate);
         }
+        return candidate;
+    }
+
+    /** Speichert die Admin-Auswahl (validiert, nur Free-Liste). */
+    @org.springframework.transaction.annotation.Transactional
+    public String save(String requested) {
+        String candidate = resolve(requested);
+        KiloModelSelection selection = selectionRepository.findById(1L)
+            .orElseGet(KiloModelSelection::new);
+        selection.setSelectedModel(candidate);
+        selectionRepository.save(selection);
         return candidate;
     }
 }

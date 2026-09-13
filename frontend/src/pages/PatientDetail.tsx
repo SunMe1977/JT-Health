@@ -327,7 +327,7 @@ export default function PatientDetail() {
                   {aiModels.models.map((m) => (
                     <option key={m} value={m}>
                       {m}
-                      {m === aiModels.defaultModel ? ' (Standard)' : ''}
+                      {m === aiModels.defaultModel ? ' (gespeichert)' : ''}
                     </option>
                   ))}
                 </select>

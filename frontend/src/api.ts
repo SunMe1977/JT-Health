@@ -117,6 +117,11 @@ export const api = {
   adminProviders: () => request<ProviderEntry[]>('/admin/providers'),
 
   aiModels: () => request<AiModels>('/ai/models'),
+  saveKiloModel: (model: string) =>
+    request<AiModels>('/ai/models', {
+      method: 'PUT',
+      body: JSON.stringify({ model }),
+    }),
 
   aiConsent: () => request<AiConsent>('/admin/organisation/ai-consent'),
   updateAiConsent: (externalAiConsent: boolean) =>

@@ -19,6 +19,8 @@ export default function Admin() {
   const [evaluations, setEvaluations] = useState<PromptEvaluation[]>([])
   const [aiModels, setAiModels] = useState<AiModels | null>(null)
   const [selectedModel, setSelectedModel] = useState('')
+  const [modelSaved, setModelSaved] = useState(false)
+  const [modelSaving, setModelSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [evalBusy, setEvalBusy] = useState(false)
 
@@ -66,6 +68,23 @@ export default function Admin() {
       setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
     } finally {
       setEvalBusy(false)
+    }
+  }
+
+  const saveModel = async () => {
+    if (!selectedModel || modelSaving) return
+    setModelSaving(true)
+    setModelSaved(false)
+    setError(null)
+    try {
+      const updated = await api.saveKiloModel(selectedModel)
+      setAiModels(updated)
+      setSelectedModel(updated.defaultModel)
+      setModelSaved(true)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler beim Speichern des Modells')
+    } finally {
+      setModelSaving(false)
     }
   }
 
@@ -153,16 +172,29 @@ export default function Admin() {
           <select
             id="kilo-model-select"
             value={selectedModel}
-            onChange={(e) => setSelectedModel(e.target.value)}
+            onChange={(e) => {
+              setSelectedModel(e.target.value)
+              setModelSaved(false)
+            }}
             style={{ maxWidth: 480 }}
           >
             {aiModels.models.map((m) => (
               <option key={m} value={m}>
                 {m}
-                {m === aiModels.defaultModel ? ' (Standard)' : ''}
+                {m === aiModels.defaultModel ? ' (gespeichert)' : ''}
               </option>
             ))}
           </select>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button
+              className="secondary"
+              onClick={saveModel}
+              disabled={modelSaving || !selectedModel || selectedModel === aiModels.defaultModel}
+            >
+              {modelSaving ? 'Speichert …' : 'Modell speichern'}
+            </button>
+            {modelSaved && <span className="muted">Gespeichert ✓ (bleibt nach Reload erhalten)</span>}
+          </div>
           <p className="muted" style={{ marginBottom: 0 }}>
             Konfigurierbar via KILO_MODELS (Komma-Liste, nur Free-Modelle) · Standard via
             KILO_MODEL ({aiModels.defaultModel})

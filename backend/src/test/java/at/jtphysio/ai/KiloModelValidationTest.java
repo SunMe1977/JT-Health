@@ -3,6 +3,7 @@ package at.jtphysio.ai;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -41,11 +42,11 @@ class KiloModelValidationTest {
     }
 
     @Test
-    void modelsEndpointListsConfiguredModelsWithoutSecrets() throws Exception {
+    void modelsEndpointListsOnlyFreeModelsWithoutSecrets() throws Exception {
         var result = mockMvc.perform(get("/api/ai/models").with(as("therapeut")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.activeProvider").value("kilo"))
-            .andExpect(jsonPath("$.defaultModel").value("nvidia/nemotron-3-ultra-550b-a55b:free"))
+            .andExpect(jsonPath("$.defaultModel").isString())
             .andExpect(jsonPath("$.models").isArray())
             .andExpect(jsonPath("$.apiKey").doesNotExist())
             .andReturn();
@@ -59,6 +60,38 @@ class KiloModelValidationTest {
                 .as("Nur Free-Modelle in der Auswahl: %s", model.asText())
                 .isTrue();
         }
+    }
+
+    @Test
+    void saveKiloModelPersistsSelection() throws Exception {
+        mockMvc.perform(put("/api/ai/models")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"model\":\"openrouter/free\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.defaultModel").value("openrouter/free"));
+
+        mockMvc.perform(get("/api/ai/models").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.defaultModel").value("openrouter/free"));
+    }
+
+    @Test
+    void saveUnknownModelIsRejected() throws Exception {
+        mockMvc.perform(put("/api/ai/models")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"model\":\"unbekannt/gibts-nicht\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void saveKiloModelRequiresAdmin() throws Exception {
+        mockMvc.perform(put("/api/ai/models")
+                .with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"model\":\"openrouter/free\"}"))
+            .andExpect(status().isForbidden());
     }
 
     @Test
