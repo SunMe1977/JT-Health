@@ -266,17 +266,19 @@ export function EmptyState({
   actionLabel,
   onAction,
   actionTo,
+  icon = 'doc',
 }: {
   title: string
   hint?: string
   actionLabel?: string
   onAction?: () => void
   actionTo?: string
+  icon?: IconName
 }) {
   return (
     <div className="card empty-state">
       <div className="empty-icon" aria-hidden="true">
-        ◌
+        <Icon name={icon} size={24} />
       </div>
       <b>{title}</b>
       {hint && <p className="muted">{hint}</p>}

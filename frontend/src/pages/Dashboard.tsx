@@ -61,6 +61,7 @@ export default function Dashboard() {
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
   const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
+  const aiPairs = Array.from(new Set(drafts.map((d) => `${d.aiProvider}/${d.aiModel}`))).sort()
 
   return (
     <>
@@ -87,7 +88,10 @@ export default function Dashboard() {
       {showOnboarding && (
         <div className="card onboarding">
           <div className="patient-row">
-            <b>Erste Schritte in der Praxis</b>
+            <b>
+              <Icon name="sparkles" />
+              Erste Schritte in der Praxis
+            </b>
             <button
               className="secondary"
               onClick={() => {
@@ -156,6 +160,15 @@ export default function Dashboard() {
             <span className="stat-link-hint">Freigeben →</span>
           </Link>
         </div>
+      )}
+      {summary && (
+        <p className="status-line">
+          <span className="dot" aria-hidden="true" />
+          AI-Status:{' '}
+          {drafts.length === 0
+            ? 'keine offenen Entwürfe'
+            : `${aiPairs.join(' · ')} · ${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
+        </p>
       )}
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}>
@@ -296,6 +309,7 @@ export default function Dashboard() {
       {canReadAudit && audit.length > 0 && (
         <>
           <h3 className="section-title">Letzte AI-Aktivitäten</h3>
+          <div className="table-scroll">
           <table>
             <thead>
               <tr>
@@ -322,6 +336,7 @@ export default function Dashboard() {
               ))}
             </tbody>
           </table>
+          </div>
         </>
       )}
     </>

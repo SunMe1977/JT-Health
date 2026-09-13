@@ -327,9 +327,9 @@ export default function Admin() {
             <th>Hinweis</th>
           </tr>
         </thead>
-        <tbody>
-          {providers.map((p) => (
-            <tr key={p.id}>
+          <tbody>
+            {providers.map((p) => (
+              <tr key={p.id} className={p.current ? 'row-current' : undefined}>
               <td>{p.name}</td>
               <td>{p.model ?? '–'}</td>
               <td>{p.baseUrl ?? '–'}</td>

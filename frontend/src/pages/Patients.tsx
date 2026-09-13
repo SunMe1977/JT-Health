@@ -86,6 +86,7 @@ export default function Patients() {
           }
           actionLabel={patients.length === 0 && canCreate ? '+ Neuer Patient' : undefined}
           onAction={patients.length === 0 && canCreate ? () => setShowNew(true) : undefined}
+          icon="users"
         />
       )}
       {showNew && (

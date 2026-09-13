@@ -58,6 +58,7 @@ export default function Documents() {
           hint="Alle Dokumentationen sind freigegeben. Neue Entwürfe entstehen auf der Patientenseite."
           actionLabel="Zu den Patienten"
           actionTo="/patients"
+          icon="doc"
         />
       )}
       {!loading && rows.length > 0 && (

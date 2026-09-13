@@ -3,7 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { api, roleLabel } from './api'
 import { useAuth } from './auth'
-import { Icon, type IconName } from './ui'
+import { Avatar, Icon, type IconName } from './ui'
 import type { PatientSummary } from './types'
 import Admin from './pages/Admin'
 import Appointments from './pages/Appointments'
@@ -168,19 +168,19 @@ export default function App() {
           <span className="brand-mark" aria-hidden="true">
             JT
           </span>
-          <div>
+          <div className="brand-text">
             <b>JT Health</b>
             <span>AI Practice Platform</span>
           </div>
         </div>
-        <nav>
+        <nav aria-label="Hauptnavigation">
           {sections.map((section) => (
             <div key={section.title} className="sidebar-section">
-              <span>{section.title}</span>
+              <span aria-hidden="true">{section.title}</span>
               {section.items.map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.end}>
-                  <Icon name={item.icon} size={15} />
-                  {item.label}
+                <NavLink key={item.to} to={item.to} end={item.end} title={item.label}>
+                  <Icon name={item.icon} size={17} />
+                  <span className="nav-label">{item.label}</span>
                 </NavLink>
               ))}
             </div>
@@ -188,8 +188,8 @@ export default function App() {
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            <span aria-hidden="true">👤</span>
-            <div>
+            <Avatar name={user.displayName} size={32} />
+            <div className="sidebar-user-text">
               <b>{user.displayName}</b>
               <span>
                 {roleLabel(user.role)} · {user.organisation}
@@ -206,9 +206,14 @@ export default function App() {
               Einstellungen
             </Link>
           </details>
-          <button className="secondary" onClick={() => void logout()} disabled={loggingOut}>
+          <button
+            className="secondary"
+            aria-label="Abmelden"
+            onClick={() => void logout()}
+            disabled={loggingOut}
+          >
             <Icon name="logout" size={15} />
-            {loggingOut ? 'Abmelden …' : 'Abmelden'}
+            <span className="nav-label">{loggingOut ? 'Abmelden …' : 'Abmelden'}</span>
           </button>
           {logoutError && (
             <div className="error" role="alert">

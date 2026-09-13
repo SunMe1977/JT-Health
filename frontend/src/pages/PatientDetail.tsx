@@ -359,13 +359,19 @@ export default function PatientDetail() {
       {tab === 'overview' && (
         <>
           <div className="card">
-            <b>Stammdaten</b>
+            <b>
+              <Icon name="users" size={15} />
+              Stammdaten
+            </b>
             <p className="muted" style={{ marginBottom: 0 }}>
               Organisation: {detail.organisation} · Patient-ID: {detail.id}
             </p>
           </div>
 
-          <h3 className="section-title">Notizen</h3>
+          <h3 className="section-title">
+            <Icon name="edit" size={15} />
+            Notizen
+          </h3>
           <div className="card">
             {detail.notes.length === 0 && <p className="muted">Keine Notizen vorhanden.</p>}
             {detail.notes.map((n) => (
@@ -403,7 +409,7 @@ export default function PatientDetail() {
       {tab === 'docs' && (
         <>
           {canGenerate && (
-            <div className="card">
+            <div className="card ai-gen-card">
               <b>
                 <span className="dot" aria-hidden="true" />
                 AI-Dokumentation <span className="muted">● Ready</span>
@@ -449,6 +455,12 @@ export default function PatientDetail() {
                 KI erstellt nur Entwürfe – fachliche Prüfung erforderlich. Die Freigabe bleibt bei
                 Therapeut/Admin (Human-in-the-loop).
               </div>
+              <ol className="process-steps" aria-label="Ablauf der KI-Dokumentation">
+                <li>1 · Eingabe</li>
+                <li>2 · KI-Entwurf</li>
+                <li className="human">3 · Fachprüfung – Verantwortung bleibt beim Menschen</li>
+                <li>4 · Freigabe</li>
+              </ol>
             </div>
           )}
 
@@ -502,13 +514,16 @@ export default function PatientDetail() {
             </div>
           )}
 
-          <h3 className="section-title">Dokumentationshistorie</h3>
+          <h3 className="section-title">
+            <Icon name="doc" size={15} />
+            Dokumentationshistorie
+          </h3>
           {detail.documents.length === 0 && (
             <div className="card muted">Noch keine Dokumentation vorhanden.</div>
           )}
           <div className="grid">
             {detail.documents.map((doc) => (
-              <div className="card" key={doc.id}>
+              <div className={`card${doc.status === 'DRAFT' ? ' approval-panel' : ''}`} key={doc.id}>
                 <div className="patient-row">
                   <b>Dokumentation #{doc.id}</b>
                   <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
@@ -553,6 +568,7 @@ export default function PatientDetail() {
       {tab === 'appointments' && (
         <>
           <h3 className="section-title" style={{ marginTop: 0 }}>
+            <Icon name="calendar" size={15} />
             Termine
           </h3>
           <div className="card">
@@ -602,6 +618,7 @@ export default function PatientDetail() {
       {tab === 'comm' && (
         <>
           <h3 className="section-title" style={{ marginTop: 0 }}>
+            <Icon name="chat" size={15} />
             Patientenkommunikation
           </h3>
           <div className="card">
@@ -689,6 +706,7 @@ export default function PatientDetail() {
       {tab === 'history' && (
         <>
           <h3 className="section-title" style={{ marginTop: 0 }}>
+            <Icon name="audit" size={15} />
             Verlauf
           </h3>
           <div className="card">

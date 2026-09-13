@@ -94,7 +94,7 @@ export default function AuditLog() {
       {error && <ErrorPanel message={error} onRetry={load} />}
       {loading && <Skeleton lines={6} label="Audit-Einträge werden geladen" />}
       {!loading && rows.length === 0 && (
-        <EmptyState title="Keine Einträge vorhanden" hint="Aktionen mit KI-Bezug erscheinen hier automatisch." />
+        <EmptyState title="Keine Einträge vorhanden" hint="Aktionen mit KI-Bezug erscheinen hier automatisch." icon="audit" />
       )}
       {!loading && rows.length > 0 && (
         <>

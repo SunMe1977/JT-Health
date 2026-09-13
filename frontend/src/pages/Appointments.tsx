@@ -92,6 +92,7 @@ export default function Appointments() {
           hint="Sobald Termine angelegt werden, erscheinen sie hier und im Dashboard."
           actionLabel="Zu den Patienten"
           actionTo="/patients"
+          icon="calendar"
         />
       )}
       {!loading && rows.length > 0 && view === 'list' && (
