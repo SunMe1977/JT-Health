@@ -38,11 +38,11 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
   })
 
   test('Regression zeigt echtes Modell, Meldung und Vorschlag', async ({ page }) => {
-    // Auf geladene Testfall-Daten warten, sonst wuerde der Button-Klick ins Leere laufen
-    await expect(page.locator('#markers-1')).toBeVisible()
-    await page
-      .getByRole('button', { name: 'Regression gegen alle Testfälle ausführen' })
-      .click()
+    // Auf geladene Prompt-Daten warten (Button ist bis dahin deaktiviert),
+    // sonst wuerde der Klick ins Leere laufen
+    const runButton = page.getByRole('button', { name: 'Regression gegen alle Testfälle ausführen' })
+    await expect(runButton).toBeEnabled()
+    await runButton.click()
 
     const table = page.getByTestId('evaluations-table')
     // Mock-Provider (CI/E2E-Stack): frische Zeilen tragen das echte Mock-Modell
