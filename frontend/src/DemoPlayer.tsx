@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from './api'
-import { useToast, ErrorPanel } from './ui'
+import { useToast, ErrorPanel, Icon } from './ui'
 import type { Document } from './types'
 
 const DEMO_NOTES =
@@ -49,8 +49,12 @@ export default function DemoPlayer() {
   return (
     <div className="card" style={{ borderLeft: '4px solid var(--primary)', marginBottom: 16 }}>
       <div className="patient-row">
-        <b>Demo-Modus: Fall einmal durchspielen</b>
+        <b>
+          <Icon name="play" />
+          Demo-Modus: Fall einmal durchspielen
+        </b>
         <button onClick={run} disabled={running}>
+          <Icon name="play" size={14} />
           {running ? 'Läuft …' : 'Demo-Fall abspielen'}
         </button>
       </div>

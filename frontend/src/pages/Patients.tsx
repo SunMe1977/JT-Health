@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { EmptyState, ErrorPanel, Skeleton, Avatar } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { PatientSummary } from '../types'
 
 export default function Patients() {
@@ -55,9 +55,13 @@ export default function Patients() {
   return (
     <>
       <div className="page-head">
-        <h2>Patienten</h2>
+        <h2>
+          <Icon name="users" />
+          Patienten
+        </h2>
         {canCreate && (
           <button onClick={() => setShowNew((v) => !v)} disabled={creating}>
+            <Icon name="plus" size={15} />
             + Neuer Patient
           </button>
         )}
@@ -107,6 +111,7 @@ export default function Patients() {
               onChange={(e) => setLastName(e.target.value)}
             />
             <button onClick={create} disabled={creating || !firstName.trim() || !lastName.trim()}>
+              <Icon name="plus" size={15} />
               {creating ? 'Wird angelegt …' : 'Anlegen'}
             </button>
           </div>

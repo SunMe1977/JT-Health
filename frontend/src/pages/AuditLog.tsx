@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
 import type { AuditEntry } from '../types'
 
 function toCsv(rows: AuditEntry[]): string {
@@ -76,10 +76,14 @@ export default function AuditLog() {
   return (
     <>
       <div className="page-head">
-        <h2>Audit Log</h2>
+        <h2>
+          <Icon name="audit" />
+          Audit Log
+        </h2>
         {!loading && rows.length > 0 && (
           <button className="secondary" onClick={exportCsv}>
-            ⬇ CSV exportieren
+            <Icon name="download" size={15} />
+            CSV exportieren
           </button>
         )}
       </div>

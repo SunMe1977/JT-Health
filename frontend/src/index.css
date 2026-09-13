@@ -919,6 +919,37 @@ h2 {
   gap: 4px;
 }
 
+/* ---------- Icons ---------- */
+
+.icon {
+  flex-shrink: 0;
+  vertical-align: -3px;
+  margin-right: 6px;
+}
+
+.sidebar-section a {
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-section a .icon {
+  margin-right: 9px;
+}
+
+.tabs button .icon,
+.view-toggle button .icon {
+  margin-right: 6px;
+}
+
+h3 .icon {
+  margin-right: 7px;
+  color: var(--primary-dark);
+}
+
+a.card.stat h3 .icon {
+  color: var(--primary);
+}
+
 /* ---------- Avatar ---------- */
 
 .avatar {

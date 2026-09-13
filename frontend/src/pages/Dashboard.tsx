@@ -4,7 +4,7 @@ import { defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
-import { ErrorPanel, Skeleton, Avatar } from '../ui'
+import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import DemoPlayer from '../DemoPlayer'
 import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument } from '../types'
 
@@ -64,7 +64,10 @@ export default function Dashboard() {
 
   return (
     <>
-      <h2>Dashboard</h2>
+      <h2>
+        <Icon name="home" />
+        Dashboard
+      </h2>
       <p className="muted" style={{ marginTop: -8 }}>
         {greeting()}
         {user ? `, ${user.displayName}` : ''} – AI-gestützte Praxisorganisation und Dokumentation
@@ -121,22 +124,34 @@ export default function Dashboard() {
       {summary && (
         <div className="grid stats">
           <Link className="card stat" to="/patients" aria-label="Zu den Patienten">
-            <h3>Patienten</h3>
+            <h3>
+              <Icon name="users" />
+              Patienten
+            </h3>
             <div className="value">{summary.patients}</div>
             <span className="stat-link-hint">Ansehen →</span>
           </Link>
           <Link className="card stat" to="/appointments" aria-label="Zu den Terminen">
-            <h3>Termine heute</h3>
+            <h3>
+              <Icon name="calendar" />
+              Termine heute
+            </h3>
             <div className="value">{todayCount}</div>
             <span className="stat-link-hint">Ansehen →</span>
           </Link>
           <Link className="card stat" to="/documents" aria-label="Zu den Dokumentationsentwürfen">
-            <h3>Dokumentationsentwürfe</h3>
+            <h3>
+              <Icon name="doc" />
+              Dokumentationsentwürfe
+            </h3>
             <div className="value">{summary.openDocuments}</div>
             <span className="stat-link-hint">Prüfen →</span>
           </Link>
           <Link className="card stat" to="/documents" aria-label="Zu den ausstehenden Freigaben">
-            <h3>Freigaben ausstehend</h3>
+            <h3>
+              <Icon name="approval" />
+              Freigaben ausstehend
+            </h3>
             <div className="value">{summary.pendingApprovals}</div>
             <span className="stat-link-hint">Freigeben →</span>
           </Link>
@@ -145,7 +160,10 @@ export default function Dashboard() {
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}>
         <div className="card">
-          <b>Tagesablauf</b>
+          <b>
+            <Icon name="audit" />
+            Tagesablauf
+          </b>
           <p className="muted" style={{ margin: '4px 0 8px' }}>
             Termine und offene Prüfungen für den Praxistag – farblich nach Dringlichkeit.
           </p>
@@ -193,7 +211,10 @@ export default function Dashboard() {
           </ul>
         </div>
         <div className="card">
-          <b>Heute</b>
+          <b>
+            <Icon name="calendar" />
+            Heute
+          </b>
           {todayList.length === 0 && <p className="muted">Heute keine Termine.</p>}
           {todayList.length > 0 && (
             <table>
@@ -245,6 +266,7 @@ export default function Dashboard() {
         <div className="card">
           <b>
             <span className="dot" aria-hidden="true" />
+            <Icon name="sparkles" />
             AI Documentation
           </b>
           <p className="muted">

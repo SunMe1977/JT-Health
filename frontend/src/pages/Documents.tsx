@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { documentStatusLabel, formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton, Avatar } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { OpenDocument } from '../types'
 
 export default function Documents() {
@@ -42,7 +42,10 @@ export default function Documents() {
 
   return (
     <>
-      <h2>AI Dokumentation</h2>
+      <h2>
+        <Icon name="doc" />
+        AI Dokumentation
+      </h2>
       <p className="muted">
         <span className="dot" aria-hidden="true" />
         Offene KI-Entwürfe – fachliche Prüfung erforderlich.
@@ -97,6 +100,7 @@ export default function Documents() {
                 </div>
                 <div className="row">
                   <Link className="link-btn" to={`/patients/${d.patientId}`}>
+                    <Icon name="doc" size={14} />
                     Prüfen →
                   </Link>
                 </div>

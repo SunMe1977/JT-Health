@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { api, roleLabel } from './api'
 import { useAuth } from './auth'
+import { Icon, type IconName } from './ui'
 import type { PatientSummary } from './types'
 import Admin from './pages/Admin'
 import Appointments from './pages/Appointments'
@@ -18,6 +19,7 @@ import Settings from './pages/Settings'
 interface NavItem {
   to: string
   label: string
+  icon: IconName
   end?: boolean
 }
 
@@ -141,22 +143,22 @@ export default function App() {
   const canManageAdmin = ability.can('manage', 'Admin')
 
   const sections: NavSection[] = [
-    { title: 'Dashboard', items: [{ to: '/', label: 'Dashboard', end: true }] },
+    { title: 'Dashboard', items: [{ to: '/', label: 'Dashboard', icon: 'home', end: true }] },
     {
       title: 'Patienten',
       items: [
-        { to: '/patients', label: 'Patienten' },
-        { to: '/appointments', label: 'Termine' },
+        { to: '/patients', label: 'Patienten', icon: 'users' },
+        { to: '/appointments', label: 'Termine', icon: 'calendar' },
       ],
     },
     {
       title: 'Dokumentation',
-      items: [{ to: '/documents', label: 'AI Dokumentation' }],
+      items: [{ to: '/documents', label: 'AI Dokumentation', icon: 'doc' }],
     },
   ]
-  const systemItems: NavItem[] = [{ to: '/settings', label: 'Einstellungen' }]
-  if (canReadAudit) systemItems.push({ to: '/audit', label: 'Audit Log' })
-  if (canManageAdmin) systemItems.push({ to: '/admin', label: 'Admin' })
+  const systemItems: NavItem[] = [{ to: '/settings', label: 'Einstellungen', icon: 'gear' }]
+  if (canReadAudit) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
+  if (canManageAdmin) systemItems.push({ to: '/admin', label: 'Admin', icon: 'shield' })
   sections.push({ title: 'System', items: systemItems })
 
   return (
@@ -177,6 +179,7 @@ export default function App() {
               <span>{section.title}</span>
               {section.items.map((item) => (
                 <NavLink key={item.to} to={item.to} end={item.end}>
+                  <Icon name={item.icon} size={15} />
                   {item.label}
                 </NavLink>
               ))}
@@ -198,10 +201,14 @@ export default function App() {
             <div className="muted" style={{ padding: '4px 8px' }}>
               Angemeldet als {user.username} (Rolle: {roleLabel(user.role)})
             </div>
-            <Link to="/settings">⚙ Einstellungen</Link>
+            <Link to="/settings">
+              <Icon name="gear" size={13} />
+              Einstellungen
+            </Link>
           </details>
           <button className="secondary" onClick={() => void logout()} disabled={loggingOut}>
-            🚪 {loggingOut ? 'Abmelden …' : 'Abmelden'}
+            <Icon name="logout" size={15} />
+            {loggingOut ? 'Abmelden …' : 'Abmelden'}
           </button>
           {logoutError && (
             <div className="error" role="alert">
@@ -220,7 +227,7 @@ export default function App() {
             aria-label={navCollapsed ? 'Navigation einblenden' : 'Navigation ausblenden'}
             onClick={() => setNavCollapsed((v) => !v)}
           >
-            ☰
+            <Icon name="menu" size={20} />
           </button>
           <span className="brand">JT Health – Demo</span>
           <GlobalSearch />

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { Avatar, DocCompare, MarkerChecklist, Modal } from '../ui'
+import { Avatar, DocCompare, Icon, MarkerChecklist, Modal } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
 import type { AiModels, Communication, Document, PatientDetail } from '../types'
 
@@ -315,6 +315,7 @@ export default function PatientDetail() {
           className={tab === 'overview' ? 'active' : ''}
           onClick={() => setTab('overview')}
         >
+          <Icon name="home" size={14} />
           Übersicht
         </button>
         <button
@@ -323,6 +324,7 @@ export default function PatientDetail() {
           className={tab === 'docs' ? 'active' : ''}
           onClick={() => setTab('docs')}
         >
+          <Icon name="doc" size={14} />
           Dokumentation
         </button>
         <button
@@ -331,6 +333,7 @@ export default function PatientDetail() {
           className={tab === 'appointments' ? 'active' : ''}
           onClick={() => setTab('appointments')}
         >
+          <Icon name="calendar" size={14} />
           Termine
         </button>
         <button
@@ -339,6 +342,7 @@ export default function PatientDetail() {
           className={tab === 'comm' ? 'active' : ''}
           onClick={() => setTab('comm')}
         >
+          <Icon name="chat" size={14} />
           Kommunikation
         </button>
         <button
@@ -347,6 +351,7 @@ export default function PatientDetail() {
           className={tab === 'history' ? 'active' : ''}
           onClick={() => setTab('history')}
         >
+          <Icon name="audit" size={14} />
           Verlauf
         </button>
       </div>
@@ -385,6 +390,7 @@ export default function PatientDetail() {
                 />
                 <div className="row" style={{ marginTop: 8 }}>
                   <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
+                    <Icon name="plus" size={15} />
                     Notiz speichern
                   </button>
                 </div>
@@ -435,6 +441,7 @@ export default function PatientDetail() {
               )}
               <div className="row" style={{ marginTop: 10 }}>
                 <button onClick={generate} disabled={generating || !notesInput.trim()}>
+                  <Icon name="sparkles" size={15} />
                   {generating ? 'Entwurf wird erstellt …' : 'Dokumentationsentwurf erstellen'}
                 </button>
               </div>
@@ -480,12 +487,15 @@ export default function PatientDetail() {
                   disabled={docBusy}
                   onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
                 >
+                  <Icon name="check" size={15} />
                   Freigeben
                 </button>
                 <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
+                  <Icon name="edit" size={15} />
                   Bearbeiten
                 </button>
                 <button className="danger" disabled={docBusy} onClick={() => rejectDoc(activeDoc)}>
+                  <Icon name="x" size={15} />
                   Ablehnen
                 </button>
               </div>
@@ -513,6 +523,7 @@ export default function PatientDetail() {
                 {doc.status === 'APPROVED' && (
                   <div className="row" style={{ marginTop: 10 }}>
                     <button className="secondary" onClick={() => setLetterDoc(doc)}>
+                      <Icon name="print" size={15} />
                       Arztbrief drucken
                     </button>
                   </div>
@@ -520,12 +531,15 @@ export default function PatientDetail() {
                 {canManageDocument(ability, doc) && (
                   <div className="row" style={{ marginTop: 10 }}>
                     <button disabled={docBusy} onClick={() => approveDoc(doc)}>
+                      <Icon name="check" size={15} />
                       Freigeben
                     </button>
                     <button className="secondary" disabled={docBusy} onClick={() => openDocForEdit(doc)}>
+                      <Icon name="edit" size={15} />
                       Bearbeiten
                     </button>
                     <button className="danger" disabled={docBusy} onClick={() => rejectDoc(doc)}>
+                      <Icon name="x" size={15} />
                       Ablehnen
                     </button>
                   </div>
@@ -577,6 +591,7 @@ export default function PatientDetail() {
                 onChange={(e) => setAppointmentReason(e.target.value)}
               />
               <button className="secondary" onClick={addAppointment} disabled={appointmentBusy}>
+                <Icon name="plus" size={15} />
                 Termin anlegen
               </button>
             </div>
@@ -593,6 +608,7 @@ export default function PatientDetail() {
             {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
               <div className="row" style={{ marginBottom: 12 }}>
                 <button onClick={generateComm} disabled={commBusy}>
+                  <Icon name="sparkles" size={15} />
                   Patienten-Zusammenfassung erstellen (KI)
                 </button>
               </div>
@@ -616,6 +632,7 @@ export default function PatientDetail() {
                 {activeComm.status === 'DRAFT' && (
                   <div className="row" style={{ marginTop: 10 }}>
                     <button onClick={() => approveComm()} disabled={commBusy}>
+                      <Icon name="check" size={15} />
                       Freigeben
                     </button>
                   </div>
@@ -623,6 +640,7 @@ export default function PatientDetail() {
                 {activeComm.status === 'APPROVED' && (
                   <div className="row" style={{ marginTop: 10 }}>
                     <button onClick={() => sendComm()} disabled={commBusy}>
+                      <Icon name="check" size={15} />
                       Versenden (MOCK)
                     </button>
                   </div>
@@ -646,15 +664,18 @@ export default function PatientDetail() {
                     {c.status === 'DRAFT' && (
                       <>
                         <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
+                          <Icon name="edit" size={15} />
                           Bearbeiten
                         </button>
                         <button disabled={commBusy} onClick={() => approveComm(c)}>
+                          <Icon name="check" size={15} />
                           Freigeben
                         </button>
                       </>
                     )}
                     {c.status === 'APPROVED' && (
                       <button disabled={commBusy} onClick={() => sendComm(c)}>
+                        <Icon name="check" size={15} />
                         Versenden (MOCK)
                       </button>
                     )}
@@ -753,7 +774,10 @@ export default function PatientDetail() {
             </div>
           </div>
           <div className="row no-print" style={{ marginTop: 12 }}>
-            <button onClick={() => window.print()}>Drucken</button>
+            <button onClick={() => window.print()}>
+              <Icon name="print" size={15} />
+              Drucken
+            </button>
             <button className="secondary" onClick={() => setLetterDoc(null)}>
               Schließen
             </button>

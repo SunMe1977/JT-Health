@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { useToast, Modal } from '../ui'
+import { useToast, Modal, Icon } from '../ui'
 import type {
   AdminUser,
   AiConsent,
@@ -147,7 +147,10 @@ export default function Admin() {
 
   return (
     <>
-      <h2>Admin</h2>
+      <h2>
+        <Icon name="shield" />
+        Admin
+      </h2>
       <p className="muted">Verwaltung von Benutzern, Prompt-Versionen und AI-Providern.</p>
       {error && <div className="error">{error}</div>}
 
@@ -200,7 +203,10 @@ export default function Admin() {
         </div>
       </div>
 
-      <h3 className="section-title">Benutzer</h3>
+      <h3 className="section-title">
+        <Icon name="users" />
+        Benutzer
+      </h3>
       <table>
         <thead>
           <tr>
@@ -224,7 +230,10 @@ export default function Admin() {
         </tbody>
       </table>
 
-      <h3 className="section-title">Prompt-Versionen</h3>
+      <h3 className="section-title">
+        <Icon name="doc" />
+        Prompt-Versionen
+      </h3>
       <table>
         <thead>
           <tr>
@@ -244,7 +253,10 @@ export default function Admin() {
         </tbody>
       </table>
 
-      <h3 className="section-title">AI-Provider</h3>
+      <h3 className="section-title">
+        <Icon name="sparkles" />
+        AI-Provider
+      </h3>
       {providers.find((p) => p.name === 'deepseek')?.warning && (
         <div className="error" role="alert">
           ⚠ DeepSeek: {providers.find((p) => p.name === 'deepseek')?.warning}
@@ -287,6 +299,7 @@ export default function Admin() {
               onClick={saveModel}
               disabled={modelSaving || !selectedModel || selectedModel === aiModels.defaultModel}
             >
+              <Icon name="check" size={15} />
               {modelSaving ? 'Speichert …' : 'Modell speichern'}
             </button>
             {modelSaved && <span className="muted">Gespeichert ✓ (bleibt nach Reload erhalten)</span>}
@@ -336,7 +349,10 @@ export default function Admin() {
         </tbody>
       </table>
 
-      <h3 className="section-title">Datenschutz & KI-Verarbeitung</h3>
+      <h3 className="section-title">
+        <Icon name="shield" />
+        Datenschutz & KI-Verarbeitung
+      </h3>
       <div className="card">
         {consent && (
           <>
@@ -357,10 +373,14 @@ export default function Admin() {
         )}
       </div>
 
-      <h3 className="section-title">Prompt-Evaluierung & Regression</h3>
+      <h3 className="section-title">
+        <Icon name="approval" />
+        Prompt-Evaluierung & Regression
+      </h3>
       <div className="card">
         <div className="row">
           <button onClick={runEvaluations} disabled={evalBusy || prompts.length === 0}>
+            <Icon name="play" size={14} />
             {evalBusy ? 'Laeuft …' : 'Regression gegen alle Testfälle ausführen'}
           </button>
           <span className="muted">Testfälle: {testCases.map((t) => t.title).join(' · ')}</span>
@@ -399,11 +419,12 @@ export default function Admin() {
                     }
                   />
                   <div className="row" style={{ marginTop: 8 }}>
-                    <button
+                      <button
                       className="secondary"
                       disabled={markerSaving === t.id}
                       onClick={() => saveTestCaseMarkers(t.id)}
                     >
+                      <Icon name="check" size={14} />
                       {markerSaving === t.id ? 'Speichert …' : 'Marker speichern'}
                     </button>
                     <span className="muted">Danach Regression erneut ausführen.</span>
@@ -492,6 +513,7 @@ export default function Admin() {
                         setDialogText('')
                       }}
                     >
+                      <Icon name="approval" size={14} />
                       Als gültig übernehmen
                     </button>
                   )}{' '}
@@ -502,6 +524,7 @@ export default function Admin() {
                       setDialogText('')
                     }}
                   >
+                    <Icon name="edit" size={14} />
                     Bewerten
                   </button>
                 </td>
@@ -544,6 +567,7 @@ export default function Admin() {
           )}
           <div className="row" style={{ marginTop: 12 }}>
             <button onClick={confirmDialog} disabled={dialogBusy}>
+              <Icon name="check" size={15} />
               {dialogBusy ? 'Speichert …' : 'Speichern'}
             </button>
             <button

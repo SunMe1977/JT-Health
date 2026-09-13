@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton, Avatar } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { DashboardAppointment } from '../types'
 
 function startOfWeek(date: Date): Date {
@@ -60,7 +60,10 @@ export default function Appointments() {
   return (
     <>
       <div className="page-head">
-        <h2>Termine</h2>
+        <h2>
+          <Icon name="calendar" />
+          Termine
+        </h2>
         <div className="view-toggle" role="tablist" aria-label="Ansicht">
           <button
             role="tab"

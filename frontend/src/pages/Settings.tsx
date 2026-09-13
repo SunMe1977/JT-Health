@@ -4,7 +4,7 @@ import { api, roleLabel } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../ui'
 import type { AiConsent } from '../types'
-import { EmptyState, ErrorPanel, Skeleton } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
 
 export default function Settings() {
   const { user } = useAuth()
@@ -47,7 +47,10 @@ export default function Settings() {
 
   return (
     <>
-      <h2>Einstellungen</h2>
+      <h2>
+        <Icon name="gear" />
+        Einstellungen
+      </h2>
       <p className="muted">Profil, Organisation und KI-Verarbeitung – alles an einem Ort.</p>
 
       <h3 className="section-title">Profil</h3>
