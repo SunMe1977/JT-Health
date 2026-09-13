@@ -44,6 +44,8 @@ public class AdminPromptEvaluationController {
         return new Entry(evaluation.getId(), evaluation.getPromptVersionId(), evaluation.getTestCaseId(),
             evaluation.getModel(), evaluation.getGeneratedOutput(), evaluation.getExpectedOutput(),
             evaluation.getRegressionStatus(),
+            at.jtphysio.admin.application.PromptEvaluationService.missingMarkers(
+                evaluation.getExpectedOutput(), evaluation.getGeneratedOutput()),
             evaluation.getManualScore(), evaluation.getReviewer(), evaluation.getNote(),
             evaluation.getCreatedAt());
     }
@@ -53,7 +55,8 @@ public class AdminPromptEvaluationController {
 
     public record Entry(Long id, Long promptVersionId, Long testCaseId, String model, String generatedOutput,
                         String expectedOutput,
-                        String regressionStatus, Integer manualScore, String reviewer, String note,
+                        String regressionStatus, java.util.List<String> missingMarkers,
+                        Integer manualScore, String reviewer, String note,
                         LocalDateTime createdAt) {
     }
 }

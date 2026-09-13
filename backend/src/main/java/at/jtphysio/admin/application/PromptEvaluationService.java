@@ -16,6 +16,7 @@ import at.jtphysio.admin.domain.PromptVersion;
 import at.jtphysio.admin.domain.PromptVersionRepository;
 import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.AiRequest;
+import at.jtphysio.ai.AiResult;
 import at.jtphysio.ai.DocumentAiClient;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
@@ -85,14 +86,14 @@ public class PromptEvaluationService {
         List<PromptEvaluation> batch = new ArrayList<>();
 
         for (PromptTestCase testCase : testCaseRepository.findAllByOrderById()) {
-            String output;
+            AiResult result;
             try {
                 if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
-                    output = kilo.generate(new AiRequest(
-                        patientRef, testCase.getInputNotes(), version.getContent()), model).content();
+                    result = kilo.generate(new AiRequest(
+                        patientRef, testCase.getInputNotes(), version.getContent()), model);
                 } else {
-                    output = client.generate(new AiRequest(
-                        patientRef, testCase.getInputNotes(), version.getContent())).content();
+                    result = client.generate(new AiRequest(
+                        patientRef, testCase.getInputNotes(), version.getContent()));
                 }
             } catch (RuntimeException e) {
                 if (e instanceof ResponseStatusException rse && rse.getStatusCode().is4xxClientError()) {
@@ -101,9 +102,10 @@ public class PromptEvaluationService {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "KI-Anbieter bei Evaluierung nicht verfuegbar");
             }
+            String output = result.content();
             String status = regressionStatus(testCase.getExpectedOutput(), output);
             PromptEvaluation evaluation = new PromptEvaluation(version.getId(), testCase.getId(),
-                client.name(), output, status, reviewer);
+                result.model(), output, status, reviewer);
             evaluation.setExpectedOutput(testCase.getExpectedOutput());
             batch.add(evaluationRepository.save(evaluation));
         }
@@ -151,14 +153,24 @@ public class PromptEvaluationService {
     }
 
     private String regressionStatus(String expectedOutput, String actualOutput) {
+        return missingMarkers(expectedOutput, actualOutput).isEmpty() ? "PASS" : "FAIL";
+    }
+
+    /**
+     * Erwartete Struktur-Marker (Semikolon-separiert), die im KI-Output fehlen.
+     * Leere Liste = alle Marker gefunden (PASS). Dient auch der Fehleranzeige im UI.
+     */
+    public static List<String> missingMarkers(String expectedOutput, String actualOutput) {
         String[] sections = expectedOutput != null && !expectedOutput.isBlank()
             ? expectedOutput.split(";")
             : DEFAULT_SECTIONS;
+        List<String> missing = new ArrayList<>();
         for (String section : sections) {
-            if (actualOutput == null || !actualOutput.contains(section.trim())) {
-                return "FAIL";
+            String marker = section.trim();
+            if (!marker.isEmpty() && (actualOutput == null || !actualOutput.contains(marker))) {
+                missing.add(marker);
             }
         }
-        return "PASS";
+        return missing;
     }
 }

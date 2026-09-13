@@ -96,15 +96,18 @@ public class AdminEvaluationController {
     }
 
     private EvaluationEntry toEntry(PromptEvaluation evaluation, PromptTestCase testCase) {
+        String expected = evaluation.getExpectedOutput() != null ? evaluation.getExpectedOutput()
+            : (testCase != null ? testCase.getExpectedOutput() : null);
         return new EvaluationEntry(evaluation.getId(), evaluation.getPromptVersionId(),
             evaluation.getTestCaseId(),
             testCase != null ? testCase.getTestKey() : null,
             testCase != null ? testCase.getTitle() : null,
             testCase != null ? testCase.getInputNotes() : null,
             evaluation.getModel(), evaluation.getGeneratedOutput(),
-            evaluation.getExpectedOutput() != null ? evaluation.getExpectedOutput()
-                : (testCase != null ? testCase.getExpectedOutput() : null),
-            evaluation.getRegressionStatus(), evaluation.getManualScore(), evaluation.getReviewer(),
+            expected,
+            evaluation.getRegressionStatus(),
+            PromptEvaluationService.missingMarkers(expected, evaluation.getGeneratedOutput()),
+            evaluation.getManualScore(), evaluation.getReviewer(),
             evaluation.getNote(), evaluation.getCreatedAt());
     }
 
@@ -121,7 +124,7 @@ public class AdminEvaluationController {
     public record EvaluationEntry(Long id, Long promptVersionId, Long testCaseId, String testKey, String title,
                                   String inputNotes, String model,
                                   String generatedOutput, String expectedOutput, String regressionStatus,
-                                  Integer manualScore,
+                                  java.util.List<String> missingMarkers, Integer manualScore,
                                   String reviewer, String note, LocalDateTime createdAt) {
     }
 

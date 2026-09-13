@@ -138,6 +138,7 @@ export interface PromptEvaluation {
   generatedOutput: string | null
   expectedOutput: string | null
   regressionStatus: string | null
+  missingMarkers: string[] | null
   manualScore: number | null
   reviewer: string | null
   note: string | null

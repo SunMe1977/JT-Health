@@ -287,12 +287,29 @@ export default function Admin() {
                   <span className={`badge ${e.regressionStatus === 'PASS' ? 'approved' : 'rejected'}`}>
                     {e.regressionStatus ?? '–'}
                   </span>
+                  {e.regressionStatus === 'FAIL' && e.missingMarkers && e.missingMarkers.length > 0 && (
+                    <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
+                      Fehlt: {e.missingMarkers.join(' · ')}
+                    </div>
+                  )}
                 </td>
                 <td>{e.manualScore ?? '–'}</td>
                 <td>{e.reviewer ?? '–'}</td>
                 <td>
-                  <details>
+                  <details open={e.regressionStatus === 'FAIL'}>
                     <summary>Anzeigen</summary>
+                    {e.regressionStatus === 'FAIL' && (
+                      <div>
+                        <strong>Fehlende Struktur-Marker:</strong>
+                        <pre className="draft">
+                          {(e.missingMarkers && e.missingMarkers.length > 0
+                            ? e.missingMarkers.join('\n')
+                            : '–') +
+                            '\n\nDer KI-Output enthaelt nicht alle erwarteten Abschnitte. ' +
+                            'Tipp: Prompt schaerfen oder Testfall-Marker anpassen.'}
+                        </pre>
+                      </div>
+                    )}
                     <div>
                       <strong>Meldung (Eingabe):</strong>
                       <pre className="draft">{e.inputNotes ?? '–'}</pre>

@@ -65,6 +65,10 @@ class PromptEvaluationTest {
         for (JsonNode evaluation : evaluations) {
             org.assertj.core.api.Assertions.assertThat(evaluation.get("regressionStatus").asText())
                 .isEqualTo("PASS");
+            org.assertj.core.api.Assertions.assertThat(evaluation.get("model").asText())
+                .isEqualTo("mock-doc");
+            org.assertj.core.api.Assertions.assertThat(evaluation.get("missingMarkers").isEmpty())
+                .isTrue();
         }
         long evaluationId = evaluations.get(0).get("id").asLong();
 
