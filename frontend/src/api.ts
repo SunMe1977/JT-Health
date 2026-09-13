@@ -130,6 +130,11 @@ export const api = {
       body: JSON.stringify({ externalAiConsent }),
     }),
   evalTestCases: () => request<EvaluationTestCase[]>('/admin/evaluations/test-cases'),
+  evalUpdateTestCase: (testCaseId: number, expectedOutput: string) =>
+    request<EvaluationTestCase>(`/admin/evaluations/test-cases/${testCaseId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ expectedOutput }),
+    }),
   evalRun: (promptVersionId: number, model?: string) =>
     request<PromptEvaluation[]>('/admin/evaluations/run', {
       method: 'POST',

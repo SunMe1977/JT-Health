@@ -49,6 +49,19 @@ public class PromptEvaluationService {
         return testCaseRepository.findAllByOrderById();
     }
 
+    /**
+     * Passt die erwarteten Struktur-Marker eines Testfalls an, z. B. nach Modellwechsel
+     * mit neuer (gewollter) Output-Struktur. Leerer Wert = Standard-Marker.
+     * Danach bestehen folgende Regressionslaeufe mit der angepassten Struktur.
+     */
+    @Transactional
+    public PromptTestCase updateTestCaseExpected(Long testCaseId, String expectedOutput) {
+        PromptTestCase testCase = testCaseRepository.findById(testCaseId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Testfall nicht gefunden"));
+        testCase.setExpectedOutput(expectedOutput == null || expectedOutput.isBlank() ? null : expectedOutput.trim());
+        return testCaseRepository.save(testCase);
+    }
+
     @Transactional(readOnly = true)
     public List<PromptEvaluation> listAll() {
         return evaluationRepository.findAllByOrderByCreatedAtDesc();

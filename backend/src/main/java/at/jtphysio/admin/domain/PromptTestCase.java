@@ -55,6 +55,10 @@ public class PromptTestCase {
         return expectedOutput;
     }
 
+    public void setExpectedOutput(String expectedOutput) {
+        this.expectedOutput = expectedOutput;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }

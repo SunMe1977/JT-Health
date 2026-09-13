@@ -120,6 +120,30 @@ class PromptEvaluationTest {
     }
 
     @Test
+    void testCaseMarkersCanBeUpdated() throws Exception {
+        mockMvc.perform(put("/api/admin/evaluations/test-cases/1")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"expectedOutput\":\"Befund;Empfehlung\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(1))
+            .andExpect(jsonPath("$.expectedOutput").value("Befund;Empfehlung"));
+
+        mockMvc.perform(get("/api/admin/evaluations/test-cases").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].expectedOutput").value("Befund;Empfehlung"));
+    }
+
+    @Test
+    void updateUnknownTestCaseYieldsNotFound() throws Exception {
+        mockMvc.perform(put("/api/admin/evaluations/test-cases/9999")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"expectedOutput\":\"X\"}"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
     void evaluationsAreAdminOnly() throws Exception {
         mockMvc.perform(get("/api/admin/evaluations").with(as("therapeut")))
             .andExpect(status().isForbidden());

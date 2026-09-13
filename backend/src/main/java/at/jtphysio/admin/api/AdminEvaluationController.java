@@ -40,6 +40,13 @@ public class AdminEvaluationController {
         return evaluationService.testCases().stream().map(this::toCase).toList();
     }
 
+    @PutMapping("/test-cases/{testCaseId}")
+    public TestCaseEntry updateTestCase(@PathVariable Long testCaseId,
+                                        @RequestBody UpdateTestCaseRequest request) {
+        return toCase(evaluationService.updateTestCaseExpected(testCaseId,
+            request == null ? null : request.expectedOutput()));
+    }
+
     @GetMapping
     public List<EvaluationEntry> list() {
         java.util.Map<Long, PromptTestCase> cases = testCaseMap();
@@ -126,6 +133,9 @@ public class AdminEvaluationController {
     }
 
     public record AcceptRequest(String note) {
+    }
+
+    public record UpdateTestCaseRequest(String expectedOutput) {
     }
 
     public record TestCaseEntry(Long id, String testKey, String title, String inputNotes,

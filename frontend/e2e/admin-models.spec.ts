@@ -52,4 +52,28 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     await expect(mockRows.first().getByText('Vorschlag (KI-Output)')).toBeVisible()
     await expect(mockRows.first().getByRole('button', { name: 'Bewerten' })).toBeVisible()
   })
+
+  test('Testfall-Marker anpassen und zuruecksetzen (Roundtrip)', async ({ page }) => {
+    const block = page.locator('details:has(#markers-1)')
+    await block.locator('summary').click()
+    const area = page.locator('#markers-1')
+    const original = await area.inputValue()
+    const modified = original ? `${original};E2E-Marker` : 'E2E-Marker'
+
+    await area.fill(modified)
+    await block.getByRole('button', { name: 'Marker speichern' }).click()
+    await expect(block.getByText('E2E-Marker')).toBeVisible()
+
+    await page.reload()
+    const reloaded = page.locator('details:has(#markers-1)')
+    await reloaded.locator('summary').click()
+    await expect(page.locator('#markers-1')).toHaveValue(modified)
+
+    await page.locator('#markers-1').fill(original)
+    await reloaded.getByRole('button', { name: 'Marker speichern' }).click()
+    await page.reload()
+    const restored = page.locator('details:has(#markers-1)')
+    await restored.locator('summary').click()
+    await expect(page.locator('#markers-1')).toHaveValue(original)
+  })
 })

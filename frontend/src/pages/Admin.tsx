@@ -88,6 +88,29 @@ export default function Admin() {
     }
   }
 
+  const [markerDrafts, setMarkerDrafts] = useState<Record<number, string>>({})
+  const [markerSaving, setMarkerSaving] = useState<number | null>(null)
+
+  const saveTestCaseMarkers = async (testCaseId: number) => {
+    const current = testCases.find((t) => t.id === testCaseId)
+    const value = markerDrafts[testCaseId] ?? current?.expectedOutput ?? ''
+    setMarkerSaving(testCaseId)
+    setError(null)
+    try {
+      const updated = await api.evalUpdateTestCase(testCaseId, value)
+      setTestCases((rows) => rows.map((r) => (r.id === testCaseId ? updated : r)))
+      setMarkerDrafts((d) => {
+        const next = { ...d }
+        delete next[testCaseId]
+        return next
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler beim Speichern der Marker')
+    } finally {
+      setMarkerSaving(null)
+    }
+  }
+
   const acceptEvaluation = async (evaluationId: number) => {
     const note = window.prompt('FAIL als gültig übernehmen – Begründung (wird mit Reviewer gespeichert):')
     if (note === null) return
@@ -299,8 +322,32 @@ export default function Admin() {
                   <pre className="draft">{t.inputNotes ?? '–'}</pre>
                 </div>
                 <div>
-                  <strong>Erwartet (Struktur-Marker):</strong>
+                  <strong>Erwartet (Struktur-Marker, Semikolon-separiert):</strong>
                   <pre className="draft">{t.expectedOutput ?? '–'}</pre>
+                </div>
+                <div>
+                  <label htmlFor={`markers-${t.id}`}>
+                    Marker anpassen (z. B. nach Modellwechsel, toleranter ohne Nummerierung)
+                  </label>
+                  <textarea
+                    id={`markers-${t.id}`}
+                    rows={2}
+                    style={{ minHeight: 48 }}
+                    value={markerDrafts[t.id] ?? t.expectedOutput ?? ''}
+                    onChange={(e) =>
+                      setMarkerDrafts((d) => ({ ...d, [t.id]: e.target.value }))
+                    }
+                  />
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <button
+                      className="secondary"
+                      disabled={markerSaving === t.id}
+                      onClick={() => saveTestCaseMarkers(t.id)}
+                    >
+                      {markerSaving === t.id ? 'Speichert …' : 'Marker speichern'}
+                    </button>
+                    <span className="muted">Danach Regression erneut ausführen.</span>
+                  </div>
                 </div>
               </details>
             ))}
