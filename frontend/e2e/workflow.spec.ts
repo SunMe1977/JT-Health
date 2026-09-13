@@ -36,8 +36,9 @@ test.describe('Demo-Workflow', () => {
 
     await page.goto('/audit')
     await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
-    await expect(page.getByText('KI-Entwurf erstellt').first()).toBeVisible()
-    await expect(page.getByText('Freigegeben').first()).toBeVisible()
-    await expect(page.getByText('Lukas Berger').first()).toBeVisible()
+    const timeline = page.locator('.timeline')
+    await expect(timeline.getByText('KI-Entwurf erstellt').first()).toBeVisible()
+    await expect(timeline.getByText('Freigegeben').first()).toBeVisible()
+    await expect(timeline.getByText('Lukas Berger').first()).toBeVisible()
   })
 })

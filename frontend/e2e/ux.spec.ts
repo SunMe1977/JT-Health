@@ -15,9 +15,10 @@ async function loginAs(
 test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   test('Onboarding ist sichtbar und ausblendbar', async ({ page }) => {
     await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
-    await expect(page.getByText('Erste Schritte in der Praxis')).toBeVisible()
-    await page.getByRole('button', { name: 'Ausblenden' }).click()
-    await expect(page.getByText('Erste Schritte in der Praxis')).toHaveCount(0)
+    const onboarding = page.locator('.onboarding')
+    await expect(onboarding.getByText('Erste Schritte in der Praxis')).toBeVisible()
+    await onboarding.getByRole('button', { name: 'Ausblenden' }).click()
+    await expect(page.locator('.onboarding')).toHaveCount(0)
   })
 
   test('Schnellsuche findet Patienten', async ({ page }) => {
