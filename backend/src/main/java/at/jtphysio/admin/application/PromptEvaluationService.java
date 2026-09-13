@@ -120,6 +120,9 @@ public class PromptEvaluationService {
             PromptEvaluation evaluation = new PromptEvaluation(version.getId(), testCase.getId(),
                 result.model(), output, status, reviewer);
             evaluation.setExpectedOutput(testCase.getExpectedOutput());
+            if ("FAIL".equals(status)) {
+                carryForwardAcceptance(evaluation);
+            }
             batch.add(evaluationRepository.save(evaluation));
         }
         return batch;
@@ -185,6 +188,34 @@ public class PromptEvaluationService {
 
     private String regressionStatus(String expectedOutput, String actualOutput) {
         return missingMarkers(expectedOutput, actualOutput).isEmpty() ? "PASS" : "FAIL";
+    }
+
+    /**
+     * Uebertraegt eine fruehere ACCEPTED-Freigabe auf den neuen Lauf, wenn sich nichts
+     * geaendert hat: gleicher Testfall, gleiche Prompt-Version, gleiches Modell und
+     * identischer Output. Aendert sich etwas (z. B. nach KI-/Modellwechsel), bleibt FAIL
+     * und braucht neues Review per "Als gueltig uebernehmen".
+     */
+    private void carryForwardAcceptance(PromptEvaluation evaluation) {
+        if (evaluation.getGeneratedOutput() == null) {
+            return;
+        }
+        evaluationRepository
+            .findByPromptVersionIdAndRegressionStatusOrderByCreatedAtDesc(
+                evaluation.getPromptVersionId(), "ACCEPTED")
+            .stream()
+            .filter(prior -> prior.getTestCaseId().equals(evaluation.getTestCaseId())
+                && java.util.Objects.equals(prior.getModel(), evaluation.getModel())
+                && evaluation.getGeneratedOutput().equals(prior.getGeneratedOutput()))
+            .findFirst()
+            .ifPresent(prior -> {
+                evaluation.setRegressionStatus("ACCEPTED");
+                evaluation.setReviewer(prior.getReviewer());
+                String priorNote = prior.getNote() == null || prior.getNote().isBlank()
+                    ? "" : prior.getNote() + " | ";
+                evaluation.setNote(priorNote + "Automatisch uebernommen (identischer Output wie Evaluation #"
+                    + prior.getId() + ")");
+            });
     }
 
     /**

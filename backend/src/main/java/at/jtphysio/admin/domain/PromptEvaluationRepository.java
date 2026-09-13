@@ -9,4 +9,7 @@ public interface PromptEvaluationRepository extends JpaRepository<PromptEvaluati
     List<PromptEvaluation> findAllByOrderByCreatedAtDesc();
 
     List<PromptEvaluation> findByPromptVersionIdOrderByCreatedAtDesc(Long promptVersionId);
+
+    List<PromptEvaluation> findByPromptVersionIdAndRegressionStatusOrderByCreatedAtDesc(
+        Long promptVersionId, String regressionStatus);
 }

@@ -229,7 +229,9 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
    Bei FAIL werden die fehlenden Marker angezeigt; ein FAIL kann nach Modellwechsel mit Begründung als
    gültig übernommen werden (ACCEPTED, `PUT /api/admin/evaluations/{id}/accept`). Die erwarteten
    Marker je Testfall sind dauerhaft anpassbar (`PUT /api/admin/evaluations/test-cases/{id}`),
-   damit folgende Läufe mit der neuen Struktur bestehen. Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
+   damit folgende Läufe mit der neuen Struktur bestehen. Eine ACCEPTED-Freigabe wird automatisch auf
+   Folgeläufe übertragen, solange Testfall, Prompt-Version, Modell und Output identisch sind –
+   nur echte Änderungen (z. B. nach KI-/Modellwechsel) brauchen neues Review. Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
 2. **Datenschutz & EU** – Pseudonymisierungs-Modus (AI_PSEUDONYMIZATION_MODE, Default ANONYMIZE),
    Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
    DELETE /api/patients/{id} bzw. POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),

@@ -144,6 +144,74 @@ class PromptEvaluationTest {
     }
 
     @Test
+    void acceptedOutputIsCarriedForwardToNextRun() throws Exception {
+        MvcResult cases = mockMvc.perform(get("/api/admin/evaluations/test-cases").with(as("admin")))
+            .andExpect(status().isOk())
+            .andReturn();
+        String original = objectMapper.readTree(cases.getResponse().getContentAsString())
+            .get(0).get("expectedOutput").asText();
+        try {
+            mockMvc.perform(put("/api/admin/evaluations/test-cases/1")
+                    .with(as("admin"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"expectedOutput\":\"Unbekannter-Marker-XYZ\"}"))
+                .andExpect(status().isOk());
+
+            MvcResult run1 = mockMvc.perform(post("/api/admin/evaluations/run")
+                    .with(as("admin"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"promptVersionId\":1}"))
+                .andExpect(status().isOk())
+                .andReturn();
+            long failId = latestIdForTestCase(
+                objectMapper.readTree(run1.getResponse().getContentAsString()), 1L);
+            mockMvc.perform(put("/api/admin/evaluations/" + failId + "/accept")
+                    .with(as("admin"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"note\":\"Modellwechsel ok\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.regressionStatus").value("ACCEPTED"));
+
+            MvcResult run2 = mockMvc.perform(post("/api/admin/evaluations/run")
+                    .with(as("admin"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"promptVersionId\":1}"))
+                .andExpect(status().isOk())
+                .andReturn();
+            JsonNode run2Node = objectMapper.readTree(run2.getResponse().getContentAsString());
+            JsonNode carried = null;
+            for (JsonNode e : run2Node) {
+                if (e.get("testCaseId").asLong() == 1L && e.get("id").asLong() != failId) {
+                    carried = e;
+                }
+            }
+            org.assertj.core.api.Assertions.assertThat(carried).isNotNull();
+            org.assertj.core.api.Assertions.assertThat(carried.get("regressionStatus").asText())
+                .isEqualTo("ACCEPTED");
+            org.assertj.core.api.Assertions.assertThat(carried.get("reviewer").asText())
+                .isEqualTo("admin");
+            org.assertj.core.api.Assertions.assertThat(carried.get("note").asText())
+                .contains("Automatisch uebernommen");
+        } finally {
+            mockMvc.perform(put("/api/admin/evaluations/test-cases/1")
+                    .with(as("admin"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.createObjectNode().put("expectedOutput", original).toString()))
+                .andExpect(status().isOk());
+        }
+    }
+
+    private static long latestIdForTestCase(JsonNode evaluations, long testCaseId) {
+        long id = -1;
+        for (JsonNode e : evaluations) {
+            if (e.get("testCaseId").asLong() == testCaseId) {
+                id = Math.max(id, e.get("id").asLong());
+            }
+        }
+        return id;
+    }
+
+    @Test
     void evaluationsAreAdminOnly() throws Exception {
         mockMvc.perform(get("/api/admin/evaluations").with(as("therapeut")))
             .andExpect(status().isForbidden());
