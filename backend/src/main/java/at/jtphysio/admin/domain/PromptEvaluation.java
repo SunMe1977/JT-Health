@@ -112,6 +112,10 @@ public class PromptEvaluation {
         this.expectedOutput = expectedOutput;
     }
 
+    public void setRegressionStatus(String regressionStatus) {
+        this.regressionStatus = regressionStatus;
+    }
+
     public void setManualScore(Integer manualScore) {
         this.manualScore = manualScore;
     }

@@ -22,6 +22,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import at.jtphysio.admin.domain.PromptEvaluation;
+import at.jtphysio.admin.domain.PromptEvaluationRepository;
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.AppUserRepository;
 
@@ -39,6 +41,9 @@ class PromptEvaluationTest {
 
     @Autowired
     private AppUserRepository appUserRepository;
+
+    @Autowired
+    private PromptEvaluationRepository evaluationRepository;
 
     private RequestPostProcessor as(String username) {
         AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername(username).orElseThrow());
@@ -79,6 +84,39 @@ class PromptEvaluationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.manualScore").value(5))
             .andExpect(jsonPath("$.reviewer").value("admin"));
+    }
+
+    @Test
+    void failedRegressionCanBeAcceptedAsValid() throws Exception {
+        PromptEvaluation fail = evaluationRepository.save(
+            new PromptEvaluation(1L, 1L, "test-model", "Output ohne erwartete Marker", "FAIL", null));
+
+        mockMvc.perform(put("/api/admin/evaluations/" + fail.getId() + "/accept")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"note\":\"neues Modell, Struktur fachlich ok\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.regressionStatus").value("ACCEPTED"))
+            .andExpect(jsonPath("$.reviewer").value("admin"))
+            .andExpect(jsonPath("$.note").value("neues Modell, Struktur fachlich ok"));
+    }
+
+    @Test
+    void acceptNonFailedRegressionConflicts() throws Exception {
+        MvcResult run = mockMvc.perform(post("/api/admin/evaluations/run")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"promptVersionId\":1}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        long evaluationId = objectMapper.readTree(run.getResponse().getContentAsString())
+            .get(0).get("id").asLong();
+
+        mockMvc.perform(put("/api/admin/evaluations/" + evaluationId + "/accept")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"note\":\"sinnlos bei PASS\"}"))
+            .andExpect(status().isConflict());
     }
 
     @Test

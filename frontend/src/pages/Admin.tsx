@@ -88,6 +88,17 @@ export default function Admin() {
     }
   }
 
+  const acceptEvaluation = async (evaluationId: number) => {
+    const note = window.prompt('FAIL als gültig übernehmen – Begründung (wird mit Reviewer gespeichert):')
+    if (note === null) return
+    try {
+      const updated = await api.evalAccept(evaluationId, note)
+      setEvaluations((rows) => rows.map((r) => (r.id === evaluationId ? updated : r)))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler beim Übernehmen')
+    }
+  }
+
   const scoreEvaluation = async (evaluationId: number) => {
     const value = window.prompt('Manuelle Qualitaetsbewertung (1-5):')
     const score = Number(value)
@@ -316,7 +327,9 @@ export default function Admin() {
                 </td>
                 <td>{e.model ?? '–'}</td>
                 <td>
-                  <span className={`badge ${e.regressionStatus === 'PASS' ? 'approved' : 'rejected'}`}>
+                  <span
+                    className={`badge ${e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED' ? 'approved' : 'rejected'}`}
+                  >
                     {e.regressionStatus ?? '–'}
                   </span>
                   {e.regressionStatus === 'FAIL' && e.missingMarkers && e.missingMarkers.length > 0 && (
@@ -362,6 +375,11 @@ export default function Admin() {
                   </details>
                 </td>
                 <td style={{ textAlign: 'right' }}>
+                  {e.regressionStatus === 'FAIL' && (
+                    <button className="secondary" onClick={() => acceptEvaluation(e.id)}>
+                      Als gültig übernehmen
+                    </button>
+                  )}{' '}
                   <button className="secondary" onClick={() => scoreEvaluation(e.id)}>
                     Bewerten
                   </button>

@@ -141,6 +141,11 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ manualScore, note }),
     }),
+  evalAccept: (evaluationId: number, note: string) =>
+    request<PromptEvaluation>(`/admin/evaluations/${evaluationId}/accept`, {
+      method: 'PUT',
+      body: JSON.stringify({ note }),
+    }),
 
   communications: (patientId: number, signal?: AbortSignal) =>
     request<Communication[]>(`/patients/${patientId}/communications`, { signal }),

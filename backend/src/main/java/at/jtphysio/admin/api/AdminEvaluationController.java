@@ -84,6 +84,14 @@ public class AdminEvaluationController {
         return toEntry(updated, testCase);
     }
 
+    @PutMapping("/{evaluationId}/accept")
+    public EvaluationEntry accept(@PathVariable Long evaluationId, @RequestBody AcceptRequest request) {
+        PromptEvaluation updated = evaluationService.accept(evaluationId, securityService.username(),
+            request == null ? null : request.note());
+        PromptTestCase testCase = testCaseRepository.findById(updated.getTestCaseId()).orElse(null);
+        return toEntry(updated, testCase);
+    }
+
     private java.util.Map<Long, PromptTestCase> testCaseMap() {
         java.util.Map<Long, PromptTestCase> cases = new java.util.HashMap<>();
         testCaseRepository.findAllByOrderById().forEach(c -> cases.put(c.getId(), c));
@@ -115,6 +123,9 @@ public class AdminEvaluationController {
     }
 
     public record ScoreRequest(Integer manualScore, String reviewer, String note) {
+    }
+
+    public record AcceptRequest(String note) {
     }
 
     public record TestCaseEntry(Long id, String testKey, String title, String inputNotes,

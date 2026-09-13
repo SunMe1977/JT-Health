@@ -141,6 +141,24 @@ public class PromptEvaluationService {
         return evaluationRepository.save(evaluation);
     }
 
+    /**
+     * Uebernimmt eine fehlgeschlagene Regression als gueltig, z. B. nach Modellwechsel
+     * mit neuer (gewollter) Output-Struktur. Reviewer + Notiz dokumentieren die Freigabe.
+     */
+    @Transactional
+    public PromptEvaluation accept(Long evaluationId, String reviewer, String note) {
+        PromptEvaluation evaluation = evaluationRepository.findById(evaluationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evaluation nicht gefunden"));
+        if (!"FAIL".equals(evaluation.getRegressionStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Nur fehlgeschlagene Regressionen koennen als gueltig uebernommen werden");
+        }
+        evaluation.setRegressionStatus("ACCEPTED");
+        evaluation.setReviewer(reviewer);
+        evaluation.setNote(note);
+        return evaluationRepository.save(evaluation);
+    }
+
     private DocumentAiClient selectClient(Long organisationId) {
         Organisation organisation = organisationRepository.findById(organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organisation nicht gefunden"));

@@ -225,7 +225,9 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
 
 1. **Prompt-Versionierung & Testing** – PromptVersion + Test-Case-Registry (3 synthetische Faelle), automatische
    Regression (Struktur-Marker) + manueller Score. API: GET/POST /api/admin/evaluations/**, PUT .../{id}/score.
-   Admin-UI zeigt Regression/Score sowie je Testfall Meldung (Eingabe), erwartete Marker und Vorschlag (KI-Output). Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
+   Admin-UI zeigt Regression/Score sowie je Testfall Meldung (Eingabe), erwartete Marker und Vorschlag (KI-Output).
+   Bei FAIL werden die fehlenden Marker angezeigt; ein FAIL kann nach Modellwechsel mit Begründung als
+   gültig übernommen werden (ACCEPTED, `PUT /api/admin/evaluations/{id}/accept`). Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
 2. **Datenschutz & EU** – Pseudonymisierungs-Modus (AI_PSEUDONYMIZATION_MODE, Default ANONYMIZE),
    Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
    DELETE /api/patients/{id} bzw. POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),
