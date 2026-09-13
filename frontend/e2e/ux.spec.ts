@@ -114,7 +114,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     test.setTimeout(120_000)
     await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
     await page.getByRole('button', { name: 'Demo-Fall abspielen' }).click()
-    await expect(page.getByText('Demo-Fall abgeschlossen')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText('Demo-Fall abgeschlossen').first()).toBeVisible({ timeout: 60_000 })
     await page.getByRole('link', { name: /Zum Demo-Patienten/ }).click()
     await expect(page.getByRole('heading', { name: /Demo Fall/ })).toBeVisible()
   })
@@ -127,8 +127,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     const card = page.locator('.card', { hasText: 'Dokumentation #' }).first()
     await expect(card.getByText('Struktur-Check')).toBeVisible()
     await card.getByRole('tab', { name: 'Vergleich' }).click()
-    await expect(card.getByText('Eingabe', { exact: true })).toBeVisible()
-    await expect(card.getByText('Entwurf', { exact: true })).toBeVisible()
+    await expect(card.locator('pre.draft')).toHaveCount(2)
   })
 
   test('Arztbrief lässt sich öffnen und schließen', async ({ page }) => {
@@ -139,7 +138,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     const approvedCard = cards.filter({ has: page.locator('.badge.approved') }).first()
     await approvedCard.getByRole('button', { name: 'Arztbrief drucken' }).click()
     await expect(page.getByText('Befundbericht / Arztbrief')).toBeVisible()
-    await page.getByRole('button', { name: 'Schließen' }).click()
+    await page.getByRole('button', { name: 'Schließen', exact: true }).click()
     await expect(page.getByText('Befundbericht / Arztbrief')).toHaveCount(0)
   })
 })
