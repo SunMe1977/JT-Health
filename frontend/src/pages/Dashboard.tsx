@@ -4,6 +4,7 @@ import { defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
+import { ErrorPanel, Skeleton } from '../ui'
 import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument } from '../types'
 
 function greeting(): string {
@@ -23,19 +24,38 @@ export default function Dashboard() {
   const { user } = useAuth()
   const ability = defineAbilitiesFor(user)
   const canReadAudit = ability.can('read', 'Audit')
+  const canGenerate = ability.can('generate', 'Document')
+  const canCreatePatient = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([])
   const [drafts, setDrafts] = useState<OpenDocument[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [loadingSummary, setLoadingSummary] = useState(true)
+  const [showOnboarding, setShowOnboarding] = useState(
+    () => window.localStorage.getItem('jth-onboarding-dismissed') !== '1',
+  )
+
+  const loadSummary = () => {
+    setLoadingSummary(true)
+    api
+      .dashboard()
+      .then((s) => {
+        setSummary(s)
+        setError(null)
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoadingSummary(false))
+  }
 
   useEffect(() => {
-    api.dashboard().then(setSummary).catch((e: Error) => setError(e.message))
+    loadSummary()
     api.dashboardAppointments(30).then(setAppointments).catch(() => undefined)
     api.dashboardOpenDocuments().then(setDrafts).catch(() => undefined)
     if (canReadAudit) {
       api.audit(8).then(setAudit).catch(() => undefined)
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canReadAudit])
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
@@ -48,9 +68,43 @@ export default function Dashboard() {
         {greeting()}
         {user ? `, ${user.displayName}` : ''} – AI-gestützte Praxisorganisation und Dokumentation
       </p>
-      {error && (
-        <div className="error" role="alert">
-          {error}
+      {error && <ErrorPanel message={error} onRetry={loadSummary} />}
+      {loadingSummary && !summary && <Skeleton lines={4} label="Kennzahlen werden geladen" />}
+      {showOnboarding && (
+        <div className="card onboarding">
+          <div className="patient-row">
+            <b>Erste Schritte in der Praxis</b>
+            <button
+              className="secondary"
+              onClick={() => {
+                window.localStorage.setItem('jth-onboarding-dismissed', '1')
+                setShowOnboarding(false)
+              }}
+            >
+              Ausblenden
+            </button>
+          </div>
+          <ol>
+            {canCreatePatient && (
+              <li>
+                <Link to="/patients">Patient anlegen oder suchen</Link> – Stammdaten und Termine
+                verwalten.
+              </li>
+            )}
+            {canGenerate && (
+              <li>
+                Behandlungsnotizen erfassen und einen KI-Entwurf erstellen lassen.
+              </li>
+            )}
+            <li>
+              <Link to="/documents">Offene Entwürfe prüfen</Link> – fachliche Freigabe bleibt immer
+              beim Menschen.
+            </li>
+            <li>
+              <Link to="/appointments">Termine im Blick behalten</Link> – Wochenübersicht und
+              anstehende Besuche.
+            </li>
+          </ol>
         </div>
       )}
       {summary && (

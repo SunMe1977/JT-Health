@@ -1,0 +1,166 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+
+/* ---------- Toasts ---------- */
+
+interface Toast {
+  id: number
+  kind: 'success' | 'error' | 'info'
+  message: string
+}
+
+const ToastContext = createContext<{ notify: (message: string, kind?: Toast['kind']) => void }>({
+  notify: () => undefined,
+})
+
+export function useToast() {
+  return useContext(ToastContext)
+}
+
+let toastSeq = 1
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([])
+
+  const notify = useCallback((message: string, kind: Toast['kind'] = 'info') => {
+    const id = toastSeq++
+    setToasts((list) => [...list.slice(-3), { id, kind, message }])
+    window.setTimeout(() => {
+      setToasts((list) => list.filter((t) => t.id !== id))
+    }, 4500)
+  }, [])
+
+  return (
+    <ToastContext.Provider value={{ notify }}>
+      {children}
+      <div className="toasts" aria-live="polite">
+        {toasts.map((t) => (
+          <div key={t.id} className={`toast toast-${t.kind}`} role="status">
+            {t.message}
+            <button
+              className="toast-close"
+              aria-label="Mitteilung schließen"
+              onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+/* ---------- Modal ---------- */
+
+export function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    const first = boxRef.current?.querySelector('input, textarea') as HTMLElement | null
+    first?.focus()
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div
+      className="modal-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={boxRef}>
+        <div className="patient-row">
+          <b>{title}</b>
+          <button className="secondary" aria-label="Dialog schließen" onClick={onClose}>
+            ×
+          </button>
+        </div>
+        <div style={{ marginTop: 12 }}>{children}</div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Skeleton ---------- */
+
+export function Skeleton({ lines = 3, label = 'Wird geladen' }: { lines?: number; label?: string }) {
+  return (
+    <div className="skeleton-wrap" aria-label={label} role="status">
+      <span className="sr-only">{label} …</span>
+      {Array.from({ length: lines }).map((_, i) => (
+        <div key={i} className="skeleton" style={{ width: `${96 - i * 9}%` }} />
+      ))}
+    </div>
+  )
+}
+
+/* ---------- Empty-State mit CTA ---------- */
+
+export function EmptyState({
+  title,
+  hint,
+  actionLabel,
+  onAction,
+  actionTo,
+}: {
+  title: string
+  hint?: string
+  actionLabel?: string
+  onAction?: () => void
+  actionTo?: string
+}) {
+  return (
+    <div className="card empty-state">
+      <div className="empty-icon" aria-hidden="true">
+        ◌
+      </div>
+      <b>{title}</b>
+      {hint && <p className="muted">{hint}</p>}
+      {actionLabel && actionTo && (
+        <a className="link-btn" href={actionTo}>
+          {actionLabel}
+        </a>
+      )}
+      {actionLabel && !actionTo && (
+        <button className="secondary" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Fehlerbox mit Retry ---------- */
+
+export function ErrorPanel({
+  message,
+  onRetry,
+  retryLabel = 'Erneut versuchen',
+}: {
+  message: string
+  onRetry?: () => void
+  retryLabel?: string
+}) {
+  return (
+    <div className="error" role="alert">
+      {message}
+      {onRetry && (
+        <button className="secondary" style={{ marginLeft: 12 }} onClick={onRetry}>
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  )
+}

@@ -1,21 +1,44 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { documentStatusLabel, formatDateTime } from '../format'
+import { EmptyState, ErrorPanel, Skeleton } from '../ui'
 import type { OpenDocument } from '../types'
 
 export default function Documents() {
   const [rows, setRows] = useState<OpenDocument[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('ALL')
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true)
     api
       .dashboardOpenDocuments()
-      .then(setRows)
+      .then((r) => {
+        setRows(r)
+        setError(null)
+      })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false))
-  }, [])
+  }
+
+  useEffect(load, [])
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return rows.filter((d) => {
+      if (status !== 'ALL' && d.status !== status) return false
+      if (
+        needle &&
+        !`${d.patientName} ${d.aiProvider} ${d.aiModel}`.toLowerCase().includes(needle)
+      ) {
+        return false
+      }
+      return true
+    })
+  }, [rows, query, status])
 
   return (
     <>
@@ -24,32 +47,60 @@ export default function Documents() {
         <span className="dot" aria-hidden="true" />
         Offene KI-Entwürfe – fachliche Prüfung erforderlich.
       </p>
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
+      {error && <ErrorPanel message={error} onRetry={load} />}
+      {loading && <Skeleton lines={4} label="Entwürfe werden geladen" />}
+      {!loading && rows.length === 0 && (
+        <EmptyState
+          title="Keine offenen Entwürfe"
+          hint="Alle Dokumentationen sind freigegeben. Neue Entwürfe entstehen auf der Patientenseite."
+          actionLabel="Zu den Patienten"
+          actionTo="/patients"
+        />
       )}
-      {loading && <p className="muted">Lade Entwürfe …</p>}
-      {!loading && rows.length === 0 && <div className="card muted">Keine offenen Entwürfe.</div>}
       {!loading && rows.length > 0 && (
-        <div className="grid">
-          {rows.map((d) => (
-            <div className="card" key={d.id}>
-              <div className="patient-row">
-                <b>{d.patientName}</b>
-                <span className="badge draft">{documentStatusLabel(d.status)}</span>
-              </div>
-              <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-                {d.aiProvider}/{d.aiModel} · {formatDateTime(d.createdAt)}
-              </div>
-              <div className="row">
-                <Link className="link-btn" to={`/patients/${d.patientId}`}>
-                  Prüfen →
-                </Link>
-              </div>
+        <>
+          <div className="filters">
+            <div>
+              <label htmlFor="doc-search">Suche</label>
+              <input
+                id="doc-search"
+                placeholder="Entwürfe durchsuchen …"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </div>
-          ))}
-        </div>
+            <div>
+              <label htmlFor="doc-status">Status</label>
+              <select id="doc-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="ALL">Alle</option>
+                <option value="DRAFT">Entwurf</option>
+                <option value="APPROVED">Freigegeben</option>
+                <option value="REJECTED">Abgelehnt</option>
+              </select>
+            </div>
+          </div>
+          {visible.length === 0 && (
+            <div className="card muted">Keine Treffer für diese Filter.</div>
+          )}
+          <div className="grid">
+            {visible.map((d) => (
+              <div className="card" key={d.id}>
+                <div className="patient-row">
+                  <b>{d.patientName}</b>
+                  <span className="badge draft">{documentStatusLabel(d.status)}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
+                  {d.aiProvider}/{d.aiModel} · {formatDateTime(d.createdAt)}
+                </div>
+                <div className="row">
+                  <Link className="link-btn" to={`/patients/${d.patientId}`}>
+                    Prüfen →
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </>
   )

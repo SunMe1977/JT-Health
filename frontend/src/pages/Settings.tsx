@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api, roleLabel } from '../api'
+import { useAuth } from '../auth'
+import { useToast } from '../ui'
+import type { AiConsent } from '../types'
+import { EmptyState, ErrorPanel, Skeleton } from '../ui'
+
+export default function Settings() {
+  const { user } = useAuth()
+  const { notify } = useToast()
+  const [consent, setConsent] = useState<AiConsent | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+
+  const isAdmin = user?.role === 'ADMIN'
+
+  const load = () => {
+    setLoading(true)
+    setError(null)
+    api
+      .aiConsent()
+      .then((c) => {
+        setConsent(c)
+        setError(null)
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(load, [])
+
+  const toggleConsent = async () => {
+    if (!consent || saving) return
+    setSaving(true)
+    try {
+      const updated = await api.updateAiConsent(!consent.externalAiConsent)
+      setConsent(updated)
+      notify('KI-Einwilligung gespeichert', 'success')
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'Speichern fehlgeschlagen', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <>
+      <h2>Einstellungen</h2>
+      <p className="muted">Profil, Organisation und KI-Verarbeitung – alles an einem Ort.</p>
+
+      <h3 className="section-title">Profil</h3>
+      <div className="card">
+        <dl className="meta-grid">
+          <div>
+            <dt>Name</dt>
+            <dd>{user?.displayName ?? '–'}</dd>
+          </div>
+          <div>
+            <dt>Benutzername</dt>
+            <dd>{user?.username ?? '–'}</dd>
+          </div>
+          <div>
+            <dt>Rolle</dt>
+            <dd>{user ? `Rolle: ${roleLabel(user.role)}` : '–'}</dd>
+          </div>
+          <div>
+            <dt>Organisation</dt>
+            <dd>{user?.organisation ?? '–'}</dd>
+          </div>
+        </dl>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Die Sitzung läuft über HttpOnly-Cookies und wird serverseitig geprüft. Bei
+          Rollenwechsel wende dich an einen Admin.
+        </p>
+      </div>
+
+      <h3 className="section-title">KI-Verarbeitung & Datenschutz</h3>
+      {loading && <Skeleton lines={3} label="Einstellungen werden geladen" />}
+      {error && !loading && <ErrorPanel message={error} onRetry={load} />}
+      {!loading && !error && !consent && (
+        <EmptyState title="Keine Einstellungsdaten" hint="Die Organisation hat noch keine KI-Einstellungen." />
+      )}
+      {!loading && !error && consent && (
+        <div className="card">
+          {isAdmin ? (
+            <label>
+              <input
+                type="checkbox"
+                checked={consent.externalAiConsent}
+                onChange={toggleConsent}
+                disabled={saving}
+                style={{ width: 'auto', marginRight: 8 }}
+              />
+              Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
+            </label>
+          ) : (
+            <p>
+              Externe KI-Verarbeitung:{' '}
+              <strong>{consent.externalAiConsent ? 'zugestimmt' : 'nicht zugestimmt'}</strong>{' '}
+              (nur Admins können das ändern)
+            </p>
+          )}
+          <p className="muted">Pseudonymisierungs-Modus: {consent.pseudonymizationMode}</p>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Hinweis Datenresidenz: {consent.dataResidencyNote}
+          </p>
+        </div>
+      )}
+
+      <div className="row" style={{ marginTop: 16 }}>
+        <Link className="link-btn" to="/">
+          ← Zurück zum Dashboard
+        </Link>
+      </div>
+    </>
+  )
+}

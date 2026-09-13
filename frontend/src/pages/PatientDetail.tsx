@@ -36,7 +36,7 @@ export default function PatientDetail() {
   const [generating, setGenerating] = useState(false)
   const [aiModels, setAiModels] = useState<AiModels | null>(null)
   const [selectedModel, setSelectedModel] = useState('')
-  const [tab, setTab] = useState<'overview' | 'docs' | 'appointments' | 'comm'>('overview')
+  const [tab, setTab] = useState<'overview' | 'docs' | 'appointments' | 'comm' | 'history'>('overview')
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
   const [docBusy, setDocBusy] = useState(false)
@@ -335,6 +335,14 @@ export default function PatientDetail() {
           onClick={() => setTab('comm')}
         >
           Kommunikation
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'history'}
+          className={tab === 'history' ? 'active' : ''}
+          onClick={() => setTab('history')}
+        >
+          Verlauf
         </button>
       </div>
 
@@ -636,6 +644,63 @@ export default function PatientDetail() {
                 )}
               </div>
             ))}
+          </div>
+        </>
+      )}
+      {tab === 'history' && (
+        <>
+          <h3 className="section-title" style={{ marginTop: 0 }}>
+            Verlauf
+          </h3>
+          <div className="card">
+            <ul className="timeline">
+              {[
+                ...detail.appointments.map((a) => ({
+                  at: a.occursAt,
+                  badge: 'action' as const,
+                  label: 'Termin',
+                  text: `${a.reason ?? 'Termin'} · von ${a.createdBy ?? '–'}`,
+                })),
+                ...detail.documents.map((d) => ({
+                  at: d.createdAt,
+                  badge:
+                    d.status === 'APPROVED'
+                      ? ('approved' as const)
+                      : d.status === 'REJECTED'
+                        ? ('rejected' as const)
+                        : ('pending' as const),
+                  label: `Dokumentation #${d.id} (${documentStatusLabel(d.status)})`,
+                  text: `${d.aiProvider}/${d.aiModel} · von ${d.createdBy ?? '–'}`,
+                })),
+                ...detail.notes.map((n) => ({
+                  at: n.createdAt,
+                  badge: 'action' as const,
+                  label: 'Notiz',
+                  text: `${n.body} · von ${n.author ?? '–'}`,
+                })),
+                ...comms.map((c) => ({
+                  at: c.createdAt,
+                  badge:
+                    c.status === 'SENT'
+                      ? ('approved' as const)
+                      : c.status === 'APPROVED'
+                        ? ('pending' as const)
+                        : ('action' as const),
+                  label: `Patienteninfo: ${c.subject} (${commStatusLabel(c.status)})`,
+                  text: c.deliveryMethod,
+                })),
+              ]
+                .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+                .map((e, i) => (
+                  <li key={i}>
+                    <span className="timeline-time">{formatDateTime(e.at)}</span>
+                    <div className="timeline-body">
+                      <span className={`badge ${e.badge}`}>{e.label}</span>
+                      <span className="timeline-meta">{e.text}</span>
+                    </div>
+                  </li>
+                ))}
+            </ul>
           </div>
         </>
       )}

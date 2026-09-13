@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { useToast, Modal } from '../ui'
 import type {
   AdminUser,
   AiConsent,
@@ -23,6 +24,10 @@ export default function Admin() {
   const [modelSaving, setModelSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [evalBusy, setEvalBusy] = useState(false)
+  const [dialog, setDialog] = useState<null | { type: 'accept' | 'score'; id: number }>(null)
+  const [dialogText, setDialogText] = useState('')
+  const [dialogBusy, setDialogBusy] = useState(false)
+  const { notify } = useToast()
 
   useEffect(() => {
     Promise.all([
@@ -64,6 +69,8 @@ export default function Admin() {
     try {
       const list = await api.evalRun(prompts[0].id, selectedModel || undefined)
       setEvaluations(list)
+      const passed = list.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length
+      notify(`Regression abgeschlossen: ${passed}/${list.length} bestanden`, 'success')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
     } finally {
@@ -111,26 +118,30 @@ export default function Admin() {
     }
   }
 
-  const acceptEvaluation = async (evaluationId: number) => {
-    const note = window.prompt('FAIL als gültig übernehmen – Begründung (wird mit Reviewer gespeichert):')
-    if (note === null) return
+  const confirmDialog = async () => {
+    if (!dialog || dialogBusy) return
+    setDialogBusy(true)
     try {
-      const updated = await api.evalAccept(evaluationId, note)
-      setEvaluations((rows) => rows.map((r) => (r.id === evaluationId ? updated : r)))
+      if (dialog.type === 'accept') {
+        const updated = await api.evalAccept(dialog.id, dialogText.trim())
+        setEvaluations((rows) => rows.map((r) => (r.id === dialog.id ? updated : r)))
+        notify('Regression als gültig übernommen', 'success')
+      } else {
+        const score = Number(dialogText)
+        if (!Number.isInteger(score) || score < 1 || score > 5) {
+          setError('Score muss eine ganze Zahl zwischen 1 und 5 sein')
+          return
+        }
+        const updated = await api.evalScore(dialog.id, score, '')
+        setEvaluations((rows) => rows.map((r) => (r.id === dialog.id ? updated : r)))
+        notify(`Bewertung ${score}/5 gespeichert`, 'success')
+      }
+      setDialog(null)
+      setDialogText('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Übernehmen')
-    }
-  }
-
-  const scoreEvaluation = async (evaluationId: number) => {
-    const value = window.prompt('Manuelle Qualitaetsbewertung (1-5):')
-    const score = Number(value)
-    if (value === null || Number.isNaN(score) || score < 1 || score > 5) return
-    try {
-      const updated = await api.evalScore(evaluationId, score, '')
-      setEvaluations((rows) => rows.map((r) => (r.id === evaluationId ? updated : r)))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Bewerten')
+      setError(e instanceof Error ? e.message : 'Fehler beim Speichern')
+    } finally {
+      setDialogBusy(false)
     }
   }
 
@@ -474,11 +485,23 @@ export default function Admin() {
                 </td>
                 <td style={{ textAlign: 'right' }}>
                   {e.regressionStatus === 'FAIL' && (
-                    <button className="secondary" onClick={() => acceptEvaluation(e.id)}>
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        setDialog({ type: 'accept', id: e.id })
+                        setDialogText('')
+                      }}
+                    >
                       Als gültig übernehmen
                     </button>
                   )}{' '}
-                  <button className="secondary" onClick={() => scoreEvaluation(e.id)}>
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      setDialog({ type: 'score', id: e.id })
+                      setDialogText('')
+                    }}
+                  >
                     Bewerten
                   </button>
                 </td>
@@ -486,6 +509,55 @@ export default function Admin() {
             ))}
           </tbody>
         </table>
+      )}
+      {dialog && (
+        <Modal
+          title={dialog.type === 'accept' ? 'FAIL als gültig übernehmen' : 'Manuell bewerten'}
+          onClose={() => {
+            if (!dialogBusy) {
+              setDialog(null)
+              setDialogText('')
+            }
+          }}
+        >
+          {dialog.type === 'accept' ? (
+            <>
+              <label htmlFor="eval-note">Begründung (wird mit Reviewer gespeichert)</label>
+              <textarea
+                id="eval-note"
+                value={dialogText}
+                onChange={(e) => setDialogText(e.target.value)}
+                placeholder="Warum ist dieser Output fachlich in Ordnung?"
+              />
+            </>
+          ) : (
+            <>
+              <label htmlFor="eval-score">Qualitätsbewertung (1–5)</label>
+              <input
+                id="eval-score"
+                inputMode="numeric"
+                value={dialogText}
+                onChange={(e) => setDialogText(e.target.value)}
+                placeholder="z. B. 4"
+              />
+            </>
+          )}
+          <div className="row" style={{ marginTop: 12 }}>
+            <button onClick={confirmDialog} disabled={dialogBusy}>
+              {dialogBusy ? 'Speichert …' : 'Speichern'}
+            </button>
+            <button
+              className="secondary"
+              onClick={() => {
+                setDialog(null)
+                setDialogText('')
+              }}
+              disabled={dialogBusy}
+            >
+              Abbrechen
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   )

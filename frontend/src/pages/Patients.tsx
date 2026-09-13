@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { EmptyState, ErrorPanel, Skeleton } from '../ui'
 import type { PatientSummary } from '../types'
 
 export default function Patients() {
@@ -61,10 +62,27 @@ export default function Patients() {
           </button>
         )}
       </div>
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
+      {error && <ErrorPanel message={error} onRetry={load} />}
+      {loading && <Skeleton lines={4} label="Patienten werden geladen" />}
+      {!loading && (
+        <p className="muted" aria-live="polite">
+          {visible.length === 1
+            ? '1 Patient'
+            : `${visible.length} Patienten`}
+          {needle ? ` für „${query.trim()}“` : ' insgesamt'}
+        </p>
+      )}
+      {!loading && visible.length === 0 && (
+        <EmptyState
+          title={patients.length === 0 ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'}
+          hint={
+            patients.length === 0 && canCreate
+              ? 'Lege den ersten Patienten an, um zu starten.'
+              : undefined
+          }
+          actionLabel={patients.length === 0 && canCreate ? '+ Neuer Patient' : undefined}
+          onAction={patients.length === 0 && canCreate ? () => setShowNew(true) : undefined}
+        />
       )}
       {showNew && (
         <div className="card" style={{ marginBottom: 16 }}>
@@ -105,12 +123,6 @@ export default function Patients() {
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      {loading && <p className="muted">Lade Patienten …</p>}
-      {!loading && visible.length === 0 && (
-        <div className="card muted">
-          {patients.length === 0 ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'}
-        </div>
-      )}
       {!loading && visible.length > 0 && (
         <div className="patient-cards">
           {visible.map((p) => (

@@ -1,15 +1,19 @@
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
-import { roleLabel } from './api'
+import { api, roleLabel } from './api'
 import { useAuth } from './auth'
+import type { PatientSummary } from './types'
 import Admin from './pages/Admin'
 import Appointments from './pages/Appointments'
 import AuditLog from './pages/AuditLog'
 import Dashboard from './pages/Dashboard'
 import Documents from './pages/Documents'
+import Forbidden from './pages/Forbidden'
 import Login from './pages/Login'
 import PatientDetail from './pages/PatientDetail'
 import Patients from './pages/Patients'
+import Settings from './pages/Settings'
 
 interface NavItem {
   to: string
@@ -22,8 +26,95 @@ interface NavSection {
   items: NavItem[]
 }
 
+function GlobalSearch() {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+  const [patients, setPatients] = useState<PatientSummary[] | null>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open ])
+
+  const ensureLoaded = () => {
+    if (patients === null) {
+      api.patients().then(setPatients).catch(() => setPatients([]))
+    }
+  }
+
+  const needle = query.trim().toLowerCase()
+  const hits =
+    needle.length >= 2 && patients !== null
+      ? patients
+          .filter((p) => `${p.firstName} ${p.lastName}`.toLowerCase().includes(needle))
+          .slice(0, 6)
+      : []
+
+  return (
+    <div className="topbar-search" ref={boxRef}>
+      <label htmlFor="global-search" className="sr-only">
+        Schnellsuche
+      </label>
+      <input
+        id="global-search"
+        placeholder="Schnellsuche …"
+        value={query}
+        autoComplete="off"
+        onFocus={() => {
+          setOpen(true)
+          ensureLoaded()
+        }}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setOpen(true)
+          ensureLoaded()
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false)
+        }}
+      />
+      {open && needle.length >= 2 && (
+        <div className="search-results">
+          {patients === null && <span className="search-foot">Suche …</span>}
+          {patients !== null && hits.length === 0 && (
+            <span className="search-foot">Keine Treffer</span>
+          )}
+          {hits.map((p) => (
+            <Link
+              key={p.id}
+              to={`/patients/${p.id}`}
+              onClick={() => {
+                setOpen(false)
+                setQuery('')
+              }}
+            >
+              {p.firstName} {p.lastName}
+            </Link>
+          ))}
+          <Link
+            className="search-foot"
+            to="/patients"
+            onClick={() => {
+              setOpen(false)
+              setQuery('')
+            }}
+          >
+            Alle Patienten →
+          </Link>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function App() {
   const { user, checking, loggingOut, logoutError, logout } = useAuth()
+  const [navCollapsed, setNavCollapsed] = useState(false)
 
   if (checking) {
     return (
@@ -63,13 +154,13 @@ export default function App() {
       items: [{ to: '/documents', label: 'AI Dokumentation' }],
     },
   ]
-  const systemItems: NavItem[] = []
+  const systemItems: NavItem[] = [{ to: '/settings', label: 'Einstellungen' }]
   if (canReadAudit) systemItems.push({ to: '/audit', label: 'Audit Log' })
   if (canManageAdmin) systemItems.push({ to: '/admin', label: 'Admin' })
-  if (systemItems.length > 0) sections.push({ title: 'System', items: systemItems })
+  sections.push({ title: 'System', items: systemItems })
 
   return (
-    <div className="shell">
+    <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}`}>
       <aside className="sidebar">
         <div className="sidebar-brand">
           <span className="brand-mark" aria-hidden="true">
@@ -102,6 +193,13 @@ export default function App() {
               </span>
             </div>
           </div>
+          <details className="profile-menu">
+            <summary>Profil & Konto</summary>
+            <div className="muted" style={{ padding: '4px 8px' }}>
+              Angemeldet als {user.username} (Rolle: {roleLabel(user.role)})
+            </div>
+            <Link to="/settings">⚙ Einstellungen</Link>
+          </details>
           <button className="secondary" onClick={() => void logout()} disabled={loggingOut}>
             🚪 {loggingOut ? 'Abmelden …' : 'Abmelden'}
           </button>
@@ -117,7 +215,15 @@ export default function App() {
       </aside>
       <div className="main">
         <header className="topbar">
+          <button
+            className="icon-btn"
+            aria-label={navCollapsed ? 'Navigation einblenden' : 'Navigation ausblenden'}
+            onClick={() => setNavCollapsed((v) => !v)}
+          >
+            ☰
+          </button>
           <span className="brand">JT Health – Demo</span>
+          <GlobalSearch />
           <div className="userbox">
             <span className="role">{roleLabel(user.role)}</span>
             <span className="muted">{user.displayName}</span>
@@ -130,8 +236,15 @@ export default function App() {
             <Route path="/patients/:id" element={<PatientDetail />} />
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/documents" element={<Documents />} />
-            {canReadAudit && <Route path="/audit" element={<AuditLog />} />}
-            {canManageAdmin && <Route path="/admin" element={<Admin />} />}
+            <Route path="/settings" element={<Settings />} />
+            <Route
+              path="/audit"
+              element={canReadAudit ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
+            />
+            <Route
+              path="/admin"
+              element={canManageAdmin ? <Admin /> : <Forbidden resource="den Admin-Bereich" />}
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
