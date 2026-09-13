@@ -58,7 +58,9 @@ app:
     kilo:
       api-key: ${KILO_API_KEY:}
       base-url: ${KILO_BASE_URL:https://api.kilo.ai/api/gateway}
-      model: ${KILO_MODEL:anthropic/claude-sonnet-4.5}
+      model: ${KILO_MODEL:nvidia/nemotron-3-ultra-550b-a55b:free}
+      models: ${KILO_MODELS:nvidia/nemotron-3-ultra-550b-a55b:free,stepfun/step-3.7-flash:free,poolside/laguna-s-2.1:free,poolside/laguna-xs-2.1:free,tencent/hy3:free,openrouter/free}
+      free-only: ${KILO_FREE_ONLY:true}
   jwt:
     secret: ${JWT_SECRET:}
     expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:20}

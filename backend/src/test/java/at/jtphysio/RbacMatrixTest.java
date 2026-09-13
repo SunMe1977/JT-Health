@@ -82,6 +82,10 @@ class RbacMatrixTest {
         new Case("KI-Entwurf fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/patients/1/documents/generate",
             "{\"sourceNotes\":\"Testnotiz\"}", 403),
 
+        new Case("KI-Modelle fuer ADMIN", "admin", "GET", "/api/ai/models", null, 200),
+        new Case("KI-Modelle fuer THERAPIST", "therapeut", "GET", "/api/ai/models", null, 200),
+        new Case("KI-Modelle fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/ai/models", null, 403),
+
         new Case("Fremdmandant-Patient fuer alle gesperrt", "admin", "GET", "/api/patients/4", null, 404),
         new Case("Fremdmandant-Patient fuer alle gesperrt", "therapeut", "GET", "/api/patients/4", null, 404),
         new Case("Fremdmandant-Patient fuer alle gesperrt", "mitarbeiter", "GET", "/api/patients/4", null, 404),

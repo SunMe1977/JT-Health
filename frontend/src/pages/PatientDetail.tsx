@@ -4,7 +4,7 @@ import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
-import type { Communication, Document, PatientDetail } from '../types'
+import type { AiModels, Communication, Document, PatientDetail } from '../types'
 
 function isAbort(e: unknown): boolean {
   return typeof e === 'object' && e !== null && (e as { name?: string }).name === 'AbortError'
@@ -34,6 +34,8 @@ export default function PatientDetail() {
   const [newNote, setNewNote] = useState('')
 
   const [generating, setGenerating] = useState(false)
+  const [aiModels, setAiModels] = useState<AiModels | null>(null)
+  const [selectedModel, setSelectedModel] = useState('')
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
   const [docBusy, setDocBusy] = useState(false)
@@ -57,6 +59,15 @@ export default function PatientDetail() {
         if (!isAbort(e)) setLoadError(messageOf(e, 'Patient konnte nicht geladen werden'))
       })
     api.communications(patientId, signal).then(setComms).catch(() => undefined)
+    if (ability.can('generate', 'Document')) {
+      api
+        .aiModels()
+        .then((m) => {
+          setAiModels(m)
+          setSelectedModel(m.defaultModel)
+        })
+        .catch(() => undefined)
+    }
   }
 
   useEffect(() => {
@@ -113,7 +124,11 @@ export default function PatientDetail() {
     setGenerating(true)
     setActionError(null)
     try {
-      const doc = await api.generateDocument(patientId, notesInput.trim())
+      const doc = await api.generateDocument(
+        patientId,
+        notesInput.trim(),
+        selectedModel || undefined,
+      )
       setActiveDoc(doc)
       setEditable(false)
       setNotesInput('')
@@ -121,7 +136,9 @@ export default function PatientDetail() {
     } catch (e) {
       if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei der KI-Erstellung'))
     } finally {
-      setGenerating(false)
+    setGenerating(false)
+    setAiModels(null)
+    setSelectedModel('')
     }
   }
 
@@ -298,6 +315,30 @@ export default function PatientDetail() {
               value={notesInput}
               onChange={(e) => setNotesInput(e.target.value)}
             />
+            {aiModels && aiModels.activeProvider === 'kilo' && aiModels.models.length > 0 && (
+              <>
+                <label htmlFor="kilo-model-select">KI-Modell (Kilo)</label>
+                <select
+                  id="kilo-model-select"
+                  value={selectedModel}
+                  onChange={(e) => setSelectedModel(e.target.value)}
+                  style={{ maxWidth: 480 }}
+                >
+                  {aiModels.models.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                      {m === aiModels.defaultModel ? ' (Standard)' : ''}
+                    </option>
+                  ))}
+                </select>
+                {selectedModel.startsWith('nvidia/') && (
+                  <p className="muted" style={{ margin: '4px 0 0' }}>
+                    Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert
+                    übertragen, keine Klarnamen.
+                  </p>
+                )}
+              </>
+            )}
             <div className="row" style={{ marginTop: 10 }}>
               <button onClick={generate} disabled={generating || !notesInput.trim()}>
                 {generating ? 'Entwurf wird erstellt …' : 'Dokumentationsentwurf erstellen'}

@@ -40,7 +40,7 @@ public class DocumentationController {
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
     public Document generate(@PathVariable Long patientId, @Valid @RequestBody GenerateRequest request) {
         return documentationService.generate(securityService.organisationId(),
-            securityService.username(), patientId, request.sourceNotes());
+            securityService.username(), patientId, request.sourceNotes(), request.model());
     }
 
     @PostMapping("/{documentId}/approve")
@@ -61,7 +61,9 @@ public class DocumentationController {
     public record GenerateRequest(
         @NotBlank(message = "Behandlungsnotizen dürfen nicht leer sein")
         @Size(max = 20000, message = "Behandlungsnotizen sind zu lang")
-        String sourceNotes) {
+        String sourceNotes,
+        @Size(max = 200, message = "Modellname ist zu lang")
+        String model) {
     }
 
     public record ApproveRequest(

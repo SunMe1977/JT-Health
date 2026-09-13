@@ -44,8 +44,24 @@ auch offline durchgespielt werden kann. Standard ist Kilo (OpenAI-kompatibles Ga
 AI_PROVIDER=kilo
 KILO_API_KEY=eyJhbGciOi...
 # optional: KILO_BASE_URL=https://api.kilo.ai/api/gateway
-# optional: KILO_MODEL=anthropic/claude-sonnet-4.5
+# optional: KILO_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
+# optional: KILO_MODELS=nvidia/nemotron-3-ultra-550b-a55b:free,stepfun/step-3.7-flash:free,poolside/laguna-s-2.1:free,poolside/laguna-xs-2.1:free,tencent/hy3:free,openrouter/free
+# optional: KILO_FREE_ONLY=true
 ```
+
+`KILO_MODELS` (Komma-Liste) bestimmt, welche Modelle die Selectboxen in Admin-UI
+und Patientenseite anbieten; `KILO_MODEL` ist der Standard. Mit
+`KILO_FREE_ONLY=true` (Standard) werden nur Free-Modelle (`:free`/`/free`)
+angeboten und serverseitig akzeptiert. Hinweis: NVIDIA-Free-Modelle laufen unter
+Trial-Bedingungen – daher werden Eingaben pseudonymisiert übertragen (keine
+Klarnamen) und die UI zeigt bei `nvidia/...`-Modellen einen Hinweis.
+
+`KILO_MODELS` (Komma-Liste) bestimmt, welche Modelle die Selectboxen in Admin-UI
+und Patientenseite anbieten; `KILO_MODEL` ist der Standard. Die Auswahl wird pro
+Aufruf an Generierung (`POST .../documents/generate`) und Regression
+(`POST /api/admin/evaluations/run`) übergeben und serverseitig validiert
+(unbekanntes Modell → 400). Lesbar via `GET /api/ai/models` (ADMIN/THERAPIST,
+ohne Secrets).
 
 DeepSeek ist als Fallback weiter konfigurierbar, die Credits sind derzeit jedoch aufgebraucht.
 Ist `DEEPSEEK_CREDITS_EXHAUSTED=true` gesetzt, zeigt die Admin-UI bei DeepSeek eine Warnung

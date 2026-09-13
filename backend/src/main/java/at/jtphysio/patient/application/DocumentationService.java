@@ -78,6 +78,11 @@ public class DocumentationService {
      * der potenziell langsame Provider-Aufruf dazwischen.
      */
     public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes) {
+        return generate(organisationId, actor, patientId, sourceNotes, null);
+    }
+
+    public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes,
+                             String model) {
         GenerateContext ctx = tx.execute(status -> prepare(organisationId, patientId, sourceNotes));
         if (ctx == null) {
             throw new IllegalStateException("Vorbereitung der KI-Erstellung fehlgeschlagen");
@@ -87,8 +92,15 @@ public class DocumentationService {
         AiResult aiResult;
         boolean usedFallback = false;
         try {
-            aiResult = client.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()));
+            if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
+                aiResult = kilo.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()), model);
+            } else {
+                aiResult = client.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()));
+            }
         } catch (RuntimeException e) {
+            if (e instanceof ResponseStatusException rse && rse.getStatusCode().is4xxClientError()) {
+                throw rse;
+            }
             log.warn("AI provider {} failed for organisation {} patient {}",
                 client.name(), organisationId, patientId, e);
             if (fallbackToMock && !"mock".equals(client.name())) {

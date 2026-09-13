@@ -3,6 +3,7 @@ import { api } from '../api'
 import type {
   AdminUser,
   AiConsent,
+  AiModels,
   EvaluationTestCase,
   PromptEntry,
   PromptEvaluation,
@@ -16,6 +17,8 @@ export default function Admin() {
   const [consent, setConsent] = useState<AiConsent | null>(null)
   const [testCases, setTestCases] = useState<EvaluationTestCase[]>([])
   const [evaluations, setEvaluations] = useState<PromptEvaluation[]>([])
+  const [aiModels, setAiModels] = useState<AiModels | null>(null)
+  const [selectedModel, setSelectedModel] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [evalBusy, setEvalBusy] = useState(false)
 
@@ -27,14 +30,17 @@ export default function Admin() {
       api.aiConsent(),
       api.evalTestCases(),
       api.evalList(),
+      api.aiModels(),
     ])
-      .then(([u, p, pr, c, tc, ev]) => {
+      .then(([u, p, pr, c, tc, ev, m]) => {
         setUsers(u)
         setPrompts(p)
         setProviders(pr)
         setConsent(c)
         setTestCases(tc)
         setEvaluations(ev)
+        setAiModels(m)
+        setSelectedModel(m.defaultModel)
       })
       .catch((e: Error) => setError(e.message))
   }, [])
@@ -54,7 +60,7 @@ export default function Admin() {
     setEvalBusy(true)
     setError(null)
     try {
-      const list = await api.evalRun(prompts[0].id)
+      const list = await api.evalRun(prompts[0].id, selectedModel || undefined)
       setEvaluations(list)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
@@ -141,6 +147,34 @@ export default function Admin() {
           Modell: {providers.find((p) => p.current)?.model ?? '–'}
         </p>
       )}
+      {aiModels && aiModels.activeProvider === 'kilo' && aiModels.models.length > 0 && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <label htmlFor="kilo-model-select">Kilo-Modell (Auswahl für Dokumentation & Regression)</label>
+          <select
+            id="kilo-model-select"
+            value={selectedModel}
+            onChange={(e) => setSelectedModel(e.target.value)}
+            style={{ maxWidth: 480 }}
+          >
+            {aiModels.models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+                {m === aiModels.defaultModel ? ' (Standard)' : ''}
+              </option>
+            ))}
+          </select>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Konfigurierbar via KILO_MODELS (Komma-Liste, nur Free-Modelle) · Standard via
+            KILO_MODEL ({aiModels.defaultModel})
+          </p>
+          {selectedModel.startsWith('nvidia/') && (
+            <p className="muted" style={{ marginBottom: 0 }}>
+              Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert übertragen,
+              keine Klarnamen.
+            </p>
+          )}
+        </div>
+      )}
       <table>
         <thead>
           <tr>
@@ -202,6 +236,11 @@ export default function Admin() {
             {evalBusy ? 'Laeuft …' : 'Regression gegen alle Testfälle ausführen'}
           </button>
           <span className="muted">Testfälle: {testCases.map((t) => t.title).join(' · ')}</span>
+          {selectedModel && (
+            <span className="muted">
+              Modell: <strong>{selectedModel}</strong>
+            </span>
+          )}
         </div>
         {testCases.length > 0 && (
           <div style={{ marginTop: 12 }}>

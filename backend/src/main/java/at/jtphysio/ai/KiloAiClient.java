@@ -13,13 +13,13 @@ public class KiloAiClient implements DocumentAiClient {
 
     private final RestClient restClient;
     private final String apiKey;
-    private final String model;
+    private final KiloModelCatalog modelCatalog;
 
     public KiloAiClient(@Value("${app.ai.kilo.base-url}") String baseUrl,
                         @Value("${app.ai.kilo.api-key}") String apiKey,
-                        @Value("${app.ai.kilo.model}") String model) {
+                        KiloModelCatalog modelCatalog) {
         this.apiKey = apiKey;
-        this.model = model;
+        this.modelCatalog = modelCatalog;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
         factory.setReadTimeout(90_000);
@@ -36,6 +36,11 @@ public class KiloAiClient implements DocumentAiClient {
 
     @Override
     public AiResult generate(AiRequest request) {
+        return generate(request, null);
+    }
+
+    public AiResult generate(AiRequest request, String modelOverride) {
+        String model = modelCatalog.resolve(modelOverride);
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("KILO_API_KEY ist nicht gesetzt");
         }

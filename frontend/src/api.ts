@@ -1,6 +1,7 @@
 import type {
   AdminUser,
   AiConsent,
+  AiModels,
   AuditEntry,
   Communication,
   DashboardSummary,
@@ -95,10 +96,10 @@ export const api = {
   addNote: (patientId: number, body: string) =>
     request(`/patients/${patientId}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
 
-  generateDocument: (patientId: number, sourceNotes: string) =>
+  generateDocument: (patientId: number, sourceNotes: string, model?: string) =>
     request<Document>(`/patients/${patientId}/documents/generate`, {
       method: 'POST',
-      body: JSON.stringify({ sourceNotes }),
+      body: JSON.stringify(model ? { sourceNotes, model } : { sourceNotes }),
     }),
   approveDocument: (patientId: number, documentId: number, content: string) =>
     request<Document>(`/patients/${patientId}/documents/${documentId}/approve`, {
@@ -115,6 +116,8 @@ export const api = {
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
   adminProviders: () => request<ProviderEntry[]>('/admin/providers'),
 
+  aiModels: () => request<AiModels>('/ai/models'),
+
   aiConsent: () => request<AiConsent>('/admin/organisation/ai-consent'),
   updateAiConsent: (externalAiConsent: boolean) =>
     request<AiConsent>('/admin/organisation/ai-consent', {
@@ -122,10 +125,10 @@ export const api = {
       body: JSON.stringify({ externalAiConsent }),
     }),
   evalTestCases: () => request<EvaluationTestCase[]>('/admin/evaluations/test-cases'),
-  evalRun: (promptVersionId: number) =>
+  evalRun: (promptVersionId: number, model?: string) =>
     request<PromptEvaluation[]>('/admin/evaluations/run', {
       method: 'POST',
-      body: JSON.stringify({ promptVersionId }),
+      body: JSON.stringify(model ? { promptVersionId, model } : { promptVersionId }),
     }),
   evalList: () => request<PromptEvaluation[]>('/admin/evaluations'),
   evalScore: (evaluationId: number, manualScore: number, note: string) =>

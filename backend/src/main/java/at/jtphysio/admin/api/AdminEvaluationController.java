@@ -50,7 +50,7 @@ public class AdminEvaluationController {
     public List<EvaluationEntry> run(@RequestBody RunRequest request) {
         java.util.Map<Long, PromptTestCase> cases = testCaseMap();
         return evaluationService.run(securityService.organisationId(),
-            request.promptVersionId(), securityService.username())
+            request.promptVersionId(), securityService.username(), request.model())
             .stream().map(e -> toEntry(e, cases.get(e.getTestCaseId()))).toList();
     }
 
@@ -108,7 +108,7 @@ public class AdminEvaluationController {
             evaluation.getNote(), evaluation.getCreatedAt());
     }
 
-    public record RunRequest(Long promptVersionId) {
+    public record RunRequest(Long promptVersionId, String model) {
     }
 
     public record ScoreRequest(Integer manualScore, String reviewer, String note) {

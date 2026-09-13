@@ -60,9 +60,14 @@ public class PromptEvaluationService {
 
     @Transactional
     public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer) {
+        return run(organisationId, promptVersionId, reviewer, null);
+    }
+
+    @Transactional
+    public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer, String model) {
         PromptVersion version = promptVersionRepository.findById(promptVersionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden"));
-        return evaluate(version, organisationId, reviewer);
+        return evaluate(version, organisationId, reviewer, model);
     }
 
     @Transactional
@@ -70,10 +75,11 @@ public class PromptEvaluationService {
         PromptVersion active = promptVersionRepository.findTopByActiveTrueOrderByIdDesc()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Keine aktive Prompt-Version vorhanden"));
-        return evaluate(active, organisationId, reviewer);
+        return evaluate(active, organisationId, reviewer, null);
     }
 
-    private List<PromptEvaluation> evaluate(PromptVersion version, Long organisationId, String reviewer) {
+    private List<PromptEvaluation> evaluate(PromptVersion version, Long organisationId, String reviewer,
+                                            String model) {
         DocumentAiClient client = selectClient(organisationId);
         String patientRef = "Testperson (synthetischer Evaluierungsfall)";
         List<PromptEvaluation> batch = new ArrayList<>();
@@ -81,9 +87,17 @@ public class PromptEvaluationService {
         for (PromptTestCase testCase : testCaseRepository.findAllByOrderById()) {
             String output;
             try {
-                output = client.generate(new AiRequest(
-                    patientRef, testCase.getInputNotes(), version.getContent())).content();
+                if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
+                    output = kilo.generate(new AiRequest(
+                        patientRef, testCase.getInputNotes(), version.getContent()), model).content();
+                } else {
+                    output = client.generate(new AiRequest(
+                        patientRef, testCase.getInputNotes(), version.getContent())).content();
+                }
             } catch (RuntimeException e) {
+                if (e instanceof ResponseStatusException rse && rse.getStatusCode().is4xxClientError()) {
+                    throw rse;
+                }
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "KI-Anbieter bei Evaluierung nicht verfuegbar");
             }

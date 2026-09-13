@@ -149,3 +149,9 @@ export interface AiConsent {
   pseudonymizationMode: string
   dataResidencyNote: string
 }
+
+export interface AiModels {
+  activeProvider: string
+  defaultModel: string
+  models: string[]
+}
