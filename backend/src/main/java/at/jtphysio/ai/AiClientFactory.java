@@ -24,6 +24,10 @@ public class AiClientFactory {
         return byName(activeProvider);
     }
 
+    public String activeProviderName() {
+        return activeProvider;
+    }
+
     public DocumentAiClient byName(String name) {
         DocumentAiClient client = clients.get(name);
         if (client == null) {

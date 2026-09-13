@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import at.jtphysio.admin.application.PromptEvaluationService;
 import at.jtphysio.admin.domain.PromptEvaluation;
 import at.jtphysio.admin.domain.PromptTestCase;
+import at.jtphysio.admin.domain.PromptTestCaseRepository;
 import at.jtphysio.security.SecurityService;
 
 @RestController
@@ -24,11 +25,14 @@ public class AdminEvaluationController {
 
     private final PromptEvaluationService evaluationService;
     private final SecurityService securityService;
+    private final PromptTestCaseRepository testCaseRepository;
 
     public AdminEvaluationController(PromptEvaluationService evaluationService,
-                                     SecurityService securityService) {
+                                     SecurityService securityService,
+                                     PromptTestCaseRepository testCaseRepository) {
         this.evaluationService = evaluationService;
         this.securityService = securityService;
+        this.testCaseRepository = testCaseRepository;
     }
 
     @GetMapping("/test-cases")
@@ -38,14 +42,16 @@ public class AdminEvaluationController {
 
     @GetMapping
     public List<EvaluationEntry> list() {
-        return evaluationService.listAll().stream().map(this::toEntry).toList();
+        java.util.Map<Long, PromptTestCase> cases = testCaseMap();
+        return evaluationService.listAll().stream().map(e -> toEntry(e, cases.get(e.getTestCaseId()))).toList();
     }
 
     @PostMapping("/run")
     public List<EvaluationEntry> run(@RequestBody RunRequest request) {
+        java.util.Map<Long, PromptTestCase> cases = testCaseMap();
         return evaluationService.run(securityService.organisationId(),
             request.promptVersionId(), securityService.username())
-            .stream().map(this::toEntry).toList();
+            .stream().map(e -> toEntry(e, cases.get(e.getTestCaseId()))).toList();
     }
 
     @PostMapping("/run-current")
@@ -71,18 +77,33 @@ public class AdminEvaluationController {
 
     @PutMapping("/{evaluationId}/score")
     public EvaluationEntry score(@PathVariable Long evaluationId, @RequestBody ScoreRequest request) {
-        return toEntry(evaluationService.score(evaluationId, request.manualScore(),
+        PromptEvaluation updated = evaluationService.score(evaluationId, request.manualScore(),
             request.reviewer() == null ? securityService.username() : request.reviewer(),
-            request.note()));
+            request.note());
+        PromptTestCase testCase = testCaseRepository.findById(updated.getTestCaseId()).orElse(null);
+        return toEntry(updated, testCase);
+    }
+
+    private java.util.Map<Long, PromptTestCase> testCaseMap() {
+        java.util.Map<Long, PromptTestCase> cases = new java.util.HashMap<>();
+        testCaseRepository.findAllByOrderById().forEach(c -> cases.put(c.getId(), c));
+        return cases;
     }
 
     private TestCaseEntry toCase(PromptTestCase testCase) {
-        return new TestCaseEntry(testCase.getId(), testCase.getTestKey(), testCase.getTitle());
+        return new TestCaseEntry(testCase.getId(), testCase.getTestKey(), testCase.getTitle(),
+            testCase.getInputNotes(), testCase.getExpectedOutput());
     }
 
-    private EvaluationEntry toEntry(PromptEvaluation evaluation) {
+    private EvaluationEntry toEntry(PromptEvaluation evaluation, PromptTestCase testCase) {
         return new EvaluationEntry(evaluation.getId(), evaluation.getPromptVersionId(),
-            evaluation.getTestCaseId(), evaluation.getModel(), evaluation.getGeneratedOutput(),
+            evaluation.getTestCaseId(),
+            testCase != null ? testCase.getTestKey() : null,
+            testCase != null ? testCase.getTitle() : null,
+            testCase != null ? testCase.getInputNotes() : null,
+            evaluation.getModel(), evaluation.getGeneratedOutput(),
+            evaluation.getExpectedOutput() != null ? evaluation.getExpectedOutput()
+                : (testCase != null ? testCase.getExpectedOutput() : null),
             evaluation.getRegressionStatus(), evaluation.getManualScore(), evaluation.getReviewer(),
             evaluation.getNote(), evaluation.getCreatedAt());
     }
@@ -93,11 +114,14 @@ public class AdminEvaluationController {
     public record ScoreRequest(Integer manualScore, String reviewer, String note) {
     }
 
-    public record TestCaseEntry(Long id, String testKey, String title) {
+    public record TestCaseEntry(Long id, String testKey, String title, String inputNotes,
+                                String expectedOutput) {
     }
 
-    public record EvaluationEntry(Long id, Long promptVersionId, Long testCaseId, String model,
-                                  String generatedOutput, String regressionStatus, Integer manualScore,
+    public record EvaluationEntry(Long id, Long promptVersionId, Long testCaseId, String testKey, String title,
+                                  String inputNotes, String model,
+                                  String generatedOutput, String expectedOutput, String regressionStatus,
+                                  Integer manualScore,
                                   String reviewer, String note, LocalDateTime createdAt) {
     }
 

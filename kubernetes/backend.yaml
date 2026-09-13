@@ -42,11 +42,24 @@ spec:
                 secretKeyRef:
                   name: jt-health-secrets
                   key: jwt-secret
+            - name: AI_PROVIDER
+              value: "kilo"
             - name: DEEPSEEK_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: jt-health-secrets
                   key: deepseek-api-key
+            - name: DEEPSEEK_CREDITS_EXHAUSTED
+              value: "true"
+            - name: KILO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: kilo-api-key
+            - name: KILO_BASE_URL
+              value: "https://api.kilo.ai/api/gateway"
+            - name: KILO_MODEL
+              value: "anthropic/claude-sonnet-4.5"
           resources:
             requests:
               memory: "512Mi"

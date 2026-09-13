@@ -18,7 +18,7 @@ Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumen
 | Datenbank   | PostgreSQL 17                                                   |
 | Migrationen | Flyway (`backend/src/main/resources/db/migration`)              |
 | Security    | Spring Security, JWT                                            |
-| AI          | Provider-Abstraktion (`mock`/`deepseek`), DeepSeek nur via Backend |
+| AI          | Provider-Abstraktion (`mock`/`deepseek`/`kilo`), externe Provider nur via Backend |
 | API-Doku    | OpenAPI/Swagger                                                 |
 | Tests       | JUnit + Testcontainers                                          |
 | E2E         | Playwright (`frontend/e2e/`)                                    |
@@ -28,7 +28,7 @@ Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumen
 
 ```bash
 copy .env.example .env      # Windows; Werte eintragen:
-                            #   DB_PASSWORD (erzwingt compose.yaml), JWT_SECRET, optional DEEPSEEK_API_KEY
+                            #   DB_PASSWORD (erzwingt compose.yaml), JWT_SECRET, KILO_API_KEY (oder DEEPSEEK_API_KEY)
 docker compose up -d --build
 ```
 
@@ -37,13 +37,19 @@ docker compose up -d --build
 - Swagger UI: http://localhost:8095/swagger-ui.html
 - Postgres: 127.0.0.1 (Default-Port 5432, konfigurierbar via `DB_HOST_PORT`)
 
-Ohne `DEEPSEEK_API_KEY` startet das Backend mit `AI_PROVIDER=mock`, damit die Demo
-auch offline durchgespielt werden kann. Für echtes DeepSeek in der `.env` setzen:
+Ohne `KILO_API_KEY`/`DEEPSEEK_API_KEY` startet das Backend mit `AI_PROVIDER=mock`, damit die Demo
+auch offline durchgespielt werden kann. Standard ist Kilo (OpenAI-kompatibles Gateway):
 
 ```dotenv
-AI_PROVIDER=deepseek
-DEEPSEEK_API_KEY=sk-...
+AI_PROVIDER=kilo
+KILO_API_KEY=eyJhbGciOi...
+# optional: KILO_BASE_URL=https://api.kilo.ai/api/gateway
+# optional: KILO_MODEL=anthropic/claude-sonnet-4.5
 ```
+
+DeepSeek ist als Fallback weiter konfigurierbar, die Credits sind derzeit jedoch aufgebraucht.
+Ist `DEEPSEEK_CREDITS_EXHAUSTED=true` gesetzt, zeigt die Admin-UI bei DeepSeek eine Warnung
+(inkl. Hinweis, wenn DeepSeek als `AI_PROVIDER` ausgewaehlt ist).
 
 Der API-Key wird ausschließlich vom Backend verwendet und nie an das Frontend
 ausgeliefert. `.env` ist in `.gitignore`.
@@ -112,7 +118,7 @@ npx playwright test
 - KI-Dokumentationsentwurf über serverseitige Prompt-Auswahl
 - Fachliche Bearbeitung, Freigabe und Ablehnung mit Zustandsregeln
 - Audit-Einträge für den Dokumentationsworkflow inklusive Modell- und Prompt-Metadaten
-- Austauschbare `DocumentAiClient`-Implementierungen für Mock und DeepSeek
+- Austauschbare `DocumentAiClient`-Implementierungen für Mock, DeepSeek und Kilo (Gateway, OpenAI-kompatibel)
 - Serverseitig verwaltete Prompt-Versionen: Der JT-Health-Master-Prompt wird nur
   intern an die KI-Orchestrierung gereicht; die REST-API liefert ausschließlich
   Metadaten (Name/Version/Aktiv) und niemals den Prompt-Inhalt
@@ -137,7 +143,7 @@ npx playwright test
   (PromptCatalog/dmin.api) und nur an die interne KI-Orchestrierung gereicht. Kein REST-Endpoint liefert den
   Prompt-Inhalt; die API stellt ausschliesslich Metadaten bereit (GET /api/admin/prompts: id/name/version/active/createdAt).
   ArchUnit-Regel promptContentIsServerSideOnly erzwingt dies (nur dmin und patient.application duerfen die Prompt-API nutzen).
-- **Provider-Abstraktion:** DocumentAiClient (Mock/DeepSeek) – Provider werden serverseitig ueber die .env gewaehlt.
+- **Provider-Abstraktion:** DocumentAiClient (Mock/DeepSeek/Kilo) – Provider werden serverseitig ueber die .env gewaehlt.
   Vor externen KI-Aufrufen werden Patientendaten pseudonymisiert („anonymisierte Person") statt Klarname uebermittelt.
 - **Mandanten-Isolation:** Jede Mandantentabelle traegt organisation_id; alle Queries sind tenant-scoped
   (indByIdAndOrganisationId(...)), Ressourcen anderer Mandanten liefern 404 (kein Existenz-Leak).
@@ -148,7 +154,7 @@ npx playwright test
   Modell und Prompt-Version. Keine sensiblen Inhalte (Notizen, Prompts, Keys) im Audit.
 - **Human-in-the-Loop:** KI erzeugt ausschliesslich DRAFT; APPROVED erfordert explizite Freigabe durch
   Ersteller/Therapeut oder Admin.
-- **Secrets-Management:** DEEPSEEK_API_KEY, JWT_SECRET, DB_PASSWORD nur aus Umgebung/.env. .env ist in
+- **Secrets-Management:** KILO_API_KEY, DEEPSEEK_API_KEY, JWT_SECRET, DB_PASSWORD nur aus Umgebung/.env. .env ist in
   .gitignore, .env.example enthaelt nur Platzhalter. API-Keys erscheinen in keinem Log oder Response.
 
 ## Tenant Isolation
@@ -184,7 +190,7 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
 | ----------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
 | Roles and permissions         | Spring Security RBAC + ABAC (@PreAuthorize, perm)       | RbacMatrixTest, DocumentAccessPolicyTest                |
 | Hidden master prompt          | Server-side PromptCatalog, Metadaten-API ohne Content     | AdminApiSecurityTest, ArchUnit promptContentIsServerSideOnly |
-| Provider abstraction          | DocumentAiClient (Mock/DeepSeek), Registry                | AiDocumentationFlowTest (Mock deterministisch)            |
+| Provider abstraction          | DocumentAiClient (Mock/DeepSeek/Kilo), Registry                | AiDocumentationFlowTest (Mock deterministisch)            |
 | Multi-tenancy                 | Tenant-scoped Repositories (organisation_id)              | TenantIsolationTest, PostgresIntegrationTest            |
 | Audit logging                 | Append-only AuditLogListener via Events                  | AiDocumentationFlowTest, TenantIsolationTest            |
 | Prompt versioning             | PromptVersion-Entity, gespeichert je Dokument            | AiDocumentationFlowTest (promptVersion-Assertions)        |
@@ -198,7 +204,7 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
 
 1. **Prompt-Versionierung & Testing** – PromptVersion + Test-Case-Registry (3 synthetische Faelle), automatische
    Regression (Struktur-Marker) + manueller Score. API: GET/POST /api/admin/evaluations/**, PUT .../{id}/score.
-   Admin-UI zeigt Regression/Score. Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
+   Admin-UI zeigt Regression/Score sowie je Testfall Meldung (Eingabe), erwartete Marker und Vorschlag (KI-Output). Der Master-Prompt bleibt serverseitig (ArchUnit-geschuetzt).
 2. **Datenschutz & EU** – Pseudonymisierungs-Modus (AI_PSEUDONYMIZATION_MODE, Default ANONYMIZE),
    Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
    DELETE /api/patients/{id} bzw. POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),

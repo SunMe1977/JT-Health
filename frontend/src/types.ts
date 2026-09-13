@@ -100,6 +100,8 @@ export interface ProviderEntry {
   model: string | null
   baseUrl: string | null
   active: boolean
+  current: boolean
+  warning: string | null
 }
 
 export interface Communication {
@@ -121,14 +123,20 @@ export interface EvaluationTestCase {
   id: number
   testKey: string
   title: string
+  inputNotes: string | null
+  expectedOutput: string | null
 }
 
 export interface PromptEvaluation {
   id: number
   promptVersionId: number
   testCaseId: number
+  testKey: string | null
+  title: string | null
+  inputNotes: string | null
   model: string | null
   generatedOutput: string | null
+  expectedOutput: string | null
   regressionStatus: string | null
   manualScore: number | null
   reviewer: string | null

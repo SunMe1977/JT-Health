@@ -126,6 +126,21 @@ export default function Admin() {
       </table>
 
       <h3 className="section-title">AI-Provider</h3>
+      {providers.find((p) => p.name === 'deepseek')?.warning && (
+        <div className="error" role="alert">
+          ⚠ DeepSeek: {providers.find((p) => p.name === 'deepseek')?.warning}
+          {providers.find((p) => p.name === 'deepseek')?.current &&
+            ' – DeepSeek ist aktuell als AI_PROVIDER ausgewaehlt.'}
+        </div>
+      )}
+      {providers.find((p) => p.current) && (
+        <p className="muted">
+          Aktiver Provider (AI_PROVIDER):{' '}
+          <strong>{providers.find((p) => p.current)?.name}</strong>
+          {' · '}
+          Modell: {providers.find((p) => p.current)?.model ?? '–'}
+        </p>
+      )}
       <table>
         <thead>
           <tr>
@@ -133,6 +148,8 @@ export default function Admin() {
             <th>Modell</th>
             <th>Basis-URL</th>
             <th>Aktiv</th>
+            <th>Ausgewaehlt</th>
+            <th>Hinweis</th>
           </tr>
         </thead>
         <tbody>
@@ -142,6 +159,16 @@ export default function Admin() {
               <td>{p.model ?? '–'}</td>
               <td>{p.baseUrl ?? '–'}</td>
               <td>{p.active ? 'Ja' : 'Nein'}</td>
+              <td>{p.current ? 'Ja (AI_PROVIDER)' : '–'}</td>
+              <td>
+                {p.warning ? (
+                  <span className="badge rejected" title={p.warning}>
+                    ⚠ {p.warning}
+                  </span>
+                ) : (
+                  '–'
+                )}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -176,6 +203,25 @@ export default function Admin() {
           </button>
           <span className="muted">Testfälle: {testCases.map((t) => t.title).join(' · ')}</span>
         </div>
+        {testCases.length > 0 && (
+          <div style={{ marginTop: 12 }}>
+            {testCases.map((t) => (
+              <details key={t.id} style={{ marginTop: 6 }}>
+                <summary>
+                  {t.testKey} – {t.title}
+                </summary>
+                <div>
+                  <strong>Meldung (Eingabe):</strong>
+                  <pre className="draft">{t.inputNotes ?? '–'}</pre>
+                </div>
+                <div>
+                  <strong>Erwartet (Struktur-Marker):</strong>
+                  <pre className="draft">{t.expectedOutput ?? '–'}</pre>
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
       </div>
       {evaluations.length > 0 && (
         <table>
@@ -186,13 +232,17 @@ export default function Admin() {
               <th>Regression</th>
               <th>Score</th>
               <th>Reviewer</th>
+              <th>Meldung / Vorschlag</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {evaluations.map((e) => (
               <tr key={e.id}>
-                <td>#{e.testCaseId}</td>
+                <td>
+                  {e.testKey ?? `#${e.testCaseId}`}
+                  {e.title ? ` – ${e.title}` : ''}
+                </td>
                 <td>{e.model ?? '–'}</td>
                 <td>
                   <span className={`badge ${e.regressionStatus === 'PASS' ? 'approved' : 'rejected'}`}>
@@ -201,6 +251,28 @@ export default function Admin() {
                 </td>
                 <td>{e.manualScore ?? '–'}</td>
                 <td>{e.reviewer ?? '–'}</td>
+                <td>
+                  <details>
+                    <summary>Anzeigen</summary>
+                    <div>
+                      <strong>Meldung (Eingabe):</strong>
+                      <pre className="draft">{e.inputNotes ?? '–'}</pre>
+                    </div>
+                    <div>
+                      <strong>Erwartet (Struktur-Marker):</strong>
+                      <pre className="draft">{e.expectedOutput ?? '–'}</pre>
+                    </div>
+                    <div>
+                      <strong>Vorschlag (KI-Output):</strong>
+                      <pre className="draft">{e.generatedOutput ?? '–'}</pre>
+                    </div>
+                    {e.note && (
+                      <div>
+                        <strong>Notiz:</strong> {e.note}
+                      </div>
+                    )}
+                  </details>
+                </td>
                 <td style={{ textAlign: 'right' }}>
                   <button className="secondary" onClick={() => scoreEvaluation(e.id)}>
                     Bewerten

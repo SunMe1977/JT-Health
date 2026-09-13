@@ -15,6 +15,7 @@ import at.jtphysio.admin.domain.AiProvider;
 import at.jtphysio.admin.domain.AiProviderRepository;
 import at.jtphysio.admin.domain.PromptVersion;
 import at.jtphysio.admin.domain.PromptVersionRepository;
+import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.Pseudonymizer;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
@@ -34,6 +35,9 @@ public class AdminController {
     private final SecurityService securityService;
     private final Pseudonymizer pseudonymizer;
     private final String dataResidencyNote;
+    private final AiClientFactory aiClientFactory;
+    private final boolean deepseekCreditsExhausted;
+    private final String deepseekCreditsWarning;
 
     public AdminController(AppUserRepository appUserRepository,
                            PromptVersionRepository promptVersionRepository,
@@ -41,14 +45,20 @@ public class AdminController {
                            OrganisationRepository organisationRepository,
                            SecurityService securityService,
                            Pseudonymizer pseudonymizer,
-                           @org.springframework.beans.factory.annotation.Value("${app.data-residency.note}") String dataResidencyNote) {
+                           AiClientFactory aiClientFactory,
+                           @org.springframework.beans.factory.annotation.Value("${app.data-residency.note}") String dataResidencyNote,
+                           @org.springframework.beans.factory.annotation.Value("${app.ai.deepseek.credits-exhausted:false}") boolean deepseekCreditsExhausted,
+                           @org.springframework.beans.factory.annotation.Value("${app.ai.deepseek.credits-warning:DeepSeek-Credits aufgebraucht – bitte Kilo-Provider verwenden}") String deepseekCreditsWarning) {
         this.appUserRepository = appUserRepository;
         this.promptVersionRepository = promptVersionRepository;
         this.aiProviderRepository = aiProviderRepository;
         this.organisationRepository = organisationRepository;
         this.securityService = securityService;
         this.pseudonymizer = pseudonymizer;
+        this.aiClientFactory = aiClientFactory;
         this.dataResidencyNote = dataResidencyNote;
+        this.deepseekCreditsExhausted = deepseekCreditsExhausted;
+        this.deepseekCreditsWarning = deepseekCreditsWarning;
     }
 
     @GetMapping("/users")
@@ -66,9 +76,19 @@ public class AdminController {
 
     @GetMapping("/providers")
     public List<ProviderEntry> providers() {
+        String current = aiClientFactory.activeProviderName();
         return aiProviderRepository.findAllByOrderByName().stream()
-            .map(p -> new ProviderEntry(p.getId(), p.getName(), p.getModel(), p.getBaseUrl(), p.isActive()))
+            .map(p -> new ProviderEntry(p.getId(), p.getName(), p.getModel(), p.getBaseUrl(), p.isActive(),
+                p.getName().equals(current),
+                warningFor(p.getName())))
             .toList();
+    }
+
+    private String warningFor(String providerName) {
+        if ("deepseek".equals(providerName) && deepseekCreditsExhausted) {
+            return deepseekCreditsWarning;
+        }
+        return null;
     }
 
     @GetMapping("/organisation/ai-consent")
@@ -102,7 +122,8 @@ public class AdminController {
                               java.time.LocalDateTime createdAt) {
     }
 
-    public record ProviderEntry(Long id, String name, String model, String baseUrl, boolean active) {
+    public record ProviderEntry(Long id, String name, String model, String baseUrl, boolean active,
+                                boolean current, String warning) {
     }
 
     public record AiConsent(boolean externalAiConsent, String pseudonymizationMode, String dataResidencyNote) {
