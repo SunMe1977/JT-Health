@@ -14,7 +14,7 @@ Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumen
 | Bereich     | Technologie                                                     |
 | ----------- | --------------------------------------------------------------- |
 | Frontend    | React + Vite + TypeScript (`frontend/`)                         |
-| Backend     | Java 21 + Spring Boot 3.5 (`backend/`)                          |
+| Backend     | Java 25 + Spring Boot 3.5 (`backend/`)                          |
 | Datenbank   | PostgreSQL 17                                                   |
 | Migrationen | Flyway (`backend/src/main/resources/db/migration`)              |
 | Security    | Spring Security, JWT                                            |
@@ -99,11 +99,11 @@ Datenbank starten:
 docker compose up -d db
 ```
 
-Backend (Java 21 + Maven Wrapper):
+Backend (Java 25 + Maven Wrapper):
 
 ```bash
 cd backend
-set JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot
+set JAVA_HOME=C:\Users\hansj\.jdk\jdk-25.0.2
 set JWT_SECRET=ein-langes-lokales-test-secret-min-32-zeichen
 .\mvnw.cmd spring-boot:run   # Standard-Port 8080; bei Konflikt SERVER_PORT=8081
 ```
@@ -204,7 +204,8 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
   Append-only-Checks, Tenant-Scoping.
 - **Human-in-the-Loop:** DocumentAccessPolicyTest, AiDocumentationFlowTest.
 - **Login/Validierung:** AuthApiTest, RateLimitApiTest (Bucket4j), LoginRateLimitFilterTest.
-- **E2E:** rontend/e2e/workflow.spec.ts + oles.spec.ts (Playwright).
+- **E2E:** rontend/e2e/workflow.spec.ts + 
+oles.spec.ts (Playwright).
 
 ## JT Health Requirement Coverage
 
@@ -244,7 +245,8 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
    scripts/backup.sh (pg_dump + gzip, Restore-Hinweis). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
 5. **Patientenkommunikation** – Freigegebene Doku → KI-Zusammenfassung (DRAFT) → Freigabe → Versand
    (Delivery MOCK) → Audit COMMUNICATION_SENT. UI im Patientenscreen.
-6. **Observability** – ECS-JSON-Logs (Boot logging.structured), MDC equestId/	enantId/userId/username,
+6. **Observability** – ECS-JSON-Logs (Boot logging.structured), MDC 
+equestId/	enantId/userId/username,
    Request-ID-Header, differenzierte KI-Fehler (429 Rate-Limit mit Retry-Hinweis, 504 Timeout,
    502 mit Ursache), Retry mit Backoff bei transienten KI-Fehlern, optionaler Mock-Fallback (AI_FALLBACK_TO_MOCK).
 7. **Performance/Caching** – Caffeine (spring.cache.type=caffeine, 5 min) fuer PromptCatalog.
