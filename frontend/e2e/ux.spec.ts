@@ -141,4 +141,12 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     await page.getByRole('button', { name: 'Schließen', exact: true }).click()
     await expect(page.getByText('Befundbericht / Arztbrief')).toHaveCount(0)
   })
+
+  test('Logout beendet die Sitzung', async ({ page }) => {
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
+    await expect(page).toHaveURL(/\/login$/)
+    await page.goto('/patients')
+    await expect(page).toHaveURL(/\/login$/)
+  })
 })

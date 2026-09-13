@@ -64,8 +64,15 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     const modified = original ? `${original};E2E-Marker` : 'E2E-Marker'
 
     await area.fill(modified)
-    await block.getByRole('button', { name: 'Marker speichern' }).click()
-    await expect(block.getByText('E2E-Marker')).toBeVisible()
+    // Auf abgeschlossenen PUT warten, sonst ist die folgende Assertion
+    // vom Server-Roundtrip abhaengig (pre + textarea zeigen dann beide den Marker).
+    await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().includes('/test-cases/') && r.request().method() === 'PUT',
+      ),
+      block.getByRole('button', { name: 'Marker speichern' }).click(),
+    ])
+    await expect(block.locator('pre', { hasText: 'E2E-Marker' })).toBeVisible()
 
     await page.reload()
     const reloaded = page.locator('details:has(#markers-1)')
