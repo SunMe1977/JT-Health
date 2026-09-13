@@ -4,10 +4,12 @@ import type {
   AiModels,
   AuditEntry,
   Communication,
+  DashboardAppointment,
   DashboardSummary,
   Document,
   EvaluationTestCase,
   LoginResponse,
+  OpenDocument,
   PatientDetail,
   PatientSummary,
   PromptEntry,
@@ -90,6 +92,11 @@ export const api = {
   patients: () => request<PatientSummary[]>('/patients'),
   patient: (id: number, signal?: AbortSignal) =>
     request<PatientDetail>(`/patients/${id}`, { signal }),
+  createPatient: (firstName: string, lastName: string) =>
+    request<PatientSummary>('/patients', {
+      method: 'POST',
+      body: JSON.stringify({ firstName, lastName }),
+    }),
 
   addAppointment: (patientId: number, occursAt: string, reason: string) =>
     request(`/patients/${patientId}/appointments`, { method: 'POST', body: JSON.stringify({ occursAt, reason }) }),
@@ -110,6 +117,9 @@ export const api = {
     request<Document>(`/patients/${patientId}/documents/${documentId}/reject`, { method: 'POST' }),
 
   dashboard: () => request<DashboardSummary>('/dashboard/summary'),
+  dashboardAppointments: (days = 30) =>
+    request<DashboardAppointment[]>(`/dashboard/appointments?days=${days}`),
+  dashboardOpenDocuments: () => request<OpenDocument[]>('/dashboard/open-documents'),
   audit: (limit?: number) => request<AuditEntry[]>(`/audit${limit != null ? `?limit=${limit}` : ''}`),
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),

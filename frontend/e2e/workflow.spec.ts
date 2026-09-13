@@ -13,11 +13,12 @@ test.describe('Demo-Workflow', () => {
     await expect(page.locator('.stat .value').first()).toBeVisible()
 
     await page.goto('/patients')
-    const lukasRow = page.locator('tr', { hasText: 'Lukas Berger' })
-    await expect(lukasRow).toBeVisible()
-    await lukasRow.getByRole('link', { name: 'Öffnen' }).click()
+    const lukasCard = page.locator('.patient-card', { hasText: 'Lukas Berger' })
+    await expect(lukasCard).toBeVisible()
+    await lukasCard.getByRole('link', { name: 'Details →' }).click()
 
     await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Dokumentation' }).click()
 
     await page.getByPlaceholder(/z\. B\.: Patient klagt/).fill(
       'Patient klagt über Schmerzen im unteren Rücken beim Heben. Heute Mobilisation der LWS und Kräftigung der Rumpfmuskulatur durchgeführt. Verträgt Übungen gut.',
@@ -37,6 +38,6 @@ test.describe('Demo-Workflow', () => {
     await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
     await expect(page.getByText('KI-Entwurf erstellt').first()).toBeVisible()
     await expect(page.getByText('Freigegeben').first()).toBeVisible()
-    await expect(page.locator('tr', { hasText: 'Lukas Berger' }).first()).toBeVisible()
+    await expect(page.getByText('Lukas Berger').first()).toBeVisible()
   })
 })

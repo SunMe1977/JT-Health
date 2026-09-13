@@ -15,59 +15,39 @@ export default function AuditLog() {
   return (
     <>
       <h2>Audit Log</h2>
-      <p className="muted">Nachvollziehbar: Wer hat wann was getan – nur Daten der eigenen Organisation.</p>
+      <p className="muted">
+        Audit Trail – nachvollziehbar, wer was wann mit der KI gemacht hat. Nur Daten der eigenen
+        Organisation.
+      </p>
       {error && (
         <div className="error" role="alert">
           {error}
         </div>
       )}
       {loading && <p className="muted">Lade …</p>}
-      {!loading && (
-        <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Zeitpunkt</th>
-                <th>Wer</th>
-                <th>Aktion</th>
-                <th>Ressource</th>
-                <th>Patient</th>
-                <th>KI-Modell</th>
-                <th>Prompt-Version</th>
-                <th>Detail</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  <td>{formatDateTime(row.createdAt)}</td>
-                  <td>
-                    {row.actor}
-                    {row.actorUserId ? <span className="muted"> (#{row.actorUserId})</span> : null}
-                  </td>
-                  <td>
-                    <span className={`badge ${auditActionClass(row.action)}`}>
-                      {auditActionLabel(row.action)}
-                    </span>
-                  </td>
-                  <td>
-                    {row.entityType && row.entityId ? `${row.entityType} #${row.entityId}` : '–'}
-                  </td>
-                  <td>{row.patientName ?? '–'}</td>
-                  <td>{row.model ?? '–'}</td>
-                  <td>{row.promptVersion ?? '–'}</td>
-                  <td>{row.detail}</td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="muted">
-                    Keine Einträge vorhanden
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {!loading && rows.length === 0 && <div className="card muted">Keine Einträge vorhanden</div>}
+      {!loading && rows.length > 0 && (
+        <div className="card">
+          <ul className="timeline">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <span className="timeline-time">{formatDateTime(row.createdAt)}</span>
+                <div className="timeline-body">
+                  <span className={`badge ${auditActionClass(row.action)}`}>
+                    {auditActionLabel(row.action)}
+                  </span>
+                  <span>
+                    <b>{row.actor}</b>
+                    {row.patientName ? ` · ${row.patientName}` : ''}
+                    {row.entityType && row.entityId ? ` · ${row.entityType} #${row.entityId}` : ''}
+                  </span>
+                  <span className="timeline-meta">
+                    {[row.model, row.promptVersion, row.detail].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </>

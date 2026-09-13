@@ -4,26 +4,50 @@ import { defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
-import type { AuditEntry, DashboardSummary } from '../types'
+import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument } from '../types'
+
+function greeting(): string {
+  const hour = new Date().getHours()
+  if (hour < 11) return 'Guten Morgen'
+  if (hour < 18) return 'Guten Tag'
+  return 'Guten Abend'
+}
+
+function isToday(value: string): boolean {
+  const d = new Date(value)
+  const now = new Date()
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+}
 
 export default function Dashboard() {
   const { user } = useAuth()
   const ability = defineAbilitiesFor(user)
   const canReadAudit = ability.can('read', 'Audit')
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
+  const [appointments, setAppointments] = useState<DashboardAppointment[]>([])
+  const [drafts, setDrafts] = useState<OpenDocument[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     api.dashboard().then(setSummary).catch((e: Error) => setError(e.message))
+    api.dashboardAppointments(30).then(setAppointments).catch(() => undefined)
+    api.dashboardOpenDocuments().then(setDrafts).catch(() => undefined)
     if (canReadAudit) {
       api.audit(8).then(setAudit).catch(() => undefined)
     }
   }, [canReadAudit])
 
+  const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
+  const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
+
   return (
     <>
       <h2>Dashboard</h2>
+      <p className="muted" style={{ marginTop: -8 }}>
+        {greeting()}
+        {user ? `, ${user.displayName}` : ''} – AI-gestützte Praxisorganisation und Dokumentation
+      </p>
       {error && (
         <div className="error" role="alert">
           {error}
@@ -36,38 +60,90 @@ export default function Dashboard() {
             <div className="value">{summary.patients}</div>
           </div>
           <div className="card stat">
-            <h3>Offene Dokumentationen</h3>
+            <h3>Termine heute</h3>
+            <div className="value">{todayCount}</div>
+          </div>
+          <div className="card stat">
+            <h3>Dokumentationsentwürfe</h3>
             <div className="value">{summary.openDocuments}</div>
           </div>
           <div className="card stat">
-            <h3>Ausstehende Freigaben</h3>
+            <h3>Freigaben ausstehend</h3>
             <div className="value">{summary.pendingApprovals}</div>
-          </div>
-          <div className="card stat">
-            <h3>AI-Aktivitäten</h3>
-            <div className="value">{summary.aiActivities}</div>
           </div>
         </div>
       )}
 
-      <h3 className="section-title">Schnellzugriff</h3>
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))' }}>
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}>
         <div className="card">
-          <b>Patienten verwalten</b>
-          <p className="muted">Stammdaten, Termine und Notizen der Patienten.</p>
-          <Link className="link-btn" to="/patients">
-            Zu den Patienten
-          </Link>
-        </div>
-        {canReadAudit && (
-          <div className="card">
-            <b>Audit Log</b>
-            <p className="muted">Wer hat wann welchen AI-Workflow ausgeführt?</p>
-            <Link className="link-btn" to="/audit">
-              Audit öffnen
+          <b>Heute</b>
+          {todayList.length === 0 && <p className="muted">Heute keine Termine.</p>}
+          {todayList.length > 0 && (
+            <table>
+              <thead>
+                <tr>
+                  <th>Zeit</th>
+                  <th>Patient</th>
+                  <th>Termin</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {todayList.map((a) => {
+                  const past = new Date(a.occursAt).getTime() < Date.now()
+                  return (
+                    <tr key={a.id}>
+                      <td>
+                        {new Date(a.occursAt).toLocaleTimeString('de-DE', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </td>
+                      <td>
+                        <Link to={`/patients/${a.patientId}`}>{a.patientName}</Link>
+                      </td>
+                      <td className="muted">{a.reason ?? '–'}</td>
+                      <td>
+                        <span className={`badge ${past ? 'approved' : 'pending'}`}>
+                          {past ? '✓' : 'Offen'}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+          <div className="row" style={{ marginTop: 10 }}>
+            <Link className="link-btn" to="/appointments">
+              Alle Termine
             </Link>
           </div>
-        )}
+        </div>
+        <div className="card">
+          <b>
+            <span className="dot" aria-hidden="true" />
+            AI Documentation
+          </b>
+          <p className="muted">
+            {summary ? `${summary.openDocuments} Entwürfe warten auf fachliche Prüfung` : 'Entwürfe werden geladen …'}
+          </p>
+          {drafts.slice(0, 3).map((d) => (
+            <div key={d.id} style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
+              <Link to={`/patients/${d.patientId}`}>
+                <b>{d.patientName}</b>
+              </Link>
+              <div className="muted" style={{ fontSize: 12 }}>
+                {d.aiProvider}/{d.aiModel}
+              </div>
+            </div>
+          ))}
+          <div className="row" style={{ marginTop: 10 }}>
+            <Link className="link-btn" to="/documents">
+              Entwürfe ansehen →
+            </Link>
+          </div>
+        </div>
       </div>
 
       {canReadAudit && audit.length > 0 && (

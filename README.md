@@ -85,8 +85,9 @@ oder mit echten Patientendaten kombiniert werden.
 
 ## Demo-Workflow
 
-Therapeut öffnet Patienten → gibt Behandlungsnotizen ein →
-„Dokumentationsentwurf erstellen“ → strukturierter Entwurf (DeepSeek) →
+Sidebar-Navigation (rollenabhängig): Dashboard, Patienten, Termine, AI Dokumentation,
+Audit Log, Administration. Therapeut öffnet Patienten → gibt Behandlungsnotizen ein →
+„Dokumentationsentwurf erstellen“ → strukturierter Entwurf (mit Provider-/Modell-/Prompt-Nachweis) →
 Bearbeiten / Freigeben / Ablehnen → Eintrag im Audit-Log
 (Wer, wann, welches Modell, welche Prompt-Version, Freigabestatus).
 

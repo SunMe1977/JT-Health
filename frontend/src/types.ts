@@ -65,6 +65,24 @@ export interface DashboardSummary {
   aiActivities: number
 }
 
+export interface DashboardAppointment {
+  id: number
+  patientId: number
+  patientName: string
+  occursAt: string
+  reason: string | null
+}
+
+export interface OpenDocument {
+  id: number
+  patientId: number
+  patientName: string
+  aiProvider: string
+  aiModel: string
+  status: string
+  createdAt: string
+}
+
 export interface AuditEntry {
   id: number
   actorUserId: number | null

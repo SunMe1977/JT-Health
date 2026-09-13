@@ -50,6 +50,12 @@ class RbacMatrixTest {
         new Case("Dashboard sichtbar", "admin", "GET", "/api/dashboard/summary", null, 200),
         new Case("Dashboard sichtbar", "therapeut", "GET", "/api/dashboard/summary", null, 200),
         new Case("Dashboard sichtbar", "mitarbeiter", "GET", "/api/dashboard/summary", null, 200),
+        new Case("Dashboard-Termine sichtbar", "admin", "GET", "/api/dashboard/appointments", null, 200),
+        new Case("Dashboard-Termine sichtbar", "therapeut", "GET", "/api/dashboard/appointments", null, 200),
+        new Case("Dashboard-Termine sichtbar", "mitarbeiter", "GET", "/api/dashboard/appointments", null, 200),
+        new Case("Offene Entwuerfe sichtbar", "admin", "GET", "/api/dashboard/open-documents", null, 200),
+        new Case("Offene Entwuerfe sichtbar", "therapeut", "GET", "/api/dashboard/open-documents", null, 200),
+        new Case("Offene Entwuerfe sichtbar", "mitarbeiter", "GET", "/api/dashboard/open-documents", null, 200),
 
         new Case("Audit-Log lesbar fuer ADMIN", "admin", "GET", "/api/audit", null, 200),
         new Case("Audit-Log lesbar fuer THERAPIST", "therapeut", "GET", "/api/audit", null, 200),

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
@@ -36,6 +36,7 @@ export default function PatientDetail() {
   const [generating, setGenerating] = useState(false)
   const [aiModels, setAiModels] = useState<AiModels | null>(null)
   const [selectedModel, setSelectedModel] = useState('')
+  const [tab, setTab] = useState<'overview' | 'docs' | 'appointments' | 'comm'>('overview')
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
   const [docBusy, setDocBusy] = useState(false)
@@ -139,6 +140,7 @@ export default function PatientDetail() {
     setGenerating(false)
     setAiModels(null)
     setSelectedModel('')
+    setTab('overview')
     }
   }
 
@@ -281,15 +283,15 @@ export default function PatientDetail() {
 
   return (
     <>
+      <Link className="back-link" to="/patients">
+        ← Patienten
+      </Link>
       <h2>
         {detail.firstName} {detail.lastName}
       </h2>
-      <div className="card">
-        <b>Stammdaten</b>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          Organisation: {detail.organisation} · Patient-ID: {detail.id}
-        </p>
-      </div>
+      <p className="muted" style={{ marginTop: -8 }}>
+        Patient-ID: {detail.id} · Organisation: {detail.organisation}
+      </p>
 
       {actionError && (
         <div className="error" role="alert">
@@ -304,263 +306,342 @@ export default function PatientDetail() {
         </div>
       )}
 
-      {canGenerate && (
+      <div className="tabs" role="tablist" aria-label="Patientenbereiche">
+        <button
+          role="tab"
+          aria-selected={tab === 'overview'}
+          className={tab === 'overview' ? 'active' : ''}
+          onClick={() => setTab('overview')}
+        >
+          Übersicht
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'docs'}
+          className={tab === 'docs' ? 'active' : ''}
+          onClick={() => setTab('docs')}
+        >
+          Dokumentation
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'appointments'}
+          className={tab === 'appointments' ? 'active' : ''}
+          onClick={() => setTab('appointments')}
+        >
+          Termine
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'comm'}
+          className={tab === 'comm' ? 'active' : ''}
+          onClick={() => setTab('comm')}
+        >
+          Kommunikation
+        </button>
+      </div>
+
+      {tab === 'overview' && (
         <>
-          <h3 className="section-title">AI-Dokumentation</h3>
           <div className="card">
-            <label htmlFor="notes-input">Behandlungsnotizen (Eingabe)</label>
-            <textarea
-              id="notes-input"
-              placeholder="z. B.: Patient klagt über Schmerzen im Knie beim Treppensteigen. Heute Mobilisation und Kräftigung durchgeführt …"
-              value={notesInput}
-              onChange={(e) => setNotesInput(e.target.value)}
-            />
-            {aiModels && aiModels.activeProvider === 'kilo' && aiModels.models.length > 0 && (
+            <b>Stammdaten</b>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              Organisation: {detail.organisation} · Patient-ID: {detail.id}
+            </p>
+          </div>
+
+          <h3 className="section-title">Notizen</h3>
+          <div className="card">
+            {detail.notes.length === 0 && <p className="muted">Keine Notizen vorhanden.</p>}
+            {detail.notes.map((n) => (
+              <div key={n.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
+                <p style={{ margin: 0 }}>{n.body}</p>
+                <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  {n.author ?? '–'} · {formatDateTime(n.createdAt)}
+                </div>
+              </div>
+            ))}
+            {canWriteNotes && (
               <>
-                <label htmlFor="kilo-model-select">KI-Modell (Kilo)</label>
-                <select
-                  id="kilo-model-select"
-                  value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
-                  style={{ maxWidth: 480 }}
-                >
-                  {aiModels.models.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                      {m === aiModels.defaultModel ? ' (gespeichert)' : ''}
-                    </option>
-                  ))}
-                </select>
-                {selectedModel.startsWith('nvidia/') && (
-                  <p className="muted" style={{ margin: '4px 0 0' }}>
-                    Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert
-                    übertragen, keine Klarnamen.
-                  </p>
-                )}
+                <label htmlFor="new-note" className="sr-only">
+                  Neue Notiz
+                </label>
+                <textarea
+                  id="new-note"
+                  style={{ marginTop: 12 }}
+                  placeholder="Neue Notiz …"
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                />
+                <div className="row" style={{ marginTop: 8 }}>
+                  <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
+                    Notiz speichern
+                  </button>
+                </div>
               </>
             )}
-            <div className="row" style={{ marginTop: 10 }}>
-              <button onClick={generate} disabled={generating || !notesInput.trim()}>
-                {generating ? 'Entwurf wird erstellt …' : 'Dokumentationsentwurf erstellen'}
+          </div>
+        </>
+      )}
+
+      {tab === 'docs' && (
+        <>
+          {canGenerate && (
+            <div className="card">
+              <b>
+                <span className="dot" aria-hidden="true" />
+                AI-Dokumentation <span className="muted">● Ready</span>
+              </b>
+              <label htmlFor="notes-input">Behandlungsnotizen (Eingabe)</label>
+              <textarea
+                id="notes-input"
+                placeholder="z. B.: Patient klagt über Schmerzen im Knie beim Treppensteigen. Heute Mobilisation und Kräftigung durchgeführt …"
+                value={notesInput}
+                onChange={(e) => setNotesInput(e.target.value)}
+              />
+              {aiModels && aiModels.activeProvider === 'kilo' && aiModels.models.length > 0 && (
+                <>
+                  <label htmlFor="kilo-model-select">KI-Modell (Kilo)</label>
+                  <select
+                    id="kilo-model-select"
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    style={{ maxWidth: 480 }}
+                  >
+                    {aiModels.models.map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                        {m === aiModels.defaultModel ? ' (gespeichert)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedModel.startsWith('nvidia/') && (
+                    <p className="muted" style={{ margin: '4px 0 0' }}>
+                      Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert
+                      übertragen, keine Klarnamen.
+                    </p>
+                  )}
+                </>
+              )}
+              <div className="row" style={{ marginTop: 10 }}>
+                <button onClick={generate} disabled={generating || !notesInput.trim()}>
+                  {generating ? 'Entwurf wird erstellt …' : 'Dokumentationsentwurf erstellen'}
+                </button>
+              </div>
+              <div className="hint-bar">
+                KI erstellt nur Entwürfe – fachliche Prüfung erforderlich. Die Freigabe bleibt bei
+                Therapeut/Admin (Human-in-the-loop).
+              </div>
+            </div>
+          )}
+
+          {activeDoc && canGenerate && (
+            <div className="card" style={{ marginTop: 16, borderColor: 'var(--primary)' }}>
+              <b>Strukturierter Entwurf</b>{' '}
+              <span className="badge action">✓ Generiert – AI</span>
+              <dl className="meta-grid">
+                <div>
+                  <dt>Provider</dt>
+                  <dd>{activeDoc.aiProvider}</dd>
+                </div>
+                <div>
+                  <dt>Modell</dt>
+                  <dd>{activeDoc.aiModel}</dd>
+                </div>
+                <div>
+                  <dt>Prompt</dt>
+                  <dd>{activeDoc.promptVersion ?? '–'}</dd>
+                </div>
+              </dl>
+              <textarea
+                aria-label="Entwurfstext"
+                readOnly={!editable}
+                style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
+                value={activeDoc.content ?? activeDoc.aiDraft}
+                onChange={(e) => setActiveDoc({ ...activeDoc, content: e.target.value })}
+              />
+              <div className="row" style={{ marginTop: 10 }}>
+                <button
+                  disabled={docBusy}
+                  onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
+                >
+                  Freigeben
+                </button>
+                <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
+                  Bearbeiten
+                </button>
+                <button className="danger" disabled={docBusy} onClick={() => rejectDoc(activeDoc)}>
+                  Ablehnen
+                </button>
+              </div>
+            </div>
+          )}
+
+          <h3 className="section-title">Dokumentationshistorie</h3>
+          {detail.documents.length === 0 && (
+            <div className="card muted">Noch keine Dokumentation vorhanden.</div>
+          )}
+          <div className="grid">
+            {detail.documents.map((doc) => (
+              <div className="card" key={doc.id}>
+                <div className="patient-row">
+                  <b>Dokumentation #{doc.id}</b>
+                  <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
+                  {doc.aiProvider}/{doc.aiModel} · {doc.promptVersion ?? 'ohne Version'} ·{' '}
+                  {formatDateTime(doc.createdAt)} · von {doc.createdBy}
+                  {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''}
+                </div>
+                <pre className="draft">{doc.content ?? doc.aiDraft}</pre>
+                {canManageDocument(ability, doc) && (
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <button disabled={docBusy} onClick={() => approveDoc(doc)}>
+                      Freigeben
+                    </button>
+                    <button className="secondary" disabled={docBusy} onClick={() => openDocForEdit(doc)}>
+                      Bearbeiten
+                    </button>
+                    <button className="danger" disabled={docBusy} onClick={() => rejectDoc(doc)}>
+                      Ablehnen
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === 'appointments' && (
+        <>
+          <h3 className="section-title" style={{ marginTop: 0 }}>
+            Termine
+          </h3>
+          <div className="card">
+            {detail.appointments.length === 0 && <p className="muted">Keine Termine vorhanden.</p>}
+            <table>
+              <tbody>
+                {detail.appointments.map((a) => (
+                  <tr key={a.id}>
+                    <td style={{ width: 170 }}>{formatDateTime(a.occursAt)}</td>
+                    <td>{a.reason ?? '–'}</td>
+                    <td className="muted" style={{ width: 160 }}>
+                      von {a.createdBy ?? '–'} · {formatDate(a.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="row" style={{ marginTop: 12 }}>
+              <label htmlFor="appointment-at" className="sr-only">
+                Terminzeitpunkt
+              </label>
+              <input
+                id="appointment-at"
+                type="datetime-local"
+                value={appointmentAt}
+                onChange={(e) => setAppointmentAt(e.target.value)}
+              />
+              <label htmlFor="appointment-reason" className="sr-only">
+                Grund / Bemerkung
+              </label>
+              <input
+                id="appointment-reason"
+                style={{ flex: 1 }}
+                placeholder="Grund / Bemerkung"
+                value={appointmentReason}
+                onChange={(e) => setAppointmentReason(e.target.value)}
+              />
+              <button className="secondary" onClick={addAppointment} disabled={appointmentBusy}>
+                Termin anlegen
               </button>
             </div>
           </div>
         </>
       )}
 
-      {activeDoc && canGenerate && (
-        <div className="card" style={{ marginTop: 16, borderColor: 'var(--primary)' }}>
-          <b>Strukturierter Entwurf</b>{' '}
-          <span className="muted">
-            ({activeDoc.aiProvider} / {activeDoc.aiModel} · {activeDoc.promptVersion})
-          </span>
-          <textarea
-            aria-label="Entwurfstext"
-            readOnly={!editable}
-            style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
-            value={activeDoc.content ?? activeDoc.aiDraft}
-            onChange={(e) => setActiveDoc({ ...activeDoc, content: e.target.value })}
-          />
-          <div className="row" style={{ marginTop: 10 }}>
-            <button
-              disabled={docBusy}
-              onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
-            >
-              Freigeben
-            </button>
-            <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
-              Bearbeiten
-            </button>
-            <button className="danger" disabled={docBusy} onClick={() => rejectDoc(activeDoc)}>
-              Ablehnen
-            </button>
-          </div>
-        </div>
-      )}
-
-      <h3 className="section-title">Termine</h3>
-      <div className="card">
-        {detail.appointments.length === 0 && <p className="muted">Keine Termine vorhanden.</p>}
-        <table>
-          <tbody>
-            {detail.appointments.map((a) => (
-              <tr key={a.id}>
-                <td style={{ width: 170 }}>{formatDateTime(a.occursAt)}</td>
-                <td>{a.reason ?? '–'}</td>
-                <td className="muted" style={{ width: 160 }}>
-                  von {a.createdBy ?? '–'} · {formatDate(a.createdAt)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="row" style={{ marginTop: 12 }}>
-          <label htmlFor="appointment-at" className="sr-only">
-            Terminzeitpunkt
-          </label>
-          <input
-            id="appointment-at"
-            type="datetime-local"
-            value={appointmentAt}
-            onChange={(e) => setAppointmentAt(e.target.value)}
-          />
-          <label htmlFor="appointment-reason" className="sr-only">
-            Grund / Bemerkung
-          </label>
-          <input
-            id="appointment-reason"
-            style={{ flex: 1 }}
-            placeholder="Grund / Bemerkung"
-            value={appointmentReason}
-            onChange={(e) => setAppointmentReason(e.target.value)}
-          />
-          <button className="secondary" onClick={addAppointment} disabled={appointmentBusy}>
-            Termin anlegen
-          </button>
-        </div>
-      </div>
-
-      <h3 className="section-title">Notizen</h3>
-      <div className="card">
-        {detail.notes.length === 0 && <p className="muted">Keine Notizen vorhanden.</p>}
-        {detail.notes.map((n) => (
-          <div key={n.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
-            <p style={{ margin: 0 }}>{n.body}</p>
-            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-              {n.author ?? '–'} · {formatDateTime(n.createdAt)}
-            </div>
-          </div>
-        ))}
-        {canWriteNotes && (
-          <>
-            <label htmlFor="new-note" className="sr-only">
-              Neue Notiz
-            </label>
-            <textarea
-              id="new-note"
-              style={{ marginTop: 12 }}
-              placeholder="Neue Notiz …"
-              value={newNote}
-              onChange={(e) => setNewNote(e.target.value)}
-            />
-            <div className="row" style={{ marginTop: 8 }}>
-              <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
-                Notiz speichern
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      <h3 className="section-title">Dokumentationshistorie</h3>
-      {detail.documents.length === 0 && (
-        <div className="card muted">Noch keine Dokumentation vorhanden.</div>
-      )}
-      <div className="grid">
-        {detail.documents.map((doc) => (
-          <div className="card" key={doc.id}>
-            <div className="patient-row">
-              <b>Dokumentation #{doc.id}</b>
-              <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
-            </div>
-            <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-              {doc.aiProvider}/{doc.aiModel} · {doc.promptVersion ?? 'ohne Version'} ·{' '}
-              {formatDateTime(doc.createdAt)} · von {doc.createdBy}
-              {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''}
-            </div>
-            <pre className="draft">{doc.content ?? doc.aiDraft}</pre>
-            {canManageDocument(ability, doc) && (
-              <div className="row" style={{ marginTop: 10 }}>
-                <button disabled={docBusy} onClick={() => approveDoc(doc)}>
-                  Freigeben
-                </button>
-                <button className="secondary" disabled={docBusy} onClick={() => openDocForEdit(doc)}>
-                  Bearbeiten
-                </button>
-                <button className="danger" disabled={docBusy} onClick={() => rejectDoc(doc)}>
-                  Ablehnen
+      {tab === 'comm' && (
+        <>
+          <h3 className="section-title" style={{ marginTop: 0 }}>
+            Patientenkommunikation
+          </h3>
+          <div className="card">
+            {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
+              <div className="row" style={{ marginBottom: 12 }}>
+                <button onClick={generateComm} disabled={commBusy}>
+                  Patienten-Zusammenfassung erstellen (KI)
                 </button>
               </div>
             )}
-          </div>
-        ))}
-      </div>
-
-      <h3 className="section-title">Patientenkommunikation</h3>
-      <div className="card">
-        {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
-          <div className="row" style={{ marginBottom: 12 }}>
-            <button onClick={generateComm} disabled={commBusy}>
-              Patienten-Zusammenfassung erstellen (KI)
-            </button>
-          </div>
-        )}
-        {activeComm && (
-          <>
-            <label htmlFor="comm-subject">Betreff</label>
-            <input
-              id="comm-subject"
-              value={commSubject}
-              onChange={(e) => setCommSubject(e.target.value)}
-              readOnly={activeComm.status !== 'DRAFT'}
-            />
-            <label htmlFor="comm-body">Text</label>
-            <textarea
-              id="comm-body"
-              value={commBody}
-              onChange={(e) => setCommBody(e.target.value)}
-              readOnly={activeComm.status !== 'DRAFT'}
-            />
-            {activeComm.status === 'DRAFT' && (
-              <div className="row" style={{ marginTop: 10 }}>
-                <button onClick={() => approveComm()} disabled={commBusy}>
-                  Freigeben
-                </button>
-              </div>
-            )}
-            {activeComm.status === 'APPROVED' && (
-              <div className="row" style={{ marginTop: 10 }}>
-                <button onClick={() => sendComm()} disabled={commBusy}>
-                  Versenden (MOCK)
-                </button>
-              </div>
-            )}
-          </>
-        )}
-        {comms.length === 0 && <p className="muted">Noch keine Patienteninformationen.</p>}
-        {comms.map((c) => (
-          <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
-            <div className="patient-row">
-              <b>{c.subject}</b>
-              <span className={`badge ${c.status.toLowerCase()}`}>{commStatusLabel(c.status)}</span>
-            </div>
-            <p style={{ margin: '6px 0 0' }}>{c.body}</p>
-            <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-              {c.deliveryMethod}
-              {c.sentAt ? ` · ${formatDateTime(c.sentAt)}` : ''}
-            </div>
-            {(c.status === 'DRAFT' || c.status === 'APPROVED') && (
-              <div className="row" style={{ marginTop: 8 }}>
-                {c.status === 'DRAFT' && (
-                  <>
-                    <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
-                      Bearbeiten
-                    </button>
-                    <button disabled={commBusy} onClick={() => approveComm(c)}>
+            {activeComm && (
+              <>
+                <label htmlFor="comm-subject">Betreff</label>
+                <input
+                  id="comm-subject"
+                  value={commSubject}
+                  onChange={(e) => setCommSubject(e.target.value)}
+                  readOnly={activeComm.status !== 'DRAFT'}
+                />
+                <label htmlFor="comm-body">Text</label>
+                <textarea
+                  id="comm-body"
+                  value={commBody}
+                  onChange={(e) => setCommBody(e.target.value)}
+                  readOnly={activeComm.status !== 'DRAFT'}
+                />
+                {activeComm.status === 'DRAFT' && (
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <button onClick={() => approveComm()} disabled={commBusy}>
                       Freigeben
                     </button>
-                  </>
+                  </div>
                 )}
-                {c.status === 'APPROVED' && (
-                  <button disabled={commBusy} onClick={() => sendComm(c)}>
-                    Versenden (MOCK)
-                  </button>
+                {activeComm.status === 'APPROVED' && (
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <button onClick={() => sendComm()} disabled={commBusy}>
+                      Versenden (MOCK)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+            {comms.length === 0 && <p className="muted">Noch keine Patienteninformationen.</p>}
+            {comms.map((c) => (
+              <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
+                <div className="patient-row">
+                  <b>{c.subject}</b>
+                  <span className={`badge ${c.status.toLowerCase()}`}>{commStatusLabel(c.status)}</span>
+                </div>
+                <p style={{ margin: '6px 0 0' }}>{c.body}</p>
+                <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                  {c.deliveryMethod}
+                  {c.sentAt ? ` · ${formatDateTime(c.sentAt)}` : ''}
+                </div>
+                {(c.status === 'DRAFT' || c.status === 'APPROVED') && (
+                  <div className="row" style={{ marginTop: 8 }}>
+                    {c.status === 'DRAFT' && (
+                      <>
+                        <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
+                          Bearbeiten
+                        </button>
+                        <button disabled={commBusy} onClick={() => approveComm(c)}>
+                          Freigeben
+                        </button>
+                      </>
+                    )}
+                    {c.status === 'APPROVED' && (
+                      <button disabled={commBusy} onClick={() => sendComm(c)}>
+                        Versenden (MOCK)
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
-            )}
+            ))}
           </div>
-        ))}
-      </div>
+        </>
+      )}
     </>
   )
 }

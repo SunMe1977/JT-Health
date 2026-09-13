@@ -140,6 +140,55 @@ export default function Admin() {
       <p className="muted">Verwaltung von Benutzern, Prompt-Versionen und AI-Providern.</p>
       {error && <div className="error">{error}</div>}
 
+      <div className="grid stats">
+        <div className="card stat">
+          <h3>AI Provider</h3>
+          <div className="value" style={{ fontSize: 22 }}>
+            {providers.find((p) => p.current)?.name ?? '–'}
+          </div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            <span className="dot" aria-hidden="true" />
+            Connected
+          </span>
+        </div>
+        <div className="card stat">
+          <h3>AI Modell</h3>
+          <div className="value" style={{ fontSize: 15, wordBreak: 'break-all' }}>
+            {aiModels?.defaultModel ?? providers.find((p) => p.current)?.model ?? '–'}
+          </div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {aiModels ? `${aiModels.models.length} Free-Modelle konfiguriert` : '–'}
+          </span>
+        </div>
+        <div className="card stat">
+          <h3>Prompt Version</h3>
+          <div className="value" style={{ fontSize: 22 }}>
+            {prompts.find((p) => p.active) ? `v${prompts.find((p) => p.active)?.version}` : '–'}
+          </div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {prompts.some((p) => p.active) ? (
+              <>
+                <span className="dot" aria-hidden="true" />
+                Active
+              </>
+            ) : (
+              '–'
+            )}
+          </span>
+        </div>
+        <div className="card stat">
+          <h3>Regression</h3>
+          <div className="value" style={{ fontSize: 22 }}>
+            {evaluations.length === 0
+              ? '–'
+              : `${evaluations.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length} / ${evaluations.length}`}
+          </div>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {evaluations.length === 0 ? 'noch kein Lauf' : 'bestanden (PASS/ACCEPTED)'}
+          </span>
+        </div>
+      </div>
+
       <h3 className="section-title">Benutzer</h3>
       <table>
         <thead>

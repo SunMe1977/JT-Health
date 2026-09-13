@@ -17,6 +17,9 @@ public interface DocumentationRepository extends JpaRepository<Documentation, Lo
 
     long countByOrganisationIdAndStatus(Long organisationId, DocumentStatus status);
 
+    List<Documentation> findTop20ByOrganisationIdAndStatusOrderByCreatedAtDesc(
+        Long organisationId, DocumentStatus status);
+
     long deleteByOrganisationIdAndPatientId(Long organisationId, Long patientId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

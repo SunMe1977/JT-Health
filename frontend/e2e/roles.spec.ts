@@ -28,12 +28,13 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await expect(page.getByRole('navigation').getByText('Audit Log')).toHaveCount(0)
 
     await page.goto('/patients')
-    await page.locator('tr', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Öffnen' }).click()
-
+    await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()
     await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
+
     await expect(page.getByText('AI-Dokumentation')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Dokumentationsentwurf erstellen' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Notiz speichern' })).toHaveCount(0)
+    await page.getByRole('tab', { name: 'Termine' }).click()
     await expect(page.getByRole('button', { name: 'Termin anlegen' })).toBeVisible()
   })
 
