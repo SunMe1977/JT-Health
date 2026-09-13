@@ -104,4 +104,42 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     await page.goto('/patients')
     await expect(page.locator('.patient-card .avatar').first()).toBeVisible()
   })
+
+  test('Tagesablauf zeigt den Praxistag', async ({ page }) => {
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await expect(page.getByText('Tagesablauf')).toBeVisible()
+  })
+
+  test('Demo-Fall spielt den Ablauf ab', async ({ page }) => {
+    test.setTimeout(120_000)
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await page.getByRole('button', { name: 'Demo-Fall abspielen' }).click()
+    await expect(page.getByText('Demo-Fall abgeschlossen')).toBeVisible({ timeout: 60_000 })
+    await page.getByRole('link', { name: /Zum Demo-Patienten/ }).click()
+    await expect(page.getByRole('heading', { name: /Demo Fall/ })).toBeVisible()
+  })
+
+  test('Eingabe und Entwurf im Vergleich mit Struktur-Check', async ({ page }) => {
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await page.goto('/patients/1')
+    await expect(page.getByRole('heading', { name: 'Anna Mayer' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Dokumentation' }).click()
+    const card = page.locator('.card', { hasText: 'Dokumentation #' }).first()
+    await expect(card.getByText('Struktur-Check')).toBeVisible()
+    await card.getByRole('tab', { name: 'Vergleich' }).click()
+    await expect(card.getByText('Eingabe', { exact: true })).toBeVisible()
+    await expect(card.getByText('Entwurf', { exact: true })).toBeVisible()
+  })
+
+  test('Arztbrief lässt sich öffnen und schließen', async ({ page }) => {
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await page.goto('/patients/1')
+    await page.getByRole('tab', { name: 'Dokumentation' }).click()
+    const cards = page.locator('.card', { hasText: 'Dokumentation #' })
+    const approvedCard = cards.filter({ has: page.locator('.badge.approved') }).first()
+    await approvedCard.getByRole('button', { name: 'Arztbrief drucken' }).click()
+    await expect(page.getByText('Befundbericht / Arztbrief')).toBeVisible()
+    await page.getByRole('button', { name: 'Schließen' }).click()
+    await expect(page.getByText('Befundbericht / Arztbrief')).toHaveCount(0)
+  })
 })

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { Avatar } from '../ui'
+import { Avatar, DocCompare, MarkerChecklist, Modal } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
 import type { AiModels, Communication, Document, PatientDetail } from '../types'
 
@@ -46,6 +46,7 @@ export default function PatientDetail() {
 
   const [comms, setComms] = useState<Communication[]>([])
   const [activeComm, setActiveComm] = useState<Communication | null>(null)
+  const [letterDoc, setLetterDoc] = useState<Document | null>(null)
   const [commSubject, setCommSubject] = useState('')
   const [commBody, setCommBody] = useState('')
   const [commBusy, setCommBusy] = useState(false)
@@ -448,6 +449,11 @@ export default function PatientDetail() {
             <div className="card" style={{ marginTop: 16, borderColor: 'var(--primary)' }}>
               <b>Strukturierter Entwurf</b>{' '}
               <span className="badge action">✓ Generiert – AI</span>
+              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                Herkunft: {activeDoc.aiProvider}/{activeDoc.aiModel} · Prompt{' '}
+                {activeDoc.promptVersion ?? '–'}
+              </div>
+              <MarkerChecklist text={activeDoc.content ?? activeDoc.aiDraft} />
               <dl className="meta-grid">
                 <div>
                   <dt>Provider</dt>
@@ -498,11 +504,19 @@ export default function PatientDetail() {
                   <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-                  {doc.aiProvider}/{doc.aiModel} · {doc.promptVersion ?? 'ohne Version'} ·{' '}
+                  Herkunft: {doc.aiProvider}/{doc.aiModel} · {doc.promptVersion ?? 'ohne Version'} ·{' '}
                   {formatDateTime(doc.createdAt)} · von {doc.createdBy}
                   {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''}
                 </div>
-                <pre className="draft">{doc.content ?? doc.aiDraft}</pre>
+                <DocCompare draft={doc.content ?? doc.aiDraft} source={doc.sourceNotes} />
+                <MarkerChecklist text={doc.content ?? doc.aiDraft} />
+                {doc.status === 'APPROVED' && (
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <button className="secondary" onClick={() => setLetterDoc(doc)}>
+                      Arztbrief drucken
+                    </button>
+                  </div>
+                )}
                 {canManageDocument(ability, doc) && (
                   <div className="row" style={{ marginTop: 10 }}>
                     <button disabled={docBusy} onClick={() => approveDoc(doc)}>
@@ -707,6 +721,44 @@ export default function PatientDetail() {
             </ul>
           </div>
         </>
+      )}
+      {letterDoc && (
+        <Modal title="Arztbrief" onClose={() => setLetterDoc(null)}>
+          <div className="print-letter">
+            <div className="letter-head">
+              <div>
+                <b>{detail.organisation}</b>
+                <br />
+                Physiotherapie-Praxis
+              </div>
+              <div style={{ textAlign: 'right' }}>
+                {new Date().toLocaleDateString('de-DE', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                })}
+              </div>
+            </div>
+            <b>Befundbericht / Arztbrief</b>
+            <div className="letter-meta">
+              Patient: {detail.firstName} {detail.lastName} (ID {detail.id})
+              <br />
+              Dokumentation #{letterDoc.id} · {documentStatusLabel(letterDoc.status)}
+              {letterDoc.approvedBy ? ` · freigegeben von ${letterDoc.approvedBy}` : ''}
+            </div>
+            <pre className="draft">{letterDoc.content ?? letterDoc.aiDraft}</pre>
+            <div className="letter-sign">
+              <div>Unterschrift Praxis</div>
+              <div>Freigegeben von {letterDoc.approvedBy ?? letterDoc.createdBy ?? '–'}</div>
+            </div>
+          </div>
+          <div className="row no-print" style={{ marginTop: 12 }}>
+            <button onClick={() => window.print()}>Drucken</button>
+            <button className="secondary" onClick={() => setLetterDoc(null)}>
+              Schließen
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   )

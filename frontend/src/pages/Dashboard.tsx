@@ -5,6 +5,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import { ErrorPanel, Skeleton, Avatar } from '../ui'
+import DemoPlayer from '../DemoPlayer'
 import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument } from '../types'
 
 function greeting(): string {
@@ -79,6 +80,7 @@ export default function Dashboard() {
       </p>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}
       {loadingSummary && !summary && <Skeleton lines={4} label="Kennzahlen werden geladen" />}
+      {canGenerate && <DemoPlayer />}
       {showOnboarding && (
         <div className="card onboarding">
           <div className="patient-row">
@@ -142,6 +144,54 @@ export default function Dashboard() {
       )}
 
       <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}>
+        <div className="card">
+          <b>Tagesablauf</b>
+          <p className="muted" style={{ margin: '4px 0 8px' }}>
+            Termine und offene Prüfungen für den Praxistag – farblich nach Dringlichkeit.
+          </p>
+          {todayList.length === 0 && drafts.length === 0 && (
+            <p className="muted">Ruhiger Tag: weder Termine noch offene Entwürfe.</p>
+          )}
+          <ul className="timeline">
+            {todayList
+              .slice()
+              .sort((a, b) => new Date(a.occursAt).getTime() - new Date(b.occursAt).getTime())
+              .map((a) => {
+                const past = new Date(a.occursAt).getTime() < Date.now()
+                return (
+                  <li key={`t-${a.id}`}>
+                    <span className="timeline-time">
+                      {new Date(a.occursAt).toLocaleTimeString('de-DE', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                    <div className="timeline-body">
+                      <span className={`badge ${past ? 'approved' : 'pending'}`}>
+                        {past ? 'Erledigt' : 'Anstehend'}
+                      </span>
+                      <span>
+                        <Link to={`/patients/${a.patientId}`}>{a.patientName}</Link>
+                        {a.reason ? ` · ${a.reason}` : ''}
+                      </span>
+                    </div>
+                  </li>
+                )
+              })}
+            {drafts.slice(0, 5).map((d) => (
+              <li key={`d-${d.id}`}>
+                <span className="timeline-time">Prüfung</span>
+                <div className="timeline-body">
+                  <span className="badge pending">Freigabe offen</span>
+                  <span>
+                    <Link to={`/patients/${d.patientId}`}>{d.patientName}</Link> · {d.aiProvider}/
+                    {d.aiModel}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
         <div className="card">
           <b>Heute</b>
           {todayList.length === 0 && <p className="muted">Heute keine Termine.</p>}

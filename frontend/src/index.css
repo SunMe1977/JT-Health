@@ -954,6 +954,132 @@ a.card.stat:hover {
   font-weight: 600;
 }
 
+/* ---------- Struktur-Check ---------- */
+
+.marker-check {
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+.marker-check ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.marker-check li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+.marker-check li.ok {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: var(--success);
+  font-weight: 600;
+}
+
+.marker-check li.missing {
+  color: var(--muted);
+}
+
+/* ---------- Vorher/Nachher ---------- */
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.split > div {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Arztbrief (Druck) ---------- */
+
+.print-letter {
+  background: #fff;
+  color: #0f172a;
+  padding: 8px 4px;
+}
+
+.letter-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 3px double #0f172a;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.letter-meta {
+  font-size: 13px;
+  margin: 10px 0;
+}
+
+.letter-sign {
+  margin-top: 36px;
+  display: flex;
+  gap: 32px;
+  font-size: 13px;
+}
+
+.letter-sign > div {
+  border-top: 1px solid #0f172a;
+  padding-top: 4px;
+  min-width: 180px;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-letter,
+  .print-letter * {
+    visibility: visible;
+  }
+
+  .print-letter {
+    position: fixed;
+    inset: 0;
+    padding: 24px;
+    overflow: visible;
+  }
+
+  .modal-overlay {
+    position: static;
+    background: none;
+    padding: 0;
+  }
+
+  .modal {
+    box-shadow: none;
+    width: 100%;
+    max-width: none;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
 /* ---------- 403 ---------- */
 
 .forbidden-wrap {

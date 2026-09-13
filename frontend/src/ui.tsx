@@ -171,6 +171,84 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   )
 }
 
+/* ---------- Struktur-Check (KI-Herkunft sichtbar machen) ---------- */
+
+const CHECK_SECTIONS = ['Befund', 'Behandlung', 'Verlauf', 'Empfehlung']
+
+export function MarkerChecklist({ text }: { text: string | null | undefined }) {
+  const hay = text ?? ''
+  return (
+    <div className="marker-check">
+      <b>Struktur-Check</b>
+      <ul>
+        {CHECK_SECTIONS.map((s) => {
+          const ok = hay.includes(s)
+          return (
+            <li key={s} className={ok ? 'ok' : 'missing'}>
+              <span aria-hidden="true">{ok ? '✓' : '○'}</span> {s}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
+/* ---------- Vorher/Nachher-Vergleich ---------- */
+
+export function DocCompare({ draft, source }: { draft: string; source: string }) {
+  const [mode, setMode] = useState<'draft' | 'source' | 'split'>('draft')
+  return (
+    <div>
+      <div className="view-toggle" role="tablist" aria-label="Ansicht" style={{ margin: '10px 0' }}>
+        <button
+          role="tab"
+          aria-selected={mode === 'draft'}
+          className={mode === 'draft' ? 'active' : ''}
+          onClick={() => setMode('draft')}
+        >
+          Entwurf
+        </button>
+        <button
+          role="tab"
+          aria-selected={mode === 'source'}
+          className={mode === 'source' ? 'active' : ''}
+          onClick={() => setMode('source')}
+        >
+          Eingabe
+        </button>
+        <button
+          role="tab"
+          aria-selected={mode === 'split'}
+          className={mode === 'split' ? 'active' : ''}
+          onClick={() => setMode('split')}
+        >
+          Vergleich
+        </button>
+      </div>
+      {mode === 'draft' && <pre className="draft">{draft}</pre>}
+      {mode === 'source' && (
+        <>
+          <b>Eingabe</b>
+          <pre className="draft">{source}</pre>
+        </>
+      )}
+      {mode === 'split' && (
+        <div className="split">
+          <div>
+            <b>Eingabe</b>
+            <pre className="draft">{source}</pre>
+          </div>
+          <div>
+            <b>Entwurf</b>
+            <pre className="draft">{draft}</pre>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ---------- Fehlerbox mit Retry ---------- */
 
 export function ErrorPanel({
