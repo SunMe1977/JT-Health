@@ -4,7 +4,7 @@ import { defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
-import { ErrorPanel, Skeleton } from '../ui'
+import { ErrorPanel, Skeleton, Avatar } from '../ui'
 import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument } from '../types'
 
 function greeting(): string {
@@ -68,6 +68,15 @@ export default function Dashboard() {
         {greeting()}
         {user ? `, ${user.displayName}` : ''} – AI-gestützte Praxisorganisation und Dokumentation
       </p>
+      <p className="muted" style={{ marginTop: -8 }}>
+        {new Date().toLocaleDateString('de-DE', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        })}{' '}
+        · {todayCount === 0 ? 'keine Termine heute' : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}
+      </p>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}
       {loadingSummary && !summary && <Skeleton lines={4} label="Kennzahlen werden geladen" />}
       {showOnboarding && (
@@ -109,22 +118,26 @@ export default function Dashboard() {
       )}
       {summary && (
         <div className="grid stats">
-          <div className="card stat">
+          <Link className="card stat" to="/patients" aria-label="Zu den Patienten">
             <h3>Patienten</h3>
             <div className="value">{summary.patients}</div>
-          </div>
-          <div className="card stat">
+            <span className="stat-link-hint">Ansehen →</span>
+          </Link>
+          <Link className="card stat" to="/appointments" aria-label="Zu den Terminen">
             <h3>Termine heute</h3>
             <div className="value">{todayCount}</div>
-          </div>
-          <div className="card stat">
+            <span className="stat-link-hint">Ansehen →</span>
+          </Link>
+          <Link className="card stat" to="/documents" aria-label="Zu den Dokumentationsentwürfen">
             <h3>Dokumentationsentwürfe</h3>
             <div className="value">{summary.openDocuments}</div>
-          </div>
-          <div className="card stat">
+            <span className="stat-link-hint">Prüfen →</span>
+          </Link>
+          <Link className="card stat" to="/documents" aria-label="Zu den ausstehenden Freigaben">
             <h3>Freigaben ausstehend</h3>
             <div className="value">{summary.pendingApprovals}</div>
-          </div>
+            <span className="stat-link-hint">Freigeben →</span>
+          </Link>
         </div>
       )}
 
@@ -154,7 +167,12 @@ export default function Dashboard() {
                         })}
                       </td>
                       <td>
-                        <Link to={`/patients/${a.patientId}`}>{a.patientName}</Link>
+                        <Link to={'/patients/' + a.patientId}>
+                          <span className="avatar-row">
+                            <Avatar name={a.patientName} size={28} />
+                            {a.patientName}
+                          </span>
+                        </Link>
                       </td>
                       <td className="muted">{a.reason ?? '–'}</td>
                       <td>
@@ -185,7 +203,10 @@ export default function Dashboard() {
           {drafts.slice(0, 3).map((d) => (
             <div key={d.id} style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
               <Link to={`/patients/${d.patientId}`}>
-                <b>{d.patientName}</b>
+                <span className="avatar-row">
+                  <Avatar name={d.patientName} size={28} />
+                  <b>{d.patientName}</b>
+                </span>
               </Link>
               <div className="muted" style={{ fontSize: 12 }}>
                 {d.aiProvider}/{d.aiModel}

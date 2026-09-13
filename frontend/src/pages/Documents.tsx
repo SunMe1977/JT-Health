@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { documentStatusLabel, formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar } from '../ui'
 import type { OpenDocument } from '../types'
 
 export default function Documents() {
@@ -86,7 +86,10 @@ export default function Documents() {
             {visible.map((d) => (
               <div className="card" key={d.id}>
                 <div className="patient-row">
-                  <b>{d.patientName}</b>
+                  <span className="avatar-row">
+                    <Avatar name={d.patientName} size={32} />
+                    <b>{d.patientName}</b>
+                  </span>
                   <span className="badge draft">{documentStatusLabel(d.status)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>

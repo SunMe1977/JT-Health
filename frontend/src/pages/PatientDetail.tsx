@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { Avatar } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
 import type { AiModels, Communication, Document, PatientDetail } from '../types'
 
@@ -283,9 +284,12 @@ export default function PatientDetail() {
       <Link className="back-link" to="/patients">
         ← Patienten
       </Link>
-      <h2>
-        {detail.firstName} {detail.lastName}
-      </h2>
+      <span className="avatar-row">
+        <Avatar name={`${detail.firstName} ${detail.lastName}`} size={44} />
+        <h2 style={{ margin: 0 }}>
+          {detail.firstName} {detail.lastName}
+        </h2>
+      </span>
       <p className="muted" style={{ marginTop: -8 }}>
         Patient-ID: {detail.id} · Organisation: {detail.organisation}
       </p>

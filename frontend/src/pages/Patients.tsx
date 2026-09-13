@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { EmptyState, ErrorPanel, Skeleton } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar } from '../ui'
 import type { PatientSummary } from '../types'
 
 export default function Patients() {
@@ -127,9 +127,12 @@ export default function Patients() {
         <div className="patient-cards">
           {visible.map((p) => (
             <div className="card patient-card" key={p.id}>
-              <b>
-                {p.firstName} {p.lastName}
-              </b>
+              <span className="avatar-row">
+                <Avatar name={`${p.firstName} ${p.lastName}`} />
+                <b>
+                  {p.firstName} {p.lastName}
+                </b>
+              </span>
               <span className="muted" style={{ fontSize: 13 }}>
                 Patient-ID: {p.id}
               </span>

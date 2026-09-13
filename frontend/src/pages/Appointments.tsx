@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar } from '../ui'
 import type { DashboardAppointment } from '../types'
 
 function startOfWeek(date: Date): Date {
@@ -109,7 +109,12 @@ export default function Appointments() {
                   <tr key={a.id}>
                     <td>{formatDateTime(a.occursAt)}</td>
                     <td>
-                      <Link to={`/patients/${a.patientId}`}>{a.patientName}</Link>
+                      <Link to={`/patients/${a.patientId}`}>
+                        <span className="avatar-row">
+                          <Avatar name={a.patientName} size={28} />
+                          {a.patientName}
+                        </span>
+                      </Link>
                     </td>
                     <td className="muted">{a.reason ?? '–'}</td>
                     <td>

@@ -142,6 +142,35 @@ export function EmptyState({
   )
 }
 
+/* ---------- Avatar mit Initialen ---------- */
+
+const AVATAR_COLORS = ['#0f766e', '#0369a1', '#7c3aed', '#b45309', '#be123c', '#15803d']
+
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
+function avatarColor(name: string): string {
+  let hash = 0
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
+}
+
+export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
+  return (
+    <span
+      className="avatar"
+      aria-hidden="true"
+      style={{ background: avatarColor(name), width: size, height: size, fontSize: size * 0.38 }}
+    >
+      {initialsOf(name)}
+    </span>
+  )
+}
+
 /* ---------- Fehlerbox mit Retry ---------- */
 
 export function ErrorPanel({

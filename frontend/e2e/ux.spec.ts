@@ -83,4 +83,25 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Kein Zugriff' })).toBeVisible()
   })
+
+  test('KPI-Cards führen in die Bereiche', async ({ page }) => {
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await page.getByRole('link', { name: 'Zu den Patienten' }).click()
+    await expect(page).toHaveURL(/\/patients$/)
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Zu den Terminen' }).click()
+    await expect(page).toHaveURL(/\/appointments$/)
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Zu den Dokumentationsentwürfen' }).click()
+    await expect(page).toHaveURL(/\/documents$/)
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Zu den ausstehenden Freigaben' }).click()
+    await expect(page).toHaveURL(/\/documents$/)
+  })
+
+  test('Patienten-Cards zeigen Avatare', async ({ page }) => {
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await page.goto('/patients')
+    await expect(page.locator('.patient-card .avatar').first()).toBeVisible()
+  })
 })
