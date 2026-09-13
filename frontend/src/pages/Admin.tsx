@@ -349,7 +349,7 @@ export default function Admin() {
       <h3 className="section-title">Prompt-Evaluierung & Regression</h3>
       <div className="card">
         <div className="row">
-          <button onClick={runEvaluations} disabled={evalBusy}>
+          <button onClick={runEvaluations} disabled={evalBusy || prompts.length === 0}>
             {evalBusy ? 'Laeuft …' : 'Regression gegen alle Testfälle ausführen'}
           </button>
           <span className="muted">Testfälle: {testCases.map((t) => t.title).join(' · ')}</span>

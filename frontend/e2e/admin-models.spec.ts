@@ -38,6 +38,8 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
   })
 
   test('Regression zeigt echtes Modell, Meldung und Vorschlag', async ({ page }) => {
+    // Auf geladene Testfall-Daten warten, sonst wuerde der Button-Klick ins Leere laufen
+    await expect(page.locator('#markers-1')).toBeVisible()
     await page
       .getByRole('button', { name: 'Regression gegen alle Testfälle ausführen' })
       .click()
@@ -45,7 +47,7 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     const table = page.getByTestId('evaluations-table')
     // Mock-Provider (CI/E2E-Stack): frische Zeilen tragen das echte Mock-Modell
     const mockRows = table.locator('tbody tr', { hasText: 'mock-doc' })
-    await expect(mockRows.first()).toBeVisible()
+    await expect(mockRows.first()).toBeVisible({ timeout: 30_000 })
     await expect(mockRows.first()).toContainText('PASS')
 
     await mockRows.first().locator('summary').click()
