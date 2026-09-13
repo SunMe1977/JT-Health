@@ -41,6 +41,7 @@ export default function PatientDetail() {
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
   const [docBusy, setDocBusy] = useState(false)
+  const [rejectingDoc, setRejectingDoc] = useState<Document | null>(null)
   const [appointmentBusy, setAppointmentBusy] = useState(false)
   const [noteBusy, setNoteBusy] = useState(false)
 
@@ -89,6 +90,7 @@ export default function PatientDetail() {
     setActiveDoc(null)
     setEditable(false)
     setDocBusy(false)
+    setRejectingDoc(null)
     setAppointmentBusy(false)
     setNoteBusy(false)
     setComms([])
@@ -279,6 +281,13 @@ export default function PatientDetail() {
 
   const commStatusLabel = (status: Communication['status']) =>
     status === 'DRAFT' ? 'Entwurf' : status === 'APPROVED' ? 'Freigegeben' : 'Versendet'
+  const tabOrder = ['overview', 'docs', 'appointments', 'comm', 'history'] as const
+  const moveTab = (current: (typeof tabOrder)[number], direction: number) => {
+    const next = (tabOrder.indexOf(current) + direction + tabOrder.length) % tabOrder.length
+    const nextTab = tabOrder[next]
+    setTab(nextTab)
+    requestAnimationFrame(() => document.getElementById(`patient-tab-${nextTab}`)?.focus())
+  }
 
   return (
     <>
@@ -311,7 +320,14 @@ export default function PatientDetail() {
       <div className="tabs" role="tablist" aria-label="Patientenbereiche">
         <button
           role="tab"
+          id="patient-tab-overview"
           aria-selected={tab === 'overview'}
+          aria-controls="patient-panel"
+          tabIndex={tab === 'overview' ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') moveTab('overview', 1)
+            if (e.key === 'ArrowLeft') moveTab('overview', -1)
+          }}
           className={tab === 'overview' ? 'active' : ''}
           onClick={() => setTab('overview')}
         >
@@ -320,7 +336,14 @@ export default function PatientDetail() {
         </button>
         <button
           role="tab"
+          id="patient-tab-docs"
           aria-selected={tab === 'docs'}
+          aria-controls="patient-panel"
+          tabIndex={tab === 'docs' ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') moveTab('docs', 1)
+            if (e.key === 'ArrowLeft') moveTab('docs', -1)
+          }}
           className={tab === 'docs' ? 'active' : ''}
           onClick={() => setTab('docs')}
         >
@@ -329,7 +352,14 @@ export default function PatientDetail() {
         </button>
         <button
           role="tab"
+          id="patient-tab-appointments"
           aria-selected={tab === 'appointments'}
+          aria-controls="patient-panel"
+          tabIndex={tab === 'appointments' ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') moveTab('appointments', 1)
+            if (e.key === 'ArrowLeft') moveTab('appointments', -1)
+          }}
           className={tab === 'appointments' ? 'active' : ''}
           onClick={() => setTab('appointments')}
         >
@@ -338,7 +368,14 @@ export default function PatientDetail() {
         </button>
         <button
           role="tab"
+          id="patient-tab-comm"
           aria-selected={tab === 'comm'}
+          aria-controls="patient-panel"
+          tabIndex={tab === 'comm' ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') moveTab('comm', 1)
+            if (e.key === 'ArrowLeft') moveTab('comm', -1)
+          }}
           className={tab === 'comm' ? 'active' : ''}
           onClick={() => setTab('comm')}
         >
@@ -347,7 +384,14 @@ export default function PatientDetail() {
         </button>
         <button
           role="tab"
+          id="patient-tab-history"
           aria-selected={tab === 'history'}
+          aria-controls="patient-panel"
+          tabIndex={tab === 'history' ? 0 : -1}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') moveTab('history', 1)
+            if (e.key === 'ArrowLeft') moveTab('history', -1)
+          }}
           className={tab === 'history' ? 'active' : ''}
           onClick={() => setTab('history')}
         >
@@ -356,6 +400,7 @@ export default function PatientDetail() {
         </button>
       </div>
 
+      <div id="patient-panel" role="tabpanel" tabIndex={0}>
       {tab === 'overview' && (
         <>
           <div className="card">
@@ -506,7 +551,7 @@ export default function PatientDetail() {
                   <Icon name="edit" size={15} />
                   Bearbeiten
                 </button>
-                <button className="danger" disabled={docBusy} onClick={() => rejectDoc(activeDoc)}>
+                <button className="danger" disabled={docBusy} onClick={() => setRejectingDoc(activeDoc)}>
                   <Icon name="x" size={15} />
                   Ablehnen
                 </button>
@@ -760,6 +805,30 @@ export default function PatientDetail() {
             </ul>
           </div>
         </>
+      )}
+      </div>
+      {rejectingDoc && (
+        <Modal title="Dokumentation ablehnen" onClose={() => !docBusy && setRejectingDoc(null)}>
+          <p>
+            Der Entwurf für {detail.firstName} {detail.lastName} wird als abgelehnt markiert und
+            bleibt in der Historie erhalten.
+          </p>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button
+              className="danger"
+              disabled={docBusy}
+              onClick={() => {
+                void rejectDoc(rejectingDoc)
+                setRejectingDoc(null)
+              }}
+            >
+              Ablehnen bestätigen
+            </button>
+            <button className="secondary" disabled={docBusy} onClick={() => setRejectingDoc(null)}>
+              Abbrechen
+            </button>
+          </div>
+        </Modal>
       )}
       {letterDoc && (
         <Modal title="Arztbrief" onClose={() => setLetterDoc(null)}>

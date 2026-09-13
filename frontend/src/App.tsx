@@ -117,6 +117,7 @@ function GlobalSearch() {
 export default function App() {
   const { user, checking, loggingOut, logoutError, logout } = useAuth()
   const [navCollapsed, setNavCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   if (checking) {
     return (
@@ -162,7 +163,7 @@ export default function App() {
   sections.push({ title: 'System', items: systemItems })
 
   return (
-    <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}`}>
+    <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
       <aside className="sidebar">
         <div className="sidebar-brand">
           <span className="brand-mark" aria-hidden="true">
@@ -178,7 +179,13 @@ export default function App() {
             <div key={section.title} className="sidebar-section">
               <span aria-hidden="true">{section.title}</span>
               {section.items.map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.end} title={item.label}>
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  title={item.label}
+                  onClick={() => setMobileNavOpen(false)}
+                >
                   <Icon name={item.icon} size={17} />
                   <span className="nav-label">{item.label}</span>
                 </NavLink>
@@ -228,9 +235,17 @@ export default function App() {
       <div className="main">
         <header className="topbar">
           <button
-            className="icon-btn"
+            className="icon-btn desktop-nav-toggle"
             aria-label={navCollapsed ? 'Navigation einblenden' : 'Navigation ausblenden'}
             onClick={() => setNavCollapsed((v) => !v)}
+          >
+            <Icon name="menu" size={20} />
+          </button>
+          <button
+            className="icon-btn mobile-nav-toggle"
+            aria-label={mobileNavOpen ? 'Navigation schließen' : 'Navigation öffnen'}
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen((v) => !v)}
           >
             <Icon name="menu" size={20} />
           </button>
@@ -241,6 +256,13 @@ export default function App() {
             <span className="muted">{user.displayName}</span>
           </div>
         </header>
+        {mobileNavOpen && (
+          <button
+            className="mobile-nav-backdrop"
+            aria-label="Navigation schließen"
+            onClick={() => setMobileNavOpen(false)}
+          />
+        )}
         <div className="layout">
           <Routes>
             <Route path="/" element={<Dashboard />} />

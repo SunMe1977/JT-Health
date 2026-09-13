@@ -31,6 +31,9 @@ export default function Dashboard() {
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([])
   const [drafts, setDrafts] = useState<OpenDocument[]>([])
   const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [appointmentsError, setAppointmentsError] = useState<string | null>(null)
+  const [draftsError, setDraftsError] = useState<string | null>(null)
+  const [auditError, setAuditError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
   const [showOnboarding, setShowOnboarding] = useState(
@@ -51,10 +54,16 @@ export default function Dashboard() {
 
   useEffect(() => {
     loadSummary()
-    api.dashboardAppointments(30).then(setAppointments).catch(() => undefined)
-    api.dashboardOpenDocuments().then(setDrafts).catch(() => undefined)
+    api
+      .dashboardAppointments(30)
+      .then(setAppointments)
+      .catch((e: Error) => setAppointmentsError(e.message))
+    api
+      .dashboardOpenDocuments()
+      .then(setDrafts)
+      .catch((e: Error) => setDraftsError(e.message))
     if (canReadAudit) {
-      api.audit(8).then(setAudit).catch(() => undefined)
+      api.audit(8).then(setAudit).catch((e: Error) => setAuditError(e.message))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canReadAudit])
@@ -180,6 +189,7 @@ export default function Dashboard() {
           <p className="muted" style={{ margin: '4px 0 8px' }}>
             Termine und offene Prüfungen für den Praxistag – farblich nach Dringlichkeit.
           </p>
+          {appointmentsError && <ErrorPanel message={appointmentsError} />}
           {todayList.length === 0 && drafts.length === 0 && (
             <p className="muted">Ruhiger Tag: weder Termine noch offene Entwürfe.</p>
           )}
@@ -282,6 +292,7 @@ export default function Dashboard() {
             <Icon name="sparkles" />
             AI Documentation
           </b>
+          {draftsError && <ErrorPanel message={draftsError} />}
           <p className="muted">
             {summary ? `${summary.openDocuments} Entwürfe warten auf fachliche Prüfung` : 'Entwürfe werden geladen …'}
           </p>
@@ -306,6 +317,7 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {canReadAudit && auditError && <ErrorPanel message={auditError} />}
       {canReadAudit && audit.length > 0 && (
         <>
           <h3 className="section-title">Letzte AI-Aktivitäten</h3>

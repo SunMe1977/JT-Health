@@ -927,6 +927,14 @@ h2 {
   }
 }
 
+.mobile-nav-backdrop {
+  display: none;
+}
+
+.mobile-nav-toggle {
+  display: none;
+}
+
 /* ---------- Toasts ---------- */
 
 .toasts {
@@ -1471,5 +1479,40 @@ a.card.stat:hover {
   .timeline li {
     flex-direction: column;
     gap: 4px;
+  }
+}
+
+@media (max-width: 860px) {
+  .desktop-nav-toggle {
+    display: none;
+  }
+
+  .mobile-nav-toggle {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 130;
+    width: min(280px, 86vw);
+    height: 100vh;
+    transform: translateX(-105%);
+    transition: transform 0.18s ease;
+  }
+
+  .mobile-nav-open .sidebar {
+    transform: translateX(0);
+  }
+
+  .mobile-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(2, 6, 23, 0.45);
   }
 }

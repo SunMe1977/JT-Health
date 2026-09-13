@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 /* ---------- Icons (inline SVG, dekorativ) ---------- */
 
@@ -214,15 +215,39 @@ export function Modal({
   children: React.ReactNode
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const previousFocus = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
+    previousFocus.current = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      if (e.key !== 'Tab' || !boxRef.current) return
+      const focusable = Array.from(
+        boxRef.current.querySelectorAll<HTMLElement>(
+          'button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => !element.hasAttribute('disabled'))
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
-    const first = boxRef.current?.querySelector('input, textarea') as HTMLElement | null
+    const first = boxRef.current?.querySelector<HTMLElement>(
+      'input, textarea, select, button, a[href], [tabindex]:not([tabindex="-1"])',
+    )
     first?.focus()
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      previousFocus.current?.focus()
+    }
   }, [onClose])
 
   return (
@@ -232,9 +257,9 @@ export function Modal({
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={boxRef}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={boxRef}>
         <div className="patient-row">
-          <b>{title}</b>
+          <b id={titleId}>{title}</b>
           <button className="secondary" aria-label="Dialog schließen" onClick={onClose}>
             ×
           </button>
@@ -283,9 +308,9 @@ export function EmptyState({
       <b>{title}</b>
       {hint && <p className="muted">{hint}</p>}
       {actionLabel && actionTo && (
-        <a className="link-btn" href={actionTo}>
+        <Link className="link-btn" to={actionTo}>
           {actionLabel}
-        </a>
+        </Link>
       )}
       {actionLabel && !actionTo && (
         <button className="secondary" onClick={onAction}>
