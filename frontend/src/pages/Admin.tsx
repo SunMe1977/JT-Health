@@ -177,9 +177,11 @@ export default function Admin() {
           Modell: {providers.find((p) => p.current)?.model ?? '–'}
         </p>
       )}
-      {aiModels && aiModels.activeProvider === 'kilo' && aiModels.models.length > 0 && (
+      {aiModels && aiModels.models.length > 0 && providers.some((p) => p.name === 'kilo') && (
         <div className="card" style={{ marginBottom: 12 }}>
-          <label htmlFor="kilo-model-select">Kilo-Modell (Auswahl für Dokumentation & Regression)</label>
+          <label htmlFor="kilo-model-select">
+            Kilo-Modell (Auswahl für Dokumentation & Regression, sobald AI_PROVIDER=kilo)
+          </label>
           <select
             id="kilo-model-select"
             value={selectedModel}
@@ -306,7 +308,7 @@ export default function Admin() {
         )}
       </div>
       {evaluations.length > 0 && (
-        <table>
+        <table data-testid="evaluations-table">
           <thead>
             <tr>
               <th>Testfall</th>
