@@ -245,7 +245,8 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
 5. **Patientenkommunikation** – Freigegebene Doku → KI-Zusammenfassung (DRAFT) → Freigabe → Versand
    (Delivery MOCK) → Audit COMMUNICATION_SENT. UI im Patientenscreen.
 6. **Observability** – ECS-JSON-Logs (Boot logging.structured), MDC equestId/	enantId/userId/username,
-   Request-ID-Header, generischer 502 bei KI-Ausfall, optionaler Mock-Fallback (AI_FALLBACK_TO_MOCK).
+   Request-ID-Header, differenzierte KI-Fehler (429 Rate-Limit mit Retry-Hinweis, 504 Timeout,
+   502 mit Ursache), Retry mit Backoff bei transienten KI-Fehlern, optionaler Mock-Fallback (AI_FALLBACK_TO_MOCK).
 7. **Performance/Caching** – Caffeine (spring.cache.type=caffeine, 5 min) fuer PromptCatalog.
 8. **Security-Hardening** – Security-Header (X-Frame-Options DENY, nosniff, CSP, Referrer-Policy),
    stateless JWT (CSRF korrekt deaktiviert), Tenant-Scoping, Rollen/ABAC, Rate-Limit, Append-only-Audit.

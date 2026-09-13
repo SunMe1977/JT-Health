@@ -109,7 +109,7 @@ public class PromptEvaluationService {
                         patientRef, testCase.getInputNotes(), version.getContent()));
                 }
             } catch (RuntimeException e) {
-                if (e instanceof ResponseStatusException rse && rse.getStatusCode().is4xxClientError()) {
+                if (e instanceof ResponseStatusException rse) {
                     throw rse;
                 }
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,

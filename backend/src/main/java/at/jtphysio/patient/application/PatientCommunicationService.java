@@ -83,6 +83,8 @@ public class PatientCommunicationService {
         AiResult result;
         try {
             result = client.generate(new AiRequest(ctx.patientRef(), ctx.content(), COMMUNICATION_PROMPT));
+        } catch (ResponseStatusException rse) {
+            throw rse;
         } catch (RuntimeException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                 "KI-Anbieter derzeit nicht verfuegbar");

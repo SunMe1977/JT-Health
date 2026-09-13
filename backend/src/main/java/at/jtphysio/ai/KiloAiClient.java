@@ -22,7 +22,7 @@ public class KiloAiClient implements DocumentAiClient {
         this.modelCatalog = modelCatalog;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(90_000);
+        factory.setReadTimeout(120_000);
         this.restClient = RestClient.builder()
             .baseUrl(baseUrl.replaceAll("/+$", ""))
             .requestFactory(factory)
@@ -46,7 +46,7 @@ public class KiloAiClient implements DocumentAiClient {
         }
         String system = request.promptContent();
         String user = "Patient/in: " + request.patientName() + "\n\nBehandlungsnotizen:\n" + request.sourceNotes();
-        ChatResponse response = restClient.post()
+        ChatResponse response = AiProviderErrors.call(name(), () -> restClient.post()
             .uri("/chat/completions")
             .header("Authorization", "Bearer " + apiKey)
             .contentType(MediaType.APPLICATION_JSON)
@@ -55,7 +55,7 @@ public class KiloAiClient implements DocumentAiClient {
                 new ChatMessage("user", user)
             ), 0.3, false))
             .retrieve()
-            .body(ChatResponse.class);
+            .body(ChatResponse.class));
         if (response == null || response.choices() == null || response.choices().isEmpty()) {
             throw new IllegalStateException("Keine Antwort von Kilo erhalten");
         }
