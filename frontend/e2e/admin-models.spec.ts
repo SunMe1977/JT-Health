@@ -8,6 +8,7 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     await page.getByLabel('Benutzername').fill('admin')
     await page.getByLabel('Passwort').fill('ai$7XeL$PWXsLcuPDM')
     await page.getByRole('button', { name: 'Anmelden' }).click()
+    await expect(page).toHaveURL(/\/$/)
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
   })

@@ -137,10 +137,7 @@ export default function PatientDetail() {
     } catch (e) {
       if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei der KI-Erstellung'))
     } finally {
-    setGenerating(false)
-    setAiModels(null)
-    setSelectedModel('')
-    setTab('overview')
+      setGenerating(false)
     }
   }
 

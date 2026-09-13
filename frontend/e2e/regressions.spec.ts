@@ -6,6 +6,7 @@ test.describe('Regressionen: Entwürfe & Freigabe', () => {
     await page.getByLabel('Benutzername').fill('therapeut')
     await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
     await page.getByRole('button', { name: 'Anmelden' }).click()
+    await expect(page).toHaveURL(/\/$/)
 
     await page.goto('/patients')
     await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()
@@ -32,6 +33,7 @@ test.describe('Regressionen: Entwürfe & Freigabe', () => {
     await page.getByLabel('Benutzername').fill('admin')
     await page.getByLabel('Passwort').fill('ai$7XeL$PWXsLcuPDM')
     await page.getByRole('button', { name: 'Anmelden' }).click()
+    await expect(page).toHaveURL(/\/$/)
 
     await page.goto('/patients/1')
     await expect(page.getByRole('heading', { name: 'Anna Mayer' })).toBeVisible()

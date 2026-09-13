@@ -8,7 +8,7 @@ test.describe('Demo-Workflow', () => {
     await page.getByRole('button', { name: 'Anmelden' }).click()
 
     await expect(page).toHaveURL(/\/$/)
-    await expect(page.getByText('JT Health')).toBeVisible()
+    await expect(page.getByText('JT Health', { exact: true })).toBeVisible()
     await expect(page.getByText('Therapeut', { exact: true })).toBeVisible()
     await expect(page.locator('.stat .value').first()).toBeVisible()
 
