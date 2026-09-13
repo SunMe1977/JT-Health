@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { loginAs } from './helpers'
 
 test.describe('Rollen & Zugriff (Frontend)', () => {
   test('Admin sieht Admin-Bereich mit Benutzern, Prompts und Providern', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('admin')
-    await page.getByLabel('Passwort').fill('ai$7XeL$PWXsLcuPDM')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
 
     await expect(page.getByRole('banner').getByText('Admin', { exact: true })).toBeVisible()
     await page.goto('/admin')
@@ -19,10 +17,7 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
   })
 
   test('Mitarbeiter sieht kein Audit und keine KI-Funktionen', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('mitarbeiter')
-    await page.getByLabel('Passwort').fill('PULpCoHMu=a9hnYo8y')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
+    await loginAs(page, 'mitarbeiter', 'PULpCoHMu=a9hnYo8y')
 
     await expect(page.getByText('Mitarbeiter', { exact: true })).toBeVisible()
     await expect(page.getByRole('navigation').getByText('Audit Log')).toHaveCount(0)
@@ -39,10 +34,7 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
   })
 
   test('Therapeut sieht keine Admin-Navigation', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('therapeut')
-    await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
 
     await expect(page.getByRole('navigation').getByText('Admin', { exact: true })).toHaveCount(0)
   })

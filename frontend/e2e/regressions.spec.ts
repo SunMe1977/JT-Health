@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { loginAs } from './helpers'
 
 test.describe('Regressionen: Entwürfe & Freigabe', () => {
   test('Therapeut kann eigenen Entwurf nach Reload aus der Historie freigeben', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('therapeut')
-    await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
 
     await page.goto('/patients')
     await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()
@@ -29,11 +26,7 @@ test.describe('Regressionen: Entwürfe & Freigabe', () => {
   })
 
   test('Abgeschlossene Dokumentation zeigt keine Freigabe-/Ablehn-Aktionen', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('admin')
-    await page.getByLabel('Passwort').fill('ai$7XeL$PWXsLcuPDM')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
 
     await page.goto('/patients/1')
     await expect(page.getByRole('heading', { name: 'Anna Mayer' })).toBeVisible()

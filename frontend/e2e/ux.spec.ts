@@ -1,16 +1,5 @@
 import { expect, test } from '@playwright/test'
-
-async function loginAs(
-  page: import('@playwright/test').Page,
-  username: string,
-  password: string,
-) {
-  await page.goto('/login')
-  await page.getByLabel('Benutzername').fill(username)
-  await page.getByLabel('Passwort').fill(password)
-  await page.getByRole('button', { name: 'Anmelden' }).click()
-  await expect(page).toHaveURL(/\/$/)
-}
+import { loginAs } from './helpers'
 
 test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   test('Onboarding ist sichtbar und ausblendbar', async ({ page }) => {

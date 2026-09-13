@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { loginAs } from './helpers'
 
 test.describe('Demo-Seiten: Dashboard, Termine, AI-Dokumentation', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('therapeut')
-    await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
   })
 
   test('Dashboard zeigt KPIs, Heute und AI-Box', async ({ page }) => {

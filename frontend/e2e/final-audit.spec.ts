@@ -1,13 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { loginAs } from './helpers'
 
 test.describe('Final UI audit', () => {
   test('mobile navigation opens and closes without taking page space', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile', 'Mobile drawer check runs on the mobile project')
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('therapeut')
-    await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
 
     const open = page.getByRole('button', { name: 'Navigation öffnen' })
     await expect(open).toBeVisible()
@@ -18,10 +15,7 @@ test.describe('Final UI audit', () => {
   })
 
   test('patient tabs support keyboard navigation', async ({ page }) => {
-    await page.goto('/login')
-    await page.getByLabel('Benutzername').fill('therapeut')
-    await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
+    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
     await page.goto('/patients/1')
     await expect(page.getByRole('heading', { name: 'Anna Mayer' })).toBeVisible()
 

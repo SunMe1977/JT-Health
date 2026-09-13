@@ -5,9 +5,10 @@ test.describe('Demo-Workflow', () => {
     await page.goto('/login')
     await page.getByLabel('Benutzername').fill('therapeut')
     await page.getByLabel('Passwort').fill('fz=yyXBVTQgikjfBE=')
-    await page.getByRole('button', { name: 'Anmelden' }).click()
-
-    await expect(page).toHaveURL(/\/$/)
+    await Promise.all([
+      page.waitForURL(/\/$/),
+      page.getByRole('button', { name: 'Anmelden' }).click()
+    ])
     await expect(page.getByText('JT Health', { exact: true })).toBeVisible()
     await expect(page.getByText('Therapeut', { exact: true })).toBeVisible()
     await expect(page.locator('.stat .value').first()).toBeVisible()
