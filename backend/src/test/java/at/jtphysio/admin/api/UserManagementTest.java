@@ -19,7 +19,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import at.jtphysio.security.AuthCookies;
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.AppUserRepository;
 
@@ -49,15 +48,6 @@ class UserManagementTest {
             body, "$[?(@.username == '" + username + "')].id");
         org.assertj.core.api.Assertions.assertThat(ids).hasSize(1);
         return String.valueOf(ids.get(0));
-    }
-
-    private String accessCookie(MvcResult login) {
-        // Nur das name=value-Paar weiterreichen (Attribute wie Expires
-        // enthalten Kommas und wuerden das Cookie-Parsing zerstoeren).
-        return login.getResponse().getHeaders("Set-Cookie").stream()
-            .filter(h -> h.startsWith(AuthCookies.ACCESS_COOKIE + "="))
-            .map(h -> h.split(";", 2)[0])
-            .findFirst().orElseThrow();
     }
 
     @Test
@@ -186,23 +176,15 @@ class UserManagementTest {
 
     @Test
     void changePasswordRequiresCurrentPassword() throws Exception {
-        MvcResult login = mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"username":"therapeut","password":"fz=yyXBVTQgikjfBE="}"""))
-            .andExpect(status().isOk())
-            .andReturn();
-        String cookies = accessCookie(login);
-
-        mockMvc.perform(post("/api/auth/password")
-                .header("Cookie", cookies)
+        // Mock-Auth statt Cookies (analog zu AdminApiSecurityTest/RbacMatrixTest);
+        // der Cookie-Pfad ist via E2E (users.spec.ts) abgedeckt.
+        mockMvc.perform(post("/api/auth/password").with(as("therapeut"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"currentPassword":"falsch","newPassword":"neues-passwort-3"}"""))
             .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/auth/password")
-                .header("Cookie", cookies)
+        mockMvc.perform(post("/api/auth/password").with(as("therapeut"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"currentPassword":"fz=yyXBVTQgikjfBE=","newPassword":"kurz"}"""))
