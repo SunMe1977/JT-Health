@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 
@@ -47,6 +47,9 @@ export default function Login() {
             </button>
           </div>
         </form>
+        <p className="muted" style={{ marginTop: 16, marginBottom: 0, fontSize: 13 }}>
+          <Link to="/impressum">Impressum</Link> · <Link to="/datenschutz">Datenschutz</Link>
+        </p>
       </div>
     </div>
   )

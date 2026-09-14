@@ -11,6 +11,7 @@ import AuditLog from './pages/AuditLog'
 import Dashboard from './pages/Dashboard'
 import Documents from './pages/Documents'
 import Forbidden from './pages/Forbidden'
+import { Datenschutz, Impressum, LegalLayout } from './pages/Legal'
 import Login from './pages/Login'
 import PatientDetail from './pages/PatientDetail'
 import Patients from './pages/Patients'
@@ -134,6 +135,8 @@ export default function App() {
     return (
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/impressum" element={<LegalLayout><Impressum /></LegalLayout>} />
+        <Route path="/datenschutz" element={<LegalLayout><Datenschutz /></LegalLayout>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     )
@@ -222,6 +225,9 @@ export default function App() {
             <Icon name="logout" size={15} />
             <span className="nav-label">{loggingOut ? 'Abmelden …' : 'Abmelden'}</span>
           </button>
+          <div className="muted" style={{ fontSize: 12, padding: '4px 8px' }}>
+            <Link to="/impressum">Impressum</Link> · <Link to="/datenschutz">Datenschutz</Link>
+          </div>
           {logoutError && (
             <div className="error" role="alert">
               {logoutError} Die Sitzung konnte nicht serverseitig beendet werden.
@@ -271,6 +277,8 @@ export default function App() {
             <Route path="/appointments" element={<Appointments />} />
             <Route path="/documents" element={<Documents />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/impressum" element={<Impressum />} />
+            <Route path="/datenschutz" element={<Datenschutz />} />
             <Route
               path="/audit"
               element={canReadAudit ? <AuditLog /> : <Forbidden resource="das Audit Log" />}

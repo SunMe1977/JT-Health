@@ -164,12 +164,20 @@ npx playwright test
   intern an die KI-Orchestrierung gereicht; die REST-API liefert ausschließlich
   Metadaten (Name/Version/Aktiv) und niemals den Prompt-Inhalt
 - Flyway-Datenbankmigrationen, Docker-Compose-Startpunkt, OpenAPI und automatisierte Tests
+- Benutzerverwaltung (Anlage, Rollen, Aktivierung, Passwort-Reset/Change) mit
+  Audit-Einträgen plus Backend- und E2E-Tests
+- Demo-Seeds per `demo`-Profil getrennt (`db/demo`); Produktion ohne Seeds plus
+  Admin-Bootstrap (`BOOTSTRAP_ADMIN_PASSWORD`)
+- Impressum/Datenschutz-Seiten (Vorlage, `frontend/src/legal.ts`) und
+  Benutzerhandbuch (`docs/benutzerhandbuch.md`)
 
 ### Vor einem echten Praxispilot verbindlich zu ergänzen
 
-- Datenschutzkonzept inklusive AVV, EU-Datenresidenz, Löschung, Aufbewahrung und Betroffenenprozessen
+- Datenschutzkonzept finalisieren inklusive AVV, EU-Datenresidenz, Löschung,
+  Aufbewahrung und Betroffenenprozessen (Vorlage vorhanden, Betreiberdaten
+  in `frontend/src/legal.ts` eintragen)
 - Pseudonymisierung vor externen KI-Aufrufen sowie geprüfte Provider- und Modellfreigabe
-- Mandantenfähige Benutzer-/Organisationsadministration, sichere Secret-Verwaltung und Backup-Konzept
+- Sichere Secret-Verwaltung und Backup-Konzept mit Restore-Test
 - Vollständiges Audit für Zugriffe, Administration und Exporte mit Aufbewahrungsschutz
 - Prompt-/Workflow-Releaseprozess, Evaluationsdatensatz, Regressionstests und Freigabegates
 - Patientenkommunikation mit fachlicher Freigabe und Vorlagen-/Zustimmungsverwaltung
