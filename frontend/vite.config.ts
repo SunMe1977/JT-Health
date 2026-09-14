@@ -3,7 +3,9 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
-  const apiTarget = env.VITE_API_TARGET ?? 'http://localhost:8081'
+  // Default entspricht dem Compose-Mapping (Host: 8095 -> Container: 8080).
+  // In CI wird zusaetzlich VITE_API_TARGET explizit gesetzt (siehe ci.yml).
+  const apiTarget = env.VITE_API_TARGET ?? 'http://localhost:8095'
 
   return {
     plugins: [react()],

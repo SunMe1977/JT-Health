@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 export async function loginAs(
   page: Page,
@@ -10,6 +10,7 @@ export async function loginAs(
   await page.getByLabel('Passwort').fill(password)
   await page.getByRole('button', { name: 'Anmelden' }).click()
   await page.waitForURL(/\/$/, { timeout: 30000 })
-  // Wait for dashboard to be fully loaded
-  await expect(page.getByText('JT Health', { exact: true })).toBeVisible({ timeout: 10000 })
+  // Dashboard-Titel ist fuer alle Rollen und Viewports (Desktop/Mobil) sichtbar
+  // (Sidebar-Brand ist mobil per CSS ausgeblendet und daher kein Ready-Signal).
+  await expect(page.locator('#dashboard-title')).toBeVisible({ timeout: 10000 })
 }
