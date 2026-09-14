@@ -1,0 +1,2 @@
+# Shell-Skripte brauchen LF (CRLF bricht Shebang auf Linux). Rest: Repo-Standard.
+*.sh text eol=lf
