@@ -8,8 +8,8 @@ export async function loginAs(
   await page.goto('/login')
   await page.getByLabel('Benutzername').fill(username)
   await page.getByLabel('Passwort').fill(password)
-  await Promise.all([
-    page.waitForURL(/\/$/),
-    page.getByRole('button', { name: 'Anmelden' }).click()
-  ])
+  await page.getByRole('button', { name: 'Anmelden' }).click()
+  await page.waitForURL(/\/$/, { timeout: 30000 })
+  // Wait for dashboard to be fully loaded
+  await expect(page.getByText('JT Health', { exact: true })).toBeVisible({ timeout: 10000 })
 }
