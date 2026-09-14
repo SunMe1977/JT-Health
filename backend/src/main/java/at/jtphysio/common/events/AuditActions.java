@@ -12,6 +12,10 @@ public final class AuditActions {
     public static final String DOCUMENT_REJECTED = "DOCUMENT_REJECTED";
     public static final String COMMUNICATION_GENERATED = "COMMUNICATION_GENERATED";
     public static final String COMMUNICATION_SENT = "COMMUNICATION_SENT";
+    public static final String USER_CREATED = "USER_CREATED";
+    public static final String USER_UPDATED = "USER_UPDATED";
+    public static final String USER_PASSWORD_CHANGED = "USER_PASSWORD_CHANGED";
+    public static final String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
 
     private AuditActions() {
     }

@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.user.AppUserPrincipal;
+import at.jtphysio.user.UserManagementService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,19 +36,22 @@ public class AuthController {
     private final AuthCookies authCookies;
     private final SecurityService securityService;
     private final ApplicationEventPublisher eventPublisher;
+    private final UserManagementService userManagementService;
 
     public AuthController(AuthenticationManager authenticationManager,
-                          JwtService jwtService,
-                          RefreshTokenService refreshTokenService,
-                          AuthCookies authCookies,
-                          SecurityService securityService,
-                          ApplicationEventPublisher eventPublisher) {
+                           JwtService jwtService,
+                           RefreshTokenService refreshTokenService,
+                           AuthCookies authCookies,
+                           SecurityService securityService,
+                           ApplicationEventPublisher eventPublisher,
+                           UserManagementService userManagementService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.authCookies = authCookies;
         this.securityService = securityService;
         this.eventPublisher = eventPublisher;
+        this.userManagementService = userManagementService;
     }
 
     @PostMapping("/login")
@@ -99,6 +103,13 @@ public class AuthController {
         return toMeta(securityService.principal());
     }
 
+    @PostMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+        userManagementService.changePassword(securityService.username(),
+            request.currentPassword(), request.newPassword());
+    }
+
     private void setCookies(HttpServletResponse response, String accessToken, String refreshToken) {
         authCookies.forLogin(accessToken, refreshToken)
             .forEach(value -> response.addHeader(HttpHeaders.SET_COOKIE, value));
@@ -133,5 +144,14 @@ public class AuthController {
     }
 
     public record LoginResponse(String username, String displayName, String role, String organisation) {
+    }
+
+    public record ChangePasswordRequest(
+        @NotBlank(message = "Aktuelles Passwort darf nicht leer sein")
+        String currentPassword,
+
+        @NotBlank(message = "Neues Passwort darf nicht leer sein")
+        @Size(min = 8, max = 200, message = "Neues Passwort muss 8 bis 200 Zeichen haben")
+        String newPassword) {
     }
 }

@@ -110,6 +110,10 @@ h3 {
   max-width: 1200px;
   margin: 0 auto;
   padding: 24px;
+  /* .main ist display:flex: ohne min-width:0 drueckt breiter
+     Tabellen-Inhalt das Layout ueber den Viewport hinaus. */
+  min-width: 0;
+  width: 100%;
 }
 
 .nav {
@@ -430,6 +434,16 @@ h2 {
   gap: 10px;
   flex-wrap: wrap;
   align-items: center;
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.row span,
+.card p,
+td {
+  overflow-wrap: anywhere;
 }
 
 .section-title {

@@ -1,0 +1,97 @@
+import { expect, test, type Page } from '@playwright/test'
+import { loginAs, openMobileNavIfNeeded } from './helpers'
+
+const uniqueName = (prefix: string) =>
+  `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
+
+async function logout(page: Page) {
+  await openMobileNavIfNeeded(page)
+  await page.getByRole('button', { name: 'Abmelden' }).click()
+  await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible()
+}
+
+test.describe('Benutzerverwaltung', () => {
+  test('Admin legt Benutzer an, der sich anmelden kann', async ({ page }) => {
+    const username = uniqueName('e2e-user')
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await page.goto('/admin')
+    await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
+
+    await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Benutzername').fill(username)
+    await dialog.getByLabel('Anzeigename').fill('E2E Benutzer')
+    await dialog.getByLabel('Rolle').selectOption('THERAPIST')
+    await dialog.getByLabel('Passwort', { exact: true }).fill('e2e-passwort-1')
+    await dialog.getByRole('button', { name: 'Benutzer anlegen' }).click()
+    await expect(page.locator('tr', { hasText: username })).toBeVisible()
+
+    await logout(page)
+    await loginAs(page, username, 'e2e-passwort-1')
+    await expect(page.locator('#dashboard-title')).toBeVisible()
+  })
+
+  test('Deaktivierter Benutzer kann sich nicht anmelden', async ({ page }) => {
+    const username = uniqueName('e2e-deaktiv')
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await page.goto('/admin')
+
+    await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Benutzername').fill(username)
+    await dialog.getByLabel('Anzeigename').fill('E2E Deaktiviert')
+    await dialog.getByLabel('Rolle').selectOption('MITARBEITER')
+    await dialog.getByLabel('Passwort', { exact: true }).fill('e2e-passwort-2')
+    await dialog.getByRole('button', { name: 'Benutzer anlegen' }).click()
+    const row = page.locator('tr', { hasText: username })
+    await expect(row).toBeVisible()
+
+    await row.getByRole('button', { name: 'Deaktivieren' }).click()
+    // Exakter Badge-Text: wartet den PATCH-Roundtrip ab (Button-Label
+    // "Deaktivieren" wuerde als Substring sofort matchen).
+    await expect(row.getByText('Deaktiviert', { exact: true })).toBeVisible()
+
+    await logout(page)
+    await page.goto('/login')
+    await page.getByLabel('Benutzername').fill(username)
+    await page.getByLabel('Passwort').fill('e2e-passwort-2')
+    await page.getByRole('button', { name: 'Anmelden' }).click()
+    await expect(page.getByRole('alert')).toContainText('Ungueltige Anmeldedaten')
+
+    // Aufraeumen: wieder aktivieren
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await page.goto('/admin')
+    await page.locator('tr', { hasText: username }).getByRole('button', { name: 'Aktivieren' }).click()
+    await expect(
+      page.locator('tr', { hasText: username }).getByText('Aktiv', { exact: true }),
+    ).toBeVisible()
+  })
+
+  test('Benutzer aendert eigenes Passwort in den Einstellungen', async ({ page }) => {
+    const username = uniqueName('e2e-passwort')
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await page.goto('/admin')
+
+    await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Benutzername').fill(username)
+    await dialog.getByLabel('Anzeigename').fill('E2E Passwort')
+    await dialog.getByLabel('Rolle').selectOption('MITARBEITER')
+    await dialog.getByLabel('Passwort', { exact: true }).fill('e2e-passwort-3')
+    await dialog.getByRole('button', { name: 'Benutzer anlegen' }).click()
+    await expect(page.locator('tr', { hasText: username })).toBeVisible()
+
+    await logout(page)
+    await loginAs(page, username, 'e2e-passwort-3')
+    await page.goto('/settings')
+    await page.getByLabel('Aktuelles Passwort').fill('e2e-passwort-3')
+    await page.getByLabel('Neues Passwort', { exact: true }).fill('e2e-passwort-4')
+    await page.getByLabel('Neues Passwort wiederholen').fill('e2e-passwort-4')
+    await page.getByRole('button', { name: 'Passwort ändern' }).click()
+    await expect(page.getByText('Passwort geändert')).toBeVisible()
+
+    await logout(page)
+    await loginAs(page, username, 'e2e-passwort-4')
+    await expect(page.locator('#dashboard-title')).toBeVisible()
+  })
+})

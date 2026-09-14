@@ -88,6 +88,12 @@ export const api = {
 
   logout: () => request<void>('/auth/logout', { method: 'POST' }, { retryOnUnauthorized: false }),
   me: () => request<LoginResponse>('/auth/me'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>(
+      '/auth/password',
+      { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) },
+      { retryOnUnauthorized: false },
+    ),
 
   patients: () => request<PatientSummary[]>('/patients'),
   patient: (id: number, signal?: AbortSignal) =>
@@ -123,6 +129,15 @@ export const api = {
   audit: (limit?: number) => request<AuditEntry[]>(`/audit${limit != null ? `?limit=${limit}` : ''}`),
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),
+  adminCreateUser: (username: string, displayName: string, role: string, password: string) =>
+    request<AdminUser>('/admin/users', {
+      method: 'POST',
+      body: JSON.stringify({ username, displayName, role, password }),
+    }),
+  adminUpdateUser: (id: number, update: { displayName?: string; role?: string; enabled?: boolean }) =>
+    request<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(update) }),
+  adminResetUserPassword: (id: number, password: string) =>
+    request<void>(`/admin/users/${id}/password`, { method: 'POST', body: JSON.stringify({ password }) }),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
   adminProviders: () => request<ProviderEntry[]>('/admin/providers'),
 

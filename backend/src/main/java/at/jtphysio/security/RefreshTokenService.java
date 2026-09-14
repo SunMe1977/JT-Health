@@ -55,6 +55,9 @@ public class RefreshTokenService {
 
         AppUser user = appUserRepository.findById(session.getAppUser().getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Benutzer nicht gefunden"));
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Benutzer deaktiviert");
+        }
         String raw = randomToken();
         sessionRepository.save(new UserSession(user, hash(raw), userAgent(request),
             LocalDateTime.now().plusDays(refreshDays)));

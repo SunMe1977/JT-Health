@@ -8,6 +8,10 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
+    // Auf vollstaendigen Daten-Load warten, damit waehrend der Interaktion
+    // kein Layout mehr springt (Tabellen oberhalb laden asynchron nach).
+    await expect(page.getByRole('cell', { name: 'therapeut', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Regression gegen alle Testfälle ausführen' })).toBeVisible()
   })
 
   test('Kilo-Modell waehlen, speichern, bleibt nach Reload erhalten', async ({ page }) => {
@@ -47,7 +51,11 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     await expect(mockRows.first()).toBeVisible({ timeout: 30_000 })
     await expect(mockRows.first()).toContainText('PASS')
 
-    await mockRows.first().locator('summary').click()
+    await mockRows.first().locator('summary').scrollIntoViewIfNeeded()
+    // Force-Click: Das Summary liegt in einer horizontal scrollbaren Tabelle;
+    // auf schmalen Viewports landet der Klickpunkt am Container-Rand, wo der
+    // Hit-Test danebenliegende Elemente trifft, obwohl das Summary sichtbar ist.
+    await mockRows.first().locator('summary').click({ force: true })
     await expect(mockRows.first().getByText('Meldung (Eingabe)')).toBeVisible()
     await expect(mockRows.first().getByText('Vorschlag (KI-Output)')).toBeVisible()
     await expect(mockRows.first().getByRole('button', { name: 'Bewerten' })).toBeVisible()

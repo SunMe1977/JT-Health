@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAs, openMobileNavIfNeeded } from './helpers'
 
 test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   test('Onboarding ist sichtbar und ausblendbar', async ({ page }) => {
     await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
     const onboarding = page.locator('.onboarding')
     await expect(onboarding.getByText('Erste Schritte in der Praxis')).toBeVisible()
+    // Auf vollstaendig geladenes Dashboard warten, damit beim Klick
+    // kein Layout durch nachladende Sektionen mehr springt.
+    await expect(page.getByText('AI-Status:')).toBeVisible()
     await onboarding.getByRole('button', { name: 'Ausblenden' }).click()
     await expect(page.locator('.onboarding')).toHaveCount(0)
   })
@@ -61,6 +64,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
 
   test('Einstellungen zeigen Profil und KI-Verarbeitung', async ({ page }) => {
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await openMobileNavIfNeeded(page)
     await page.getByRole('link', { name: 'Einstellungen' }).first().click()
     await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible()
@@ -133,6 +137,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
 
   test('Logout beendet die Sitzung', async ({ page }) => {
     await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await openMobileNavIfNeeded(page)
     await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
     await expect(page).toHaveURL(/\/login$/)
     await page.goto('/patients')

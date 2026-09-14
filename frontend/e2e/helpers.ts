@@ -14,3 +14,12 @@ export async function loginAs(
   // (Sidebar-Brand ist mobil per CSS ausgeblendet und daher kein Ready-Signal).
   await expect(page.locator('#dashboard-title')).toBeVisible({ timeout: 10000 })
 }
+
+export async function openMobileNavIfNeeded(page: Page) {
+  // Auf Desktop gibt es keinen Hamburger-Button; mobil ist die Sidebar
+  // hinter ihm versteckt und muss vor Nav-Klicks geoeffnet werden.
+  const open = page.getByRole('button', { name: 'Navigation öffnen' })
+  if (await open.isVisible()) {
+    await open.click()
+  }
+}

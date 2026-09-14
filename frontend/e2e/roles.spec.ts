@@ -12,7 +12,7 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await expect(page.getByRole('heading', { name: 'Benutzer' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Prompt-Versionen' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'AI-Provider' })).toBeVisible()
-    await expect(page.locator('tr', { hasText: 'therapeut' })).toBeVisible()
+    await expect(page.getByRole('cell', { name: 'therapeut', exact: true })).toBeVisible()
     await expect(page.locator('tr', { hasText: 'Dokumentation Physiotherapie' })).toBeVisible()
   })
 

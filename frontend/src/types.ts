@@ -101,8 +101,9 @@ export interface AdminUser {
   id: number
   username: string
   displayName: string
-  role: string
+  role: Role
   organisation: string
+  enabled: boolean
 }
 
 export interface PromptEntry {

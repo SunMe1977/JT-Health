@@ -62,6 +62,12 @@ class RbacMatrixTest {
         new Case("Audit-Log fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/audit", null, 403),
 
         new Case("Admin-Benutzerverwaltung", "admin", "GET", "/api/admin/users", null, 200),
+        new Case("Benutzer anlegen (ADMIN)", "admin", "POST", "/api/admin/users",
+            "{\"username\":\"matrix-benutzer\",\"displayName\":\"Matrix Benutzer\",\"role\":\"MITARBEITER\",\"password\":\"mindestens-8-zeichen\"}", 201),
+        new Case("Benutzer anlegen fuer THERAPIST gesperrt", "therapeut", "POST", "/api/admin/users",
+            "{\"username\":\"matrix-benutzer-x\",\"displayName\":\"Matrix\",\"role\":\"MITARBEITER\",\"password\":\"mindestens-8-zeichen\"}", 403),
+        new Case("Benutzer anlegen fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/admin/users",
+            "{\"username\":\"matrix-benutzer-y\",\"displayName\":\"Matrix\",\"role\":\"MITARBEITER\",\"password\":\"mindestens-8-zeichen\"}", 403),
         new Case("Admin-Prompt-Versionen", "admin", "GET", "/api/admin/prompts", null, 200),
         new Case("Admin-AI-Provider", "admin", "GET", "/api/admin/providers", null, 200),
         new Case("Admin fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/users", null, 403),

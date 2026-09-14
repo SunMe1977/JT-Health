@@ -9,8 +9,12 @@ test.describe('Final UI audit', () => {
     const open = page.getByRole('button', { name: 'Navigation öffnen' })
     await expect(open).toBeVisible()
     await open.click()
-    await expect(page.getByRole('navigation').getByText('Patienten', { exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Navigation schließen' }).first().click()
+    await expect(
+      page.getByRole('navigation').getByRole('link', { name: 'Patienten', exact: true }),
+    ).toBeVisible()
+    // Schliessen ueber den Backdrop: Der Toggle in der Topbar liegt bei
+    // geoeffnetem Drawer unter diesem (z-index) und ist nicht klickbar.
+    await page.locator('.mobile-nav-backdrop').click()
     await expect(page.locator('.mobile-nav-backdrop')).toHaveCount(0)
   })
 

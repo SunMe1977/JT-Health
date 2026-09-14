@@ -7,12 +7,13 @@ test.describe('Demo-Seiten: Dashboard, Termine, AI-Dokumentation', () => {
   })
 
   test('Dashboard zeigt KPIs, Heute und AI-Box', async ({ page }) => {
-    await expect(page.getByText('AI-gestützte Praxisorganisation')).toBeVisible()
+    await expect(page.locator('#dashboard-title')).toBeVisible()
+    await expect(page.getByText('Praxis-Puls')).toBeVisible()
     await expect(page.locator('.stat .value')).toHaveCount(4)
     await expect(page.getByText('Heute', { exact: true })).toBeVisible()
     await expect(page.getByText('Lukas Berger').first()).toBeVisible()
-    await expect(page.getByText('AI Documentation')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Entwürfe ansehen →' })).toBeVisible()
+    await expect(page.getByText('AI-Status:')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Offene Entwürfe prüfen' })).toBeVisible()
   })
 
   test('Termine-Seite listet anstehende Termine', async ({ page }) => {
