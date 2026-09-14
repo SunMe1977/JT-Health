@@ -30,7 +30,11 @@ services:
     container_name: jt-health-backend
     restart: unless-stopped
     environment:
-      SPRING_PROFILES_ACTIVE: postgres
+      # Profile: "postgres" = Schema + Referenzdaten (produktionsfaehig),
+      # zusaetzlich "demo" = Demo-Seeds aus db/demo (Benutzer, Patienten, ...).
+      # Produktion OHNE Demo-Seeds: SPRING_PROFILES_ACTIVE=postgres plus
+      # BOOTSTRAP_ADMIN_PASSWORD setzen (siehe .env.example).
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-postgres,demo}
       DB_URL: jdbc:postgresql://db:5432/jthealth
       DB_USERNAME: jthealth
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD im .env setzen}

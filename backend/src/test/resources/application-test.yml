@@ -4,6 +4,9 @@ spring:
     username: sa
     password: ""
     driver-class-name: org.h2.Driver
+  # Tests brauchen die Demo-Seeds (Benutzer, Mandanten, Patienten) aus db/demo.
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
 
 app:
   jwt:

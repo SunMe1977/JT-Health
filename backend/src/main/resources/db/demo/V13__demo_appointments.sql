@@ -1,3 +1,5 @@
+-- Nur mit Spring-Profil "demo" aktiv (db/demo).
+
 -- Demo-Termine relativ zu heute, damit Dashboard ("Heute") und Termine-Seite
 -- unabhaengig vom Ausfuehrungsdatum befuellt sind. Nur Berger/Wagner, damit
 -- bestehende Test-Assertions zu Patient 1 (Mayer) stabil bleiben.

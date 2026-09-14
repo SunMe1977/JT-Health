@@ -83,6 +83,25 @@ die E2E-Tests enthalten Demo-Passwörter. Diese Zugangsdaten sind ausschließlic
 für lokale synthetische Tests gedacht und dürfen niemals produktiv verwendet
 oder mit echten Patientendaten kombiniert werden.
 
+## Datenbank-Profile: Demo-Seeds vs. Produktion
+
+- `backend/src/main/resources/db/migration` — Schema + secrelose Referenzdaten
+  (Prompt-Versionen, AI-Provider, Testfälle). Läuft **immer**.
+- `backend/src/main/resources/db/demo` — Demo-Organisationen, Demo-Benutzer mit
+  bekannten Passwörtern, synthetische Patienten/Termine/Dokumente. Läuft nur mit
+  Spring-Profil `demo` (Versionen `V4_1`/`V6_1` sortieren sich hinter ihren
+  Core-Pendants ein).
+- Standard-Compose (`SPRING_PROFILES_ACTIVE` default `postgres,demo`) spielt
+  Demo-Seeds ein — bisheriges Verhalten, auch für CI-E2E.
+- **Produktion ohne Demo-Seeds:** `SPRING_PROFILES_ACTIVE=postgres` setzen und
+  `BOOTSTRAP_ADMIN_PASSWORD` (min. 8 Zeichen, plus optional
+  `BOOTSTRAP_ORG_NAME`/`BOOTSTRAP_ADMIN_USERNAME`) vergeben. Beim ersten Start
+  mit leerer Benutzer-Tabelle legt der `AdminBootstrap` Organisation + Admin an
+  (BCrypt-Hash, Audit-Eintrag `USER_CREATED`).
+- Einmalig nach diesem Umbau: lokale Dev-Volumes enthalten noch die alten
+  Seeds an alter Stelle → `docker compose down -v && docker compose up -d --build`
+  (reine Demo-Daten, kein Verlust echten Inhalts).
+
 ## Demo-Workflow
 
 Sidebar-Navigation (rollenabhängig): Dashboard, Patienten, Termine, AI Dokumentation,

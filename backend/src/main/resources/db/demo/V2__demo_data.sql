@@ -1,3 +1,5 @@
+-- Nur mit Spring-Profil "demo" aktiv (db/demo).
+
 INSERT INTO organisation (name) VALUES ('Physio Praxis JT Demo');
 INSERT INTO organisation (name) VALUES ('Therapiezentrum Alpenblick');
 

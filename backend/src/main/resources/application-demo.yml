@@ -1,0 +1,6 @@
+# Demo-Profil: zusaetzlich zu db/migration werden die Demo-Seeds aus db/demo
+# eingespielt (Organisationen, Benutzer mit bekannten Passwoertern, Patienten,
+# Termine, Dokumente). NUR fuer Entwicklung/Demo/CI-E2E – nie in Produktion.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
