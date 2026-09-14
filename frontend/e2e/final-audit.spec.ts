@@ -12,10 +12,12 @@ test.describe('Final UI audit', () => {
     await expect(
       page.getByRole('navigation').getByRole('link', { name: 'Patienten', exact: true }),
     ).toBeVisible()
-    // Schliessen ueber den Backdrop: Der Toggle in der Topbar liegt bei
-    // geoeffnetem Drawer unter diesem (z-index) und ist nicht klickbar.
-    await page.locator('.mobile-nav-backdrop').click()
+    // Schliessen per Nav-Link: Der Toggle in der Topbar liegt bei
+    // geoeffnetem Drawer unter diesem, der Backdrop-Mittelpunkt ebenso
+    // (Drawer ist 280px breit). Link-Klick schliesst den Drawer per onClick.
+    await page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }).click()
     await expect(page.locator('.mobile-nav-backdrop')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/$/)
   })
 
   test('patient tabs support keyboard navigation', async ({ page }) => {
