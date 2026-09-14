@@ -48,3 +48,6 @@ frontend/blob-report/
 backend/.env
 frontend/.env
 *.env.local
+
+# Lokale DB-Backups (scripts/backup.sh)
+backups/

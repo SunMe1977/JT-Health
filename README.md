@@ -102,6 +102,26 @@ oder mit echten Patientendaten kombiniert werden.
   Seeds an alter Stelle → `docker compose down -v && docker compose up -d --build`
   (reine Demo-Daten, kein Verlust echten Inhalts).
 
+## Backup & Restore
+
+Skripte (Linux-/Server-Ziel; Aufruf aus dem Repo-Root):
+
+```bash
+./scripts/backup.sh [Ziel-Verzeichnis]   # Default: ./backups (git-ignoriert)
+./scripts/restore.sh <dumpfile>          # Pruefmodus: Restore in Scratch-DB + Kennzahlenvergleich
+./scripts/restore.sh <dumpfile> --force  # ECHTER Restore (stoppt Backend, DROP/CREATE)
+```
+
+- Format: `pg_dump -Fc` (`jthealth-YYYYMMDD-HHMMSS.dump`) + SHA256-Sidecar,
+  Integritätsprüfung via `pg_restore --list`, Rotation (Default: 14 neueste,
+  `BACKUP_KEEP_COUNT`), DB/User via `DB_USER`/`DB_NAME` (Default jthealth).
+- Restore verifiziert am Stack: Kennzahlen Produktiv-DB vs. Restore identisch
+  (`app_user`, `patient`, `audit_log`).
+- Produktion: täglich per cron/systemd-Timer sichern, Restore quartalsweise
+  im Pruefmodus testen und dokumentieren (Nachweis für QME/Zulassung).
+  Hinweis: Windows-PowerShell verfälscht Binär-Pipes (`>` schreibt UTF-16) —
+  Dumps dort nur container-seitig (`-f /tmp/...` + `docker cp`) erzeugen.
+
 ## Demo-Workflow
 
 Sidebar-Navigation (rollenabhängig): Dashboard, Patienten, Termine, AI Dokumentation,
