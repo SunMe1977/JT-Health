@@ -58,13 +58,30 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) }
   if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json'
 
-  const response = await fetch(`/api${path}`, { ...options, headers, credentials: API_CREDENTIALS })
+  let response = await fetch(`/api${path}`, { ...options, headers, credentials: API_CREDENTIALS })
 
   if (response.status === 401 && retryOnUnauthorized) {
     if (await refreshSession()) {
       return request<T>(path, options, { retryOnUnauthorized: false })
     }
     notifyUnauthenticated()
+  }
+  if (!response.ok) {
+    const retryCount = (options as Record<string, unknown>).retryCount as number | undefined
+    const shouldRetry =
+      (response.status === 429 || response.status >= 500) &&
+      (retryCount ?? 0) < 3
+    if (shouldRetry) {
+      const retryAfter = response.headers.get('Retry-After')
+      const delayMs = retryAfter ? Math.min(Number(retryAfter) * 1000, 10_000) : 500 * Math.pow(2, retryCount ?? 0)
+      await new Promise(r => setTimeout(r, delayMs))
+      response = await fetch(`/api${path}`, {
+        ...options,
+        headers,
+        credentials: API_CREDENTIALS,
+        ...(retryCount !== undefined && { retryCount: retryCount + 1 }),
+      } as RequestInit)
+    }
   }
   if (!response.ok) {
     let message = `Fehler ${response.status}`

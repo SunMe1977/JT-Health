@@ -19,6 +19,7 @@ import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.UserManagementService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -37,14 +38,16 @@ public class AuthController {
     private final SecurityService securityService;
     private final ApplicationEventPublisher eventPublisher;
     private final UserManagementService userManagementService;
+    private final RevokedJwtStore revokedJwtStore;
 
     public AuthController(AuthenticationManager authenticationManager,
-                           JwtService jwtService,
-                           RefreshTokenService refreshTokenService,
-                           AuthCookies authCookies,
-                           SecurityService securityService,
-                           ApplicationEventPublisher eventPublisher,
-                           UserManagementService userManagementService) {
+                            JwtService jwtService,
+                            RefreshTokenService refreshTokenService,
+                            AuthCookies authCookies,
+                            SecurityService securityService,
+                            ApplicationEventPublisher eventPublisher,
+                            UserManagementService userManagementService,
+                            RevokedJwtStore revokedJwtStore) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -52,6 +55,7 @@ public class AuthController {
         this.securityService = securityService;
         this.eventPublisher = eventPublisher;
         this.userManagementService = userManagementService;
+        this.revokedJwtStore = revokedJwtStore;
     }
 
     @PostMapping("/login")
@@ -95,19 +99,35 @@ public class AuthController {
     public void logout(HttpServletRequest request, HttpServletResponse response) {
         String rawRefresh = readCookie(request, AuthCookies.REFRESH_COOKIE);
         refreshTokenService.revoke(rawRefresh);
+        revokeCurrentAccessToken(request);
         authCookies.clear().forEach(value -> response.addHeader(HttpHeaders.SET_COOKIE, value));
+    }
+
+    @PostMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest request,
+                                  HttpServletRequest httpRequest, HttpServletResponse response) {
+        userManagementService.changePassword(securityService.username(),
+            request.currentPassword(), request.newPassword());
+        revokeCurrentAccessToken(httpRequest);
+    }
+
+    private void revokeCurrentAccessToken(HttpServletRequest request) {
+        String token = readCookie(request, AuthCookies.ACCESS_COOKIE);
+        if (token != null) {
+            try {
+                String jti = jwtService.extractJti(token);
+                java.time.Instant expiresAt = jwtService.extractExpiration(token).toInstant();
+                revokedJwtStore.revoke(jti, expiresAt);
+            } catch (JwtException | IllegalArgumentException ignored) {
+                /* Token ungültig — nichts zu widerrufen */
+            }
+        }
     }
 
     @GetMapping("/me")
     public LoginResponse me() {
         return toMeta(securityService.principal());
-    }
-
-    @PostMapping("/password")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void changePassword(@Valid @RequestBody ChangePasswordRequest request) {
-        userManagementService.changePassword(securityService.username(),
-            request.currentPassword(), request.newPassword());
     }
 
     private void setCookies(HttpServletResponse response, String accessToken, String refreshToken) {
@@ -155,3 +175,4 @@ public class AuthController {
         String newPassword) {
     }
 }
+

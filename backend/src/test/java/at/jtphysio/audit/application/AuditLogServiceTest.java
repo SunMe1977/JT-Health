@@ -41,15 +41,15 @@ class AuditLogServiceTest {
     }
 
     @Test
-    void nullLimitUsesUnpagedQueryAndPreservesMissingPatient() {
+    void nullLimitDefaultsToPagedQueryWithCap() {
         AuditLogRepository repository = mock(AuditLogRepository.class);
         AuditLogEntry entry = mock(AuditLogEntry.class);
         when(entry.getPatient()).thenReturn(null);
-        when(repository.findByOrganisation(1L)).thenReturn(List.of(entry));
+        when(repository.findByOrganisation(1L, PageRequest.of(0, 50))).thenReturn(List.of(entry));
 
         List<AuditEntry> result = new AuditLogService(repository).list(1L, null);
 
         assertThat(result).singleElement().extracting(AuditEntry::patientId).isNull();
-        verify(repository).findByOrganisation(1L);
+        verify(repository).findByOrganisation(1L, PageRequest.of(0, 50));
     }
 }

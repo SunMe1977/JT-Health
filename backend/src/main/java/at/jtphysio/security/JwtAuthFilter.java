@@ -1,6 +1,7 @@
 package at.jtphysio.security;
 
 import java.io.IOException;
+import java.time.Instant;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
@@ -24,22 +25,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
+    private final RevokedJwtStore revokedJwtStore;
 
-    public JwtAuthFilter(JwtService jwtService, UserDetailsService userDetailsService) {
+    public JwtAuthFilter(JwtService jwtService, UserDetailsService userDetailsService,
+                            RevokedJwtStore revokedJwtStore) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
+        this.revokedJwtStore = revokedJwtStore;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        // Cookie-only: Das Access-Token wird ausschliesslich aus dem HttpOnly-Cookie
-        // gelesen. Ein Authorization-Bearer-Fallback wuerde den HttpOnly-Schutz
-        // umgehen (per XSS lesbar) und ist daher bewusst entfernt.
         String token = cookieToken(request);
         if (token != null) {
             try {
                 String username = jwtService.extractUsername(token);
+                String jti = jwtService.extractJti(token);
+                if (jti != null && revokedJwtStore.isRevoked(jti)) {
+                    SecurityContextHolder.clearContext();
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                 if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                     if (!userDetails.isEnabled()) {

@@ -17,8 +17,9 @@ public interface DocumentationRepository extends JpaRepository<Documentation, Lo
 
     long countByOrganisationIdAndStatus(Long organisationId, DocumentStatus status);
 
+    @Query("select d from Documentation d join fetch d.patient where d.organisation.id = :orgId and d.status = :status order by d.createdAt desc")
     List<Documentation> findTop20ByOrganisationIdAndStatusOrderByCreatedAtDesc(
-        Long organisationId, DocumentStatus status);
+        Long orgId, DocumentStatus status);
 
     long deleteByOrganisationIdAndPatientId(Long organisationId, Long patientId);
 

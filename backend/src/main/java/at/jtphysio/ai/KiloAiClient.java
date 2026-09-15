@@ -17,12 +17,14 @@ public class KiloAiClient implements DocumentAiClient {
 
     public KiloAiClient(@Value("${app.ai.kilo.base-url}") String baseUrl,
                         @Value("${app.ai.kilo.api-key}") String apiKey,
-                        KiloModelCatalog modelCatalog) {
+                        KiloModelCatalog modelCatalog,
+                        @Value("${app.ai.connect-timeout}") int connectTimeout,
+                        @Value("${app.ai.read-timeout}") int readTimeout) {
         this.apiKey = apiKey;
         this.modelCatalog = modelCatalog;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(120_000);
+        factory.setConnectTimeout(connectTimeout);
+        factory.setReadTimeout(readTimeout);
         this.restClient = RestClient.builder()
             .baseUrl(baseUrl.replaceAll("/+$", ""))
             .requestFactory(factory)

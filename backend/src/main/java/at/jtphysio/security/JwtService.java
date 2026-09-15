@@ -2,6 +2,7 @@ package at.jtphysio.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 import javax.crypto.SecretKey;
 
@@ -32,7 +33,9 @@ public class JwtService {
     public String generateToken(String username, String role) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expiresInMinutes * 60_000L);
+        String jti = UUID.randomUUID().toString();
         return Jwts.builder()
+            .id(jti)
             .subject(username)
             .claim("role", role)
             .issuer(issuer)
@@ -44,13 +47,24 @@ public class JwtService {
     }
 
     public String extractUsername(String token) {
+        return parseClaims(token).getSubject();
+    }
+
+    public String extractJti(String token) {
+        return parseClaims(token).getId();
+    }
+
+    public Date extractExpiration(String token) {
+        return parseClaims(token).getExpiration();
+    }
+
+    private io.jsonwebtoken.Claims parseClaims(String token) {
         return Jwts.parser()
             .verifyWith(key)
             .requireIssuer(issuer)
             .requireAudience(audience)
             .build()
             .parseSignedClaims(token)
-            .getPayload()
-            .getSubject();
+            .getPayload();
     }
 }

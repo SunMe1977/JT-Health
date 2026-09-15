@@ -24,9 +24,9 @@ public class AuditLogService {
 
     @Transactional(readOnly = true)
     public List<AuditEntry> list(Long organisationId, Integer limit) {
-        List<AuditLogEntry> entries = limit != null && limit > 0
-            ? auditLogRepository.findByOrganisation(organisationId, PageRequest.of(0, limit))
-            : auditLogRepository.findByOrganisation(organisationId);
+        int effectiveLimit = Math.min(limit != null ? limit : 50, MAX_PAGE_SIZE);
+        List<AuditLogEntry> entries = auditLogRepository.findByOrganisation(organisationId,
+            PageRequest.of(0, effectiveLimit));
         return entries.stream()
             .map(this::toEntry)
             .toList();

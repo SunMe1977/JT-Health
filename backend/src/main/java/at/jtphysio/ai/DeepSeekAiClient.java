@@ -17,12 +17,14 @@ public class DeepSeekAiClient implements DocumentAiClient {
 
     public DeepSeekAiClient(@Value("${app.ai.deepseek.base-url}") String baseUrl,
                             @Value("${app.ai.deepseek.api-key}") String apiKey,
-                            @Value("${app.ai.deepseek.model}") String model) {
+                            @Value("${app.ai.deepseek.model}") String model,
+                            @Value("${app.ai.connect-timeout}") int connectTimeout,
+                            @Value("${app.ai.read-timeout}") int readTimeout) {
         this.apiKey = apiKey;
         this.model = model;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(10_000);
-        factory.setReadTimeout(120_000);
+        factory.setConnectTimeout(connectTimeout);
+        factory.setReadTimeout(readTimeout);
         this.restClient = RestClient.builder()
             .baseUrl(baseUrl.replaceAll("/+$", ""))
             .requestFactory(factory)
