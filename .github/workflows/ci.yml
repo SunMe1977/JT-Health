@@ -26,12 +26,74 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '21'
           cache: maven
       - name: Build und Tests
         run: |
           chmod +x mvnw
           ./mvnw -B clean test
+
+  version-drift:
+    name: Versions-Drift (Java POM/Docker/CI)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Java-Versionen vergleichen
+        run: |
+          POM_JAVA=$(grep -oP '(?<=<java.version>)[0-9]+' backend/pom.xml)
+          DOCKER_BUILD=$(grep -oP '^FROM maven:3\.9-eclipse-temurin-\K[0-9]+' backend/Dockerfile)
+          DOCKER_RUN=$(grep -oP '^FROM eclipse-temurin:\K[0-9]+' backend/Dockerfile | head -1)
+          CI_JAVA=$(grep -oP "java-version: '\K[0-9]+" .github/workflows/ci.yml | head -1)
+          echo "pom=$POM_JAVA docker-build=$DOCKER_BUILD docker-run=$DOCKER_RUN ci=$CI_JAVA"
+          test "$POM_JAVA" = "$DOCKER_BUILD" || { echo "Drift: pom.xml vs Dockerfile (build)"; exit 1; }
+          test "$POM_JAVA" = "$DOCKER_RUN" || { echo "Drift: pom.xml vs Dockerfile (runtime)"; exit 1; }
+          test "$POM_JAVA" = "$CI_JAVA" || { echo "Drift: pom.xml vs ci.yml"; exit 1; }
+
+  prod-profile-smoke:
+    # Faengt genau die Fehlerklasse vom 15.09.2026: Backend startet im
+    # Prod-Profil (postgres, ohne demo-Seeds) nicht (z. B. Flyway-Validate).
+    # E2E laeuft nur mit postgres,demo und sieht das nicht.
+    name: Prod-Profil (postgres ohne demo)
+    runs-on: ubuntu-latest
+    needs: [backend]
+    timeout-minutes: 15
+    env:
+      SPRING_PROFILES_ACTIVE: postgres
+      BOOTSTRAP_ADMIN_PASSWORD: ci-bootstrap-admin-2026
+      AI_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: DB + Backend im Prod-Profil starten
+        run: docker compose up -d --build db backend
+
+      - name: Auf Backend warten (faellt bei Flyway-Fehler um)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8095/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend bereit"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Backend im Prod-Profil nicht erreichbar"
+          docker compose logs --no-color backend | tail -n 100
+          exit 1
+
+      - name: Bootstrap-Login + Audit-Trennung pruefen
+        run: |
+          curl -sf -c jar.txt -X POST http://localhost:8095/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"username":"admin","password":"ci-bootstrap-admin-2026"}' > /dev/null
+          curl -sf -b jar.txt http://localhost:8095/api/audit > /dev/null
+          echo "admin /api/audit: 200 OK"
+          CODE=$(curl -s -b jar.txt -o /dev/null -w '%{http_code}' http://localhost:8095/api/audit/my-activity)
+          test "$CODE" = "403" || { echo "admin my-activity muss 403 sein, war $CODE"; exit 1; }
+          echo "admin /api/audit/my-activity: 403 OK"
+
+      - name: Compose-Logs sichern (immer)
+        if: always()
+        run: docker compose logs --no-color backend db | tail -n 100
 
   frontend:
     name: Frontend (Build + npm audit)

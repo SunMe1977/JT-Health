@@ -6,6 +6,9 @@ COPY src ./src
 RUN mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre
+# curl nur fuer den Compose-Healthcheck (Actuator); danach apt-Cache loeschen.
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/target/jt-health-backend-*.jar app.jar
 EXPOSE 8080

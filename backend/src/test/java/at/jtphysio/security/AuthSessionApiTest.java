@@ -27,7 +27,7 @@ import jakarta.servlet.http.Cookie;
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:authsession;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
 class AuthSessionApiTest {
 
-    private static final String THE_RAPEUT_CREDENTIALS = "{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}";
+    private static final String THERAPEUT_CREDENTIALS = "{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -94,7 +94,7 @@ class AuthSessionApiTest {
     private Map<String, String> loginCookies() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(THE_RAPEUT_CREDENTIALS))
+                .content(THERAPEUT_CREDENTIALS))
             .andExpect(status().isOk())
             .andReturn();
         return cookies(result);

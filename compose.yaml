@@ -60,12 +60,22 @@ services:
       # weil Browser bei fetch() immer den Origin-Header mitsenden.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://jt-health.diskraptor.com,http://localhost:5173,http://localhost:5174,http://localhost:8081}
       SERVER_PORT: 8080
-      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-admin1234}
+      # KEIN Default-Passwort: AdminBootstrap legt nur bei explizit gesetztem,
+      # starkem BOOTSTRAP_ADMIN_PASSWORD einen Initial-Admin an (sonst Warnung im Log).
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:8095:8080"
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      # Actuator meldet UP erst nach Flyway + Context-Start: ein Crash-Loop
+      # (z. B. Flyway-Validierung) wird so sofort als "unhealthy" sichtbar.
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
 
   frontend:
     build: ./frontend
@@ -74,7 +84,14 @@ services:
     ports:
       - "127.0.0.1:5173:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
 volumes:
   jthealth_pgdata:

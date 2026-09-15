@@ -93,8 +93,9 @@ oder mit echten Patientendaten kombiniert werden.
   bekannten Passwörtern, synthetische Patienten/Termine/Dokumente. Läuft nur mit
   Spring-Profil `demo` (Versionen `V4_1`/`V6_1` sortieren sich hinter ihren
   Core-Pendants ein).
-- Standard-Compose (`SPRING_PROFILES_ACTIVE` default `postgres,demo`) spielt
-  Demo-Seeds ein — bisheriges Verhalten, auch für CI-E2E.
+- Compose-Default ist `postgres` (keine Demo-Seeds). Lokal/demo: `SPRING_PROFILES_ACTIVE=postgres,demo`
+  setzen (siehe `.env.example`). CI-E2E laeuft mit `postgres,demo`, der
+  Prod-Profil-Smoke-Job mit `postgres`.
 - **Produktion ohne Demo-Seeds:** `SPRING_PROFILES_ACTIVE=postgres` setzen und
   `BOOTSTRAP_ADMIN_PASSWORD` (min. 8 Zeichen, plus optional
   `BOOTSTRAP_ORG_NAME`/`BOOTSTRAP_ADMIN_USERNAME`) vergeben. Beim ersten Start
@@ -127,6 +128,21 @@ Skripte (Linux-/Server-Ziel; Aufruf aus dem Repo-Root):
   im Pruefmodus testen und dokumentieren (Nachweis für QME/Zulassung).
   Hinweis: Windows-PowerShell verfälscht Binär-Pipes (`>` schreibt UTF-16) —
   Dumps dort nur container-seitig (`-f /tmp/...` + `docker cp`) erzeugen.
+
+## Runbook: 502 auf /api (Backend down)
+
+1. `docker compose ps` — läuft `jt-health-backend`? (Crash-Loop = Restart-Alter Sekunden)
+2. `docker logs jt-health-backend | tail -30` — nach `FlywayValidateException` suchen
+3. `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8095/api/auth/me` —
+   `401` = Backend lebt, `000`/Timeout = Backend tot
+4. Bei Flyway-Fehler: Vorgehen nach `docs/MIGRATIONS.md` (Repair, kein Reset auf Prod)
+5. Danach öffentlich prüfen: `https://jt-health.diskraptor.com/api/auth/me` muss `401`
+   liefern (nicht 502); `/login` muss `200` liefern
+
+Hinweis Host-Trennung: Auf dem Server laufen mehrere Stacks (u. a.
+HermesClawZero mit eigenem Caddy auf `:8010`, Firefly, Postarmory).
+`hc-sidecar-*`-Container und deren Configs gehören **nicht** zu JT-Health und
+dürfen bei JT-Health-Eingriffen nicht verändert werden.
 
 ## Demo-Workflow
 
