@@ -64,6 +64,7 @@ jobs:
       DB_PASSWORD: jthealth-ci
       DB_HOST_PORT: 5432
       JWT_SECRET: ci-secret-jt-health-2026-bitte-nicht-in-prod-nutzen-abcdef123456
+      SPRING_PROFILES_ACTIVE: postgres,demo
       AI_PROVIDER: mock
       LOGIN_RATE_LIMIT_CAPACITY: '100'
       LOGIN_RATE_LIMIT_REFILL_PER_MINUTE: '100'
