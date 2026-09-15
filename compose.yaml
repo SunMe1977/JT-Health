@@ -51,7 +51,7 @@ services:
       KILO_FREE_ONLY: ${KILO_FREE_ONLY:-true}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET im .env setzen (stark, >=32 Zeichen)}
       # Kurzlebiges Access-Token (HttpOnly-Cookie); Verlaengerung ueber Refresh-Cookie.
-      JWT_EXPIRES_IN_MINUTES: ${JWT_EXPIRES_IN_MINUTES:-20}
+      JWT_EXPIRES_IN_MINUTES: ${JWT_EXPIRES_IN_MINUTES:-10}
       # Rate-Limit Login (E2E/CI erhoehen, sonst 429 bei Burst-Logins).
       LOGIN_RATE_LIMIT_CAPACITY: ${LOGIN_RATE_LIMIT_CAPACITY:-10}
       LOGIN_RATE_LIMIT_REFILL_PER_MINUTE: ${LOGIN_RATE_LIMIT_REFILL_PER_MINUTE:-10}

@@ -1,0 +1,22 @@
+# Horizontale Skalierung des Backends.
+# WARNUNG: minReplicas bleibt 1, solange das In-Memory-Rate-Limit aktiv ist —
+# erst mit verteiltem LoginAttemptStore (Redis, s. security-architecture.md)
+# auf >= 2 gehen, sonst laesst sich das Login-Limit umgehen.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: jt-health-backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: jt-health-backend
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

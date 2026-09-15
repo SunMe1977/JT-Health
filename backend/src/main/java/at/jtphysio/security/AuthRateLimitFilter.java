@@ -14,13 +14,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Component
-public class LoginRateLimitFilter extends OncePerRequestFilter {
+public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private final boolean enabled;
     private final LoginAttemptStore store;
 
-    public LoginRateLimitFilter(@Value("${app.ratelimit.login.enabled}") boolean enabled,
-                                LoginAttemptStore store) {
+    public AuthRateLimitFilter(@Value("${app.ratelimit.login.enabled}") boolean enabled,
+                               LoginAttemptStore store) {
         this.enabled = enabled;
         this.store = store;
     }
@@ -28,15 +28,15 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        if (!enabled
-                || !request.getMethod().equalsIgnoreCase("POST")
-                || !isLoginEndpoint(request.getRequestURI())) {
+        String endpoint = protectedEndpoint(request.getMethod(), request.getRequestURI());
+        if (!enabled || endpoint == null) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String clientIp = clientIp(request);
-        AttemptResult result = store.tryConsume(clientIp);
+        // Eigener Bucket je Endpunkt: Login-Bursts duerfen Refresh nicht
+        // blockieren und umgekehrt. Kapazitaet/Refill aus app.ratelimit.login.*.
+        AttemptResult result = store.tryConsume(clientIp(request) + "|" + endpoint);
 
         if (result.allowed()) {
             response.setHeader("X-RateLimit-Remaining", String.valueOf(result.remainingTokens()));
@@ -52,11 +52,29 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
         response.setHeader("Retry-After", String.valueOf(retrySeconds));
         response.setHeader("X-RateLimit-Remaining", "0");
         response.getWriter().write("""
-            {"status":429,"error":"RATE_LIMITED","message":"Zu viele Anmeldeversuche. Bitte warte eine Minute und versuche es erneut."}""");
+            {"status":429,"error":"RATE_LIMITED","message":"Zu viele Versuche. Bitte warte eine Minute und versuche es erneut."}""");
     }
 
-    private boolean isLoginEndpoint(String uri) {
-        return uri != null && uri.startsWith("/api/auth/login");
+    /**
+     * Missbrauchsrelevante Auth-Endpunkte: Login (Credential-Stuffing),
+     * Refresh (Token-Raten) und Passwortwechsel (Raten des aktuellen
+     * Passworts). Admin-Passwort-Reset bleibt bewusst aussen vor
+     * (ADMIN-only, kein anonymer Angriffspfad).
+     */
+    private String protectedEndpoint(String method, String uri) {
+        if (!"POST".equalsIgnoreCase(method) || uri == null) {
+            return null;
+        }
+        if (uri.startsWith("/api/auth/login")) {
+            return "login";
+        }
+        if (uri.startsWith("/api/auth/refresh")) {
+            return "refresh";
+        }
+        if (uri.startsWith("/api/auth/password")) {
+            return "password";
+        }
+        return null;
     }
 
     private String clientIp(HttpServletRequest request) {

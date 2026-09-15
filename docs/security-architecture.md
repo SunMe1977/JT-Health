@@ -28,8 +28,8 @@ technischen Stand für die QME-Durchsicht.
 | Cookie-only JWT (kein Bearer) | `JwtAuthFilter` | `SecurityHardeningTest` |
 | CSRF Origin/Referer-Check | `OriginValidationFilter` | `SecurityHardeningTest` |
 | CORS restriktiv + Credentials | `SecurityConfig` | manuell/E2E |
-| Security-Header inkl. HSTS/CSP | `HttpSecurityHeadersFilter` | (Header-Assertions offen, s. §6) |
-| Login-Rate-Limit, spoof-fest | `LoginRateLimitFilter` | `RateLimitApiTest`, `LoginRateLimitFilterTest` |
+| Security-Header inkl. HSTS/CSP | `HttpSecurityHeadersFilter` | `SecurityHeadersTest` |
+| Auth-Rate-Limit, spoof-fest | `AuthRateLimitFilter` | `RateLimitApiTest`, `AuthRateLimitFilterTest` |
 | RBAC + ABAC (Owner/State) | `@PreAuthorize`, `DocumentPermissionService`, DB-Transitionen | `RbacMatrixTest`, `DocumentAccessPolicyTest` |
 | Tenant-Isolation, 404 o. Leak | `SecurityService` + `*AndOrganisationId`-Queries | `TenantIsolationTest`, `PostgresIntegrationTest`, `RbacMatrixTest` |
 | HITL: nur DRAFT aus KI; Freigabe menschlich | `DocumentationService`, `PatientCommunicationService` | `AiDocumentationFlowTest`, `DocumentAccessPolicyTest`, E2E |
@@ -130,10 +130,11 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 
 ## 5. Offene / akzeptierte Restrisiken (QME-/Betreiber-Entscheidungen)
 
-- Access-Token bis 20 Min nach Logout/Deaktivierung gültig (Refresh sofort tot).
-- Rate-Limit nur Login, Default In-Memory pro Instanz (kein verteilter Schutz; kein
-  Schutz auf `/refresh`, `/password`, Admin-Passwort-Reset). Seam vorhanden:
-  `LoginAttemptStore`-Interface, für Multi-Instanz als `@Primary`-Bean ersetzen.
+- Access-Token bis 10 Min nach Logout/Deaktivierung gültig (Refresh sofort tot).
+- Rate-Limit auf Auth-Endpunkten (`/login`, `/refresh`, `/password`, je eigener
+  Bucket), Default In-Memory pro Instanz (kein verteilter Schutz; kein Schutz
+  auf Admin-Passwort-Reset). Seam vorhanden: `LoginAttemptStore`-Interface,
+  für Multi-Instanz als `@Primary`-Bean ersetzen.
 - Kein Account-Lockout, nur Passwortlänge (8–200, BCrypt) — kein Komplexitäts- oder
   Breach-Check.
 - Audit-Immutability nur API-seitig (kein DB-Trigger/RLS/WORM); Purge entfernt
@@ -148,19 +149,21 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
   `BOOTSTRAP_ADMIN_PASSWORD` verwenden (README + `.env.example`).
 - Keine Backup-Verschlüsselung/Offsite-Ablage; Restore-Tests manuell/quartalsweise
   vorgesehen, nicht automatisiert.
-- Dependency-Stand: keine automatisierten CVE-Gates (kein Dependabot/Renovate/
-  `npm audit`/`mvn dependency-check` in CI) — vor Pilot einführen.
-- K8s-Beispiel unvollständig (s. Technik-Doku §8); kein TLS im Repo (Ingress/Proxy
-  des Betreibers).
+- Dependency-Stand: Dependabot (maven/npm/github-actions, woechentlich) +
+  `npm audit --audit-level=high` als CI-Gate; `mvn dependency-check`
+  (OWASP) vor Pilot einfuehren.
+- K8s-Beispiel inkl. Ingress-TLS, NetworkPolicy, Secrets-Template
+  (s. `kubernetes/`); Vault/KMS-Anbindung und WAF bleiben Betreiberaufgabe.
 
 ## 6. Empfohlene nächste Schritte (Technik, vor Pilot)
 
-1. Header-/CORS-Assertions als Integrationstests ergänzen.
-2. Verteiltes Rate-Limit (Redis-`LoginAttemptStore` als `@Primary`) + Schutz für `/refresh` und
-   Passwort-Endpunkte; optional Captcha/Lockout nach Fachfreigabe.
+1. Actuator-/Swagger-Exposure als Integrationstests festschreiben (Prod-Defaults).
+2. Verteiltes Rate-Limit (Redis-`LoginAttemptStore` als `@Primary`);
+   optional Captcha/Lockout nach Fachfreigabe. (`/refresh` + Passwort-Endpunkte
+   sind bereits gedrosselt, s. §2.)
 3. DB-Härtung: Audit-Immutability-Trigger (mit Purge-Ausnahme), `CHECK`s für
    Status-Enums, Unique `(organisation_id, username)`, fehlende FK-Indizes prüfen.
-4. Token-Bindung evaluieren (DPoP/mTLS) oder auf 5–10 Min Access-Laufzeit runter.
+4. Token-Bindung evaluieren (DPoP/mTLS). (Access-Laufzeit bereits 10 Min.)
 5. `PostgresIntegrationTest` in CI grün halten (lokal Docker erforderlich);
    E2E (Playwright) nach jeder Änderung laufen lassen.
 6. Secret-Handling: `.env`-ProdTemplate ohne Secrets + Checkliste

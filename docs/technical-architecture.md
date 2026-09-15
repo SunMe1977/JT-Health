@@ -24,7 +24,7 @@ Externe KI (Kilo Gateway / DeepSeek, OpenAI-kompatibel) ◀──┘ nur via Bac
 | KI | Provider-Abstraktion `DocumentAiClient`: `mock` / `deepseek` / `kilo` |
 | API-Doku | springdoc OpenAPI (Default **aus**: `SWAGGER_ENABLED=false`) |
 | Tests | JUnit 5 + H2 + Testcontainers (Postgres), ArchUnit, Playwright-E2E |
-| Deploy | Docker Compose (`compose.yaml`); K8s-Beispiel `kubernetes/backend.yaml` (unvollständig, s. §8) |
+| Deploy | Docker Compose (`compose.yaml`); K8s-Beispiel `kubernetes/` (Backend/Frontend/Postgres, Ingress-TLS, NetworkPolicy, HPA, Secrets-Template; s. `kubernetes/README.md`, Grenzen s. §8) |
 
 Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `domain`
 (Entities/Repositories) + `infrastructure/config/security/ai/admin/audit`.
@@ -32,7 +32,7 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 ## 2. Authentifizierung / Autorisierung
 
 - Login `POST /api/auth/login` (AuthenticationManager + BCrypt) setzt zwei
-  **HttpOnly-Cookies**: `jthealth_access` (JWT, 20 Min, `Path=/`) und
+  **HttpOnly-Cookies**: `jthealth_access` (JWT, 10 Min, `Path=/`) und
   `jthealth_refresh` (opaque 256-bit, SHA-256-Hash in `user_session`, 7 Tage,
   `Path=/api/auth`). Beide `Secure`, `SameSite=Strict`.
 - JWT: HS256, `iss`/`aud`-geprüft, `JWT_SECRET` ohne Default (fail-fast).
@@ -51,7 +51,7 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
   (`@PreAuthorize`) + ABAC (`@perm.isDocumentOwner`: Therapeut nur eigene DRAFTs;
   ADMIN-Bypass). Frontend spiegelt Rollen via CASL (reine UX, keine Sicherheitsgrenze).
 - Rate-Limit: Bucket4j via `LoginAttemptStore`-Seam (Default `InMemoryLoginAttemptStore`,
-  nur `POST /api/auth/login`, Default 10/Min), Schlüssel =
+  `POST /api/auth/login|refresh|password` mit je eigenem Bucket, Default 10/Min), Schlüssel =
   `request.getRemoteAddr()` (Proxy-Header werden **ignoriert**, da fälschbar).
   Multi-Instanz-Betrieb: `LoginAttemptStore` als `@Primary`-Bean ersetzen (z.B. Redis).
 - CORS: explizite Origins (`CORS_ALLOWED_ORIGINS`), explizite Header, `allowCredentials=true`.
@@ -137,13 +137,14 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 ## 7. Status: IMPLEMENTIERT / TEILWEISE / OFFEN
 
 IMPLEMENTIERT: Cookie-Auth mit Rotation + Reuse-Erkennung, CSRF-Origin-Check,
-CORS/Hardening-Header, Rate-Limit (Login), Tenant-Scoping + 404, RBAC+ABAC,
+CORS/Hardening-Header, Rate-Limit (Auth-Endpunkte), Tenant-Scoping + 404, RBAC+ABAC,
 DRAFT→HITL mit DB-Transitionen, Provenienz, Consent-403, Pseudonymisierungs-Schicht,
 Fallback-Default-false + Audit-Kennzeichnung, Audit-append-only (API) + PII-arm,
 Purge mit Tombstone, Demo/Prod-Profiltrennung, Bootstrap-Admin, Backup-Skripte.
 TEILWEISE: Audit-Unveränderlichkeit (nur API, kein DB-Trigger/RLS); globale
 Config-Tabellen (dokumentiert, kein Leak, aber nicht mandantiert); K8s-Manifeste
-(nur Backend-Deployment); Webhook nur `WEBHOOK_URL`-Versand bei Freigabe.
+(Beispiel inkl. TLS/NetPol/HPA, Cluster-seitiges Vault/KMS/Monitoring beim
+Betreiber); Webhook nur `WEBHOOK_URL`-Versand bei Freigabe.
 OFFEN / VOR PILOT ERFORDERLICH: TLS-Terminierung + Secret-Management (Vault/KMS),
   zentrales Logging/Monitoring/Alerting, WAF, verteiltes Rate-Limit, DB-Backup-
   Verschlüsselung + Offsite + Restore-Nachweis, AVV/EU-Residenz-Nachweis, echte
@@ -157,7 +158,7 @@ mit QME-reviewfähiger Grundlage."
 
 ## 8. Bekannte PoC-Grenzen (nicht verschweigen)
 
-- Access-Token (20 Min) nach Logout/Passwortwechsel technisch noch gültig bis Ablauf
+- Access-Token (10 Min) nach Logout/Passwortwechsel technisch noch gültig bis Ablauf
   (nur Refresh wird widerrufen) — bewusst kurze Laufzeit, dokumentierte Restrisiko.
 - `user_session`-Tabelle ohne DB-seitige Audit-Immutability; `audit_log` ohne
   DB-Trigger gegen UPDATE/DELETE (Anwendungs-Konvention + API-405).
@@ -165,6 +166,9 @@ mit QME-reviewfähiger Grundlage."
   `organisation.name` global UNIQUE.
 - Mock-Provider und Mock-Versand sind Demo-Platzhalter (gekennzeichnet, nie klinisch).
 - Pseudonymisierung ist Regex-basiert und unvollständig (s. Security-Doku).
-- K8s-YAML deckt nur Backend ab (kein Frontend/DB/PVC/Ingress-TLS/HPA/NetworkPolicy).
+- K8s-Beispiel deckt Backend/Frontend/DB (PVC), Ingress-TLS, NetworkPolicy, HPA
+  und Secrets-Template ab; Cluster-seitig bleiben cert-manager, StorageClass,
+  Vault/KMS-Anbindung, Monitoring/Logging, WAF und Image-Signierung
+  Betreiberaufgabe (s. `kubernetes/README.md`).
 - Keine E2E-Verschlüsselung Patientendaten at-rest über Postgres-Standard hinaus;
   kein Field-Level-Encryption.

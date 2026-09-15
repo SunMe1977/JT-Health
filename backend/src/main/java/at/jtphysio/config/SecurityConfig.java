@@ -21,7 +21,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import at.jtphysio.security.HttpSecurityHeadersFilter;
 import at.jtphysio.security.JwtAuthFilter;
-import at.jtphysio.security.LoginRateLimitFilter;
+import at.jtphysio.security.AuthRateLimitFilter;
 import at.jtphysio.security.OriginValidationFilter;
 import at.jtphysio.security.RequestIdMdcFilter;
 import at.jtphysio.security.TenantContextMdcFilter;
@@ -32,7 +32,7 @@ import at.jtphysio.security.TenantContextMdcFilter;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
-    private final LoginRateLimitFilter loginRateLimitFilter;
+    private final AuthRateLimitFilter authRateLimitFilter;
     private final RequestIdMdcFilter requestIdMdcFilter;
     private final TenantContextMdcFilter tenantContextMdcFilter;
     private final HttpSecurityHeadersFilter httpSecurityHeadersFilter;
@@ -40,14 +40,14 @@ public class SecurityConfig {
     private final String allowedOrigins;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
-                          LoginRateLimitFilter loginRateLimitFilter,
+                          AuthRateLimitFilter authRateLimitFilter,
                           RequestIdMdcFilter requestIdMdcFilter,
                           TenantContextMdcFilter tenantContextMdcFilter,
                           HttpSecurityHeadersFilter httpSecurityHeadersFilter,
                           OriginValidationFilter originValidationFilter,
                           @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.jwtAuthFilter = jwtAuthFilter;
-        this.loginRateLimitFilter = loginRateLimitFilter;
+        this.authRateLimitFilter = authRateLimitFilter;
         this.requestIdMdcFilter = requestIdMdcFilter;
         this.tenantContextMdcFilter = tenantContextMdcFilter;
         this.httpSecurityHeadersFilter = httpSecurityHeadersFilter;
@@ -90,7 +90,7 @@ public class SecurityConfig {
             }))
             .addFilterBefore(requestIdMdcFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(httpSecurityHeadersFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(loginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(originValidationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(tenantContextMdcFilter, JwtAuthFilter.class);

@@ -1,0 +1,39 @@
+# Externer Zugang mit TLS-Terminierung (cert-manager). Host + Issuer anpassen.
+# Voraussetzung: ingress-nginx + cert-manager mit ClusterIssuer (s. README).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jt-health
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - jt-health.example.com # ANPASSEN: oeffentliche Frontend-Domain
+      secretName: jt-health-tls
+  rules:
+    - host: jt-health.example.com # ANPASSEN
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: jt-health-backend
+                port:
+                  number: 8080
+          - path: /actuator/health
+            pathType: Exact
+            backend:
+              service:
+                name: jt-health-backend
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: jt-health-frontend
+                port:
+                  number: 80

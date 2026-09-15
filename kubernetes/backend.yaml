@@ -44,6 +44,17 @@ spec:
                   key: jwt-secret
             - name: AI_PROVIDER
               value: "kilo"
+            # Prod-Haltung explizit (Defaults waeren gleich, aber Review-sichtbar):
+            - name: AI_FALLBACK_TO_MOCK
+              value: "false"
+            - name: SWAGGER_ENABLED
+              value: "false"
+            # Initial-Admin bei leerer Benutzer-Tabelle (Pflicht ohne Demo-Seeds).
+            - name: BOOTSTRAP_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: bootstrap-admin-password
             - name: DEEPSEEK_API_KEY
               valueFrom:
                 secretKeyRef:

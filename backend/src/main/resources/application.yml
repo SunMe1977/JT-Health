@@ -66,7 +66,7 @@ app:
       free-only: ${KILO_FREE_ONLY:true}
   jwt:
     secret: ${JWT_SECRET:}
-    expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:20}
+    expires-in-minutes: ${JWT_EXPIRES_IN_MINUTES:10}
     refresh-days: ${JWT_REFRESH_DAYS:7}
     issuer: ${JWT_ISSUER:jt-health-backend}
     audience: ${JWT_AUDIENCE:jt-health-frontend}

@@ -135,7 +135,8 @@ export default function AuditLog() {
       </div>
       <p className="muted">
         Audit Trail – nachvollziehbar, wer was wann mit der KI gemacht hat. Nur Daten der eigenen
-        Organisation.
+        Organisation. Der CSV-Export enthaelt die komplette gefilterte Treffermenge
+        (begrenzt auf {CSV_EXPORT_MAX_ROWS} Zeilen).
       </p>
       {error && <ErrorPanel message={error} onRetry={() => load(page, size, query, action)} />}
       {loading && <Skeleton lines={6} label="Audit-Einträge werden geladen" />}

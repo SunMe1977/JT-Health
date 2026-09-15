@@ -11,14 +11,14 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 import jakarta.servlet.FilterChain;
 
-class LoginRateLimitFilterTest {
+class AuthRateLimitFilterTest {
 
-    private LoginRateLimitFilter filter;
+    private AuthRateLimitFilter filter;
     private MockHttpServletResponse response;
 
     @BeforeEach
     void setUp() {
-        filter = new LoginRateLimitFilter(true, new InMemoryLoginAttemptStore(2, 1));
+        filter = new AuthRateLimitFilter(true, new InMemoryLoginAttemptStore(2, 1));
         response = new MockHttpServletResponse();
     }
 
@@ -50,7 +50,39 @@ class LoginRateLimitFilterTest {
         assertThat(response.getHeader("Retry-After")).isNotBlank();
         assertThat(response.getHeader("X-RateLimit-Remaining")).isEqualTo("0");
         assertThat(response.getContentAsString()).contains("RATE_LIMITED");
-        assertThat(response.getContentAsString()).contains("Zu viele Anmeldeversuche");
+        assertThat(response.getContentAsString()).contains("Zu viele Versuche");
+    }
+
+    @Test
+    void limitsRefreshAndPasswordEndpointsSeparately() throws Exception {
+        // Refresh-Bucket vollmachen (Kapazitaet 2): dritter Refresh -> 429.
+        MockHttpServletRequest refresh = new MockHttpServletRequest("POST", "/api/auth/refresh");
+        refresh.setRemoteAddr("127.0.0.1");
+        assertThat(execute(refresh)).isTrue();
+        assertThat(execute(refresh)).isTrue();
+        assertThat(execute(refresh)).isFalse();
+        assertThat(response.getStatus()).isEqualTo(429);
+
+        // Login-Bucket derselben IP ist unabhaengig und noch frei.
+        assertThat(execute(loginPost("127.0.0.1"))).isTrue();
+
+        // Passwortwechsel wird ebenfalls gedrosselt.
+        MockHttpServletRequest password = new MockHttpServletRequest("POST", "/api/auth/password");
+        password.setRemoteAddr("10.9.9.9");
+        assertThat(execute(password)).isTrue();
+        assertThat(execute(password)).isTrue();
+        assertThat(execute(password)).isFalse();
+        assertThat(response.getStatus()).isEqualTo(429);
+    }
+
+    @Test
+    void doesNotLimitLogoutOrMeEndpoints() throws Exception {
+        MockHttpServletRequest logout = new MockHttpServletRequest("POST", "/api/auth/logout");
+        logout.setRemoteAddr("127.0.0.1");
+        for (int i = 0; i < 5; i++) {
+            assertThat(execute(logout)).isTrue();
+        }
+        assertThat(response.getStatus()).isNotEqualTo(429);
     }
 
     @Test
@@ -115,7 +147,7 @@ class LoginRateLimitFilterTest {
 
     @Test
     void disabledFilterNeverBlocks() throws Exception {
-        LoginRateLimitFilter disabled = new LoginRateLimitFilter(false, new InMemoryLoginAttemptStore(1, 1));
+        AuthRateLimitFilter disabled = new AuthRateLimitFilter(false, new InMemoryLoginAttemptStore(1, 1));
         for (int i = 0; i < 10; i++) {
             MockHttpServletRequest request = loginPost("127.0.0.1");
             boolean chained = executeWith(disabled, request);
@@ -123,7 +155,7 @@ class LoginRateLimitFilterTest {
         }
     }
 
-    private boolean executeWith(LoginRateLimitFilter target, MockHttpServletRequest request) throws Exception {
+    private boolean executeWith(AuthRateLimitFilter target, MockHttpServletRequest request) throws Exception {
         final boolean[] chained = {false};
         FilterChain chain = (req, res) -> chained[0] = true;
         target.doFilter(request, new MockHttpServletResponse(), chain);
@@ -132,7 +164,7 @@ class LoginRateLimitFilterTest {
 
     @Test
     void disabledFilterDoesNotSetRateLimitHeaders() throws Exception {
-        LoginRateLimitFilter disabled = new LoginRateLimitFilter(false, new InMemoryLoginAttemptStore(1, 1));
+        AuthRateLimitFilter disabled = new AuthRateLimitFilter(false, new InMemoryLoginAttemptStore(1, 1));
         disabled.doFilter(loginPost("127.0.0.1"), response, (req, res) -> { });
         assertThat(response.getHeader("X-RateLimit-Remaining")).isNull();
     }

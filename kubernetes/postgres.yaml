@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: jt-health-postgres
+  labels:
+    app: jt-health-postgres
+spec:
+  serviceName: jt-health-postgres
+  replicas: 1 # DB wird nicht skaliert (Single-Writer).
+  selector:
+    matchLabels:
+      app: jt-health-postgres
+  template:
+    metadata:
+      labels:
+        app: jt-health-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: "jthealth"
+            - name: POSTGRES_USER
+              value: "jthealth"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: db-password
+          volumeMounts:
+            - name: pgdata
+              mountPath: /var/lib/postgresql/data
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "jthealth", "-d", "jthealth"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: pgdata
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jt-health-postgres
+spec:
+  selector:
+    app: jt-health-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432

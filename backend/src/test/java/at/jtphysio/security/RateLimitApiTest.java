@@ -60,7 +60,7 @@ class RateLimitApiTest {
             .andExpect(header().string("X-RateLimit-Remaining", "0"))
             .andExpect(jsonPath("$.error").value("RATE_LIMITED"))
             .andExpect(jsonPath("$.message").value(
-                "Zu viele Anmeldeversuche. Bitte warte eine Minute und versuche es erneut."));
+                "Zu viele Versuche. Bitte warte eine Minute und versuche es erneut."));
     }
 
     @Test

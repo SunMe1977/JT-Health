@@ -1,0 +1,91 @@
+# Zero-Trust im Namespace: default-deny + explizite Allow-Regeln.
+# Fluss: Ingress -> Frontend -> Backend -> Postgres (+ DNS-Egress).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jt-health-default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jt-health-allow-frontend
+spec:
+  podSelector:
+    matchLabels:
+      app: jt-health-frontend
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # ingress-nginx Namespace-Label ggf. anpassen (kubectl label ns ingress-nginx name=ingress-nginx).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+      ports:
+        - port: 80
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: jt-health-backend
+      ports:
+        - port: 8080
+    - to: # DNS (CoreDNS) fuer Service-Namen
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jt-health-allow-backend
+spec:
+  podSelector:
+    matchLabels:
+      app: jt-health-backend
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: jt-health-frontend
+      ports:
+        - port: 8080
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: jt-health-postgres
+      ports:
+        - port: 5432
+    - to: # DNS (CoreDNS) fuer Service-Namen
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jt-health-allow-postgres
+spec:
+  podSelector:
+    matchLabels:
+      app: jt-health-postgres
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: jt-health-backend
+      ports:
+        - port: 5432

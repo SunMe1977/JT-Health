@@ -196,6 +196,8 @@ npx playwright test
   Admin-Bootstrap (`BOOTSTRAP_ADMIN_PASSWORD`)
 - Impressum/Datenschutz-Seiten (Vorlage, `frontend/src/legal.ts`) und
   Benutzerhandbuch (`docs/benutzerhandbuch.md`)
+- Review-Drehbuch (`docs/REVIEW.md`), Restore-Protokoll (`docs/RESTORE-PROTOKOLL.md`),
+  K8s-Beispiel (`kubernetes/`, s. `kubernetes/README.md`)
 
 ### Vor einem echten Praxispilot verbindlich zu ergänzen
 
@@ -259,7 +261,8 @@ Beispiele: Mandant A kann Patienten/Dokumentation/Audit von Mandant B weder lese
 - **Audit:** AiDocumentationFlowTest (AI_DOCUMENT_GENERATED/DOCUMENT_APPROVED/DOCUMENT_REJECTED),
   Append-only-Checks, Tenant-Scoping.
 - **Human-in-the-Loop:** DocumentAccessPolicyTest, AiDocumentationFlowTest.
-- **Login/Validierung:** AuthApiTest, RateLimitApiTest (Bucket4j), LoginRateLimitFilterTest.
+- **Login/Validierung:** AuthApiTest, RateLimitApiTest (Bucket4j), AuthRateLimitFilterTest.
+- **Header/CORS/Exposure:** SecurityHeadersTest, ActuatorExposureTest, SwaggerEnabledTest.
 - **E2E:** rontend/e2e/workflow.spec.ts + 
 oles.spec.ts (Playwright).
 

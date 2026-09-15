@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jt-health-frontend
+  labels:
+    app: jt-health-frontend
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: jt-health-frontend
+  template:
+    metadata:
+      labels:
+        app: jt-health-frontend
+    spec:
+      containers:
+        - name: frontend
+          # Image aus frontend/Dockerfile bauen + pushen (s. kubernetes/README.md).
+          image: jt-health-frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+              cpu: "200m"
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: jt-health-frontend-nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jt-health-frontend
+spec:
+  selector:
+    app: jt-health-frontend
+  ports:
+    - port: 80
+      targetPort: 80
