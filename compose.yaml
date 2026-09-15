@@ -60,6 +60,7 @@ services:
       # weil Browser bei fetch() immer den Origin-Header mitsenden.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://jt-health.diskraptor.com,http://localhost:5173,http://localhost:5174,http://localhost:8081}
       SERVER_PORT: 8080
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-admin1234}
     ports:
       - "127.0.0.1:8095:8080"
     depends_on:
