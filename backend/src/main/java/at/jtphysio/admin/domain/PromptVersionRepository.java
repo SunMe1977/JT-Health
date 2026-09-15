@@ -18,4 +18,6 @@ public interface PromptVersionRepository extends JpaRepository<PromptVersion, Lo
     @Modifying
     @Query("update PromptVersion p set p.active = false where p.id <> :id and p.active = true")
     int deactivateAllExcept(@Param("id") Long id);
+
+    long countByActiveTrueAndIdNot(Long id);
 }

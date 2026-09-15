@@ -145,6 +145,18 @@ class PromptAdminTest {
     }
 
     @Test
+    void cannotDeactivateLastActiveVersion() throws Exception {
+        // v1 ist die einzige aktive Version -> Deaktivieren gibt 409, Flag bleibt.
+        mockMvc.perform(put("/api/admin/prompts/1").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Inhalt\",\"active\":false}"))
+            .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/admin/prompts/1").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
     void optimizeReturnsSuggestionWithMockClient() throws Exception {
         // Ohne externe KI-Einwilligung laeuft die Optimierung ueber den Mock-Provider.
         mockMvc.perform(post("/api/admin/prompts/1/optimize").with(as("admin"))

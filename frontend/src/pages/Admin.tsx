@@ -606,11 +606,17 @@ export default function Admin() {
             <input
               type="checkbox"
               checked={promptEdit.active}
+              disabled={promptEdit.active && prompts.filter((p) => p.active).length <= 1}
               onChange={(e) => setPromptEdit({ ...promptEdit, active: e.target.checked })}
               style={{ width: 'auto', marginRight: 8 }}
             />
             Aktiv (exklusiv — deaktiviert alle anderen Versionen, wird für neue Entwürfe verwendet)
           </label>
+          {promptEdit.active && prompts.filter((p) => p.active).length <= 1 && (
+            <p className="muted">
+              Letzte aktive Version — zum Deaktivieren zuerst eine andere Version aktivieren.
+            </p>
+          )}
           <div className="row" style={{ marginTop: 12 }}>
             <button disabled={promptSaving} onClick={() => void savePrompt()}>
               {promptSaving ? 'Speichert …' : 'Speichern'}

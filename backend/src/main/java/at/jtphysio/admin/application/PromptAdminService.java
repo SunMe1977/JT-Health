@@ -50,6 +50,12 @@ public class PromptAdminService {
         version.setContent(content.trim());
         int deactivated = 0;
         if (active != null) {
+            if (!active && version.isActive()
+                && promptVersionRepository.countByActiveTrueAndIdNot(version.getId()) == 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Die letzte aktive Prompt-Version kann nicht deaktiviert werden"
+                        + " - zuerst eine andere Version aktivieren");
+            }
             version.setActive(active);
             if (active) {
                 // Exklusive Aktivierung: Es gibt immer genau eine aktive Version,
