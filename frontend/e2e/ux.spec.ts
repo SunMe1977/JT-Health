@@ -50,6 +50,11 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     await page.getByPlaceholder('Audit durchsuchen …').fill('therapeut')
     await expect(page.getByText('Patient #1').first()).toBeVisible()
     await page.getByPlaceholder('Audit durchsuchen …').fill('')
+    // Aktions-Filter (serverseitig): nur Freigaben — kleine Treffermenge,
+    // Seed-Eintrag Anna Mayer (Patient #1) bleibt sichtbar.
+    await page.getByLabel('Aktion').selectOption('DOCUMENT_APPROVED')
+    await expect(page.getByText('Patient #1').first()).toBeVisible()
+    await page.getByLabel('Aktion').selectOption('ALL')
   })
 
   test('Dokumentations-Filter', async ({ page }) => {

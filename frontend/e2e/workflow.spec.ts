@@ -34,7 +34,9 @@ test.describe('Demo-Workflow', () => {
     const timeline = page.locator('.timeline')
     await expect(timeline.getByText('KI-Entwurf erstellt').first()).toBeVisible()
     await expect(timeline.getByText('Freigegeben').first()).toBeVisible()
-    // Audit zeigt Patienten nur als Referenz (keine Klarnamen).
-    await expect(timeline.getByText('Patient #1').first()).toBeVisible()
+    // Audit zeigt Patienten nur als Referenz (keine Klarnamen). Geprueft wird
+    // die Referenz des eben bearbeiteten Patienten (Lukas Berger, Seed-ID 2):
+    // eigene Eintraege sind die neuesten und damit immer auf Seite 1.
+    await expect(timeline.getByText('Patient #2').first()).toBeVisible()
   })
 })

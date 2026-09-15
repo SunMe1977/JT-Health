@@ -122,7 +122,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-reports-shard-${{ matrix.shard }}
+          name: playwright-reports-shard-${{ strategy.job-index }}
           path: |
             frontend/test-results/
             frontend/playwright-report/
