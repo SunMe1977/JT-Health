@@ -218,7 +218,9 @@ export default function App() {
     },
   ]
   const systemItems: NavItem[] = [{ to: '/settings', label: 'Einstellungen', icon: 'gear' }]
-  if (canReadActivity) systemItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
+  // Eigene Aktivitaeten gibt es nur fuer THERAPIST/MITARBEITER — ADMIN nutzt
+  // dafuer das org-weite Audit Log (Backend laesst ADMIN auf my-activity nicht zu).
+  if (canReadActivity && !canManageAdmin) systemItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
   if (canManageAdmin) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
   if (canManageAdmin) systemItems.push({ to: '/admin', label: 'Admin', icon: 'shield' })
   sections.push({ title: 'System', items: systemItems })
@@ -354,7 +356,15 @@ export default function App() {
             />
             <Route
               path="/activity"
-              element={canReadActivity ? <MyActivity /> : <Forbidden resource="die Aktivitäten" />}
+              element={
+                canManageAdmin ? (
+                  <Navigate to="/audit" replace />
+                ) : canReadActivity ? (
+                  <MyActivity />
+                ) : (
+                  <Forbidden resource="die Aktivitäten" />
+                )
+              }
             />
             <Route
               path="/admin"

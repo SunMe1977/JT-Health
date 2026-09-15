@@ -54,6 +54,16 @@ interface RequestOptions {
   retryOnUnauthorized?: boolean
 }
 
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}, opts: RequestOptions = {}): Promise<T> {
   const { retryOnUnauthorized = true } = opts
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) }
@@ -92,7 +102,7 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
     } catch {
       /* ignore */
     }
-    throw new Error(message)
+    throw new ApiError(response.status, message)
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T

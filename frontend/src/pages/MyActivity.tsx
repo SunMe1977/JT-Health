@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { auditActionLabel, auditActionClass, formatDateTime } from '../format'
 import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
+import Forbidden from './Forbidden'
 import type { TherapistAuditEntry } from '../types'
 
 export default function MyActivity() {
   const [rows, setRows] = useState<TherapistAuditEntry[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [loading, setLoading] = useState(true)
   const seqRef = useRef(0)
 
@@ -20,7 +21,7 @@ export default function MyActivity() {
       setError(null)
     } catch (e: unknown) {
       if (seqRef.current !== seq) return
-      setError(e instanceof Error ? e.message : 'Laden fehlgeschlagen')
+      setError(e)
     } finally {
       if (seqRef.current === seq) setLoading(false)
     }
@@ -29,7 +30,14 @@ export default function MyActivity() {
   useEffect(() => { void load() }, [load])
 
   if (loading) return <Skeleton lines={6} label="Aktivitäten werden geladen" />
-  if (error) return <ErrorPanel message={error} onRetry={load} />
+  // 403 (z. B. nach Rollenwechsel): kein Retry-Loop, sondern klare Absage.
+  if (error instanceof ApiError && error.status === 403) {
+    return <Forbidden resource="die Aktivitäten" />
+  }
+  if (error) {
+    const message = error instanceof Error ? error.message : 'Laden fehlgeschlagen'
+    return <ErrorPanel message={message} onRetry={load} />
+  }
 
   return (
     <>
