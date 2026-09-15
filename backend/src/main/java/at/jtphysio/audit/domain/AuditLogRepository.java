@@ -2,6 +2,7 @@ package at.jtphysio.audit.domain;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,30 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntry, Long> {
 
     @Query("select a from AuditLogEntry a left join fetch a.patient where a.organisation.id = :orgId order by a.createdAt desc, a.id desc")
     List<AuditLogEntry> findByOrganisation(@Param("orgId") Long orgId, Pageable pageable);
+
+    /**
+     * Paginierte Suche. Bewusst ohne Fetch-Join: Bei {@code Pageable} wuerde
+     * Hibernate sonst alles laden und im Speicher paginieren. Der Zugriff auf
+     * {@code patient.id} im Service braucht keinen Lazy-Load (Identifier des
+     * Proxys), daher kein N+1.
+     */
+    @Query(value = "select a from AuditLogEntry a where a.organisation.id = :orgId"
+        + " and (:action = '' or a.action = :action)"
+        + " and (:q = ''"
+        + " or lower(a.actor) like concat('%', :q, '%')"
+        + " or lower(a.action) like concat('%', :q, '%')"
+        + " or lower(coalesce(a.detail, '')) like concat('%', :q, '%')"
+        + " or lower(coalesce(a.model, '')) like concat('%', :q, '%'))"
+        + " order by a.createdAt desc, a.id desc",
+        countQuery = "select count(a) from AuditLogEntry a where a.organisation.id = :orgId"
+        + " and (:action = '' or a.action = :action)"
+        + " and (:q = ''"
+        + " or lower(a.actor) like concat('%', :q, '%')"
+        + " or lower(a.action) like concat('%', :q, '%')"
+        + " or lower(coalesce(a.detail, '')) like concat('%', :q, '%')"
+        + " or lower(coalesce(a.model, '')) like concat('%', :q, '%'))")
+    Page<AuditLogEntry> searchPage(@Param("orgId") Long orgId, @Param("q") String q,
+                                   @Param("action") String action, Pageable pageable);
 
     long countByOrganisationId(Long organisationId);
 

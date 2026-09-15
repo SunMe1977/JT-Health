@@ -97,6 +97,14 @@ export interface AuditEntry {
   createdAt: string
 }
 
+export interface AuditPage {
+  content: AuditEntry[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 export interface AdminUser {
   id: number
   username: string

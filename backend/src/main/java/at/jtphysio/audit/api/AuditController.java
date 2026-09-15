@@ -1,7 +1,5 @@
 package at.jtphysio.audit.api;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,8 +10,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import at.jtphysio.audit.application.AuditEntry;
 import at.jtphysio.audit.application.AuditLogService;
+import at.jtphysio.audit.application.AuditPage;
 import at.jtphysio.security.SecurityService;
 
 @RestController
@@ -28,10 +26,25 @@ public class AuditController {
         this.securityService = securityService;
     }
 
+    /**
+     * Listen-Variante (Kompatibilitaet, z.B. Dashboard-Widget) oder paginierte
+     * Variante mit serverseitiger Suche ({@code q} ueber Akteur, Aktion, Detail,
+     * Modell; {@code action} als exakter Aktions-Code). Sobald {@code page},
+     * {@code size}, {@code q} oder {@code action} gesetzt ist, wird ein
+     * {@link AuditPage}-Envelope zurueckgegeben.
+     */
     @GetMapping
     @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
-    public List<AuditEntry> list(@RequestParam(required = false) Integer limit) {
-        return auditLogService.list(securityService.organisationId(), limit);
+    public Object listOrPage(@RequestParam(required = false) Integer limit,
+                             @RequestParam(required = false) Integer page,
+                             @RequestParam(required = false) Integer size,
+                             @RequestParam(required = false) String q,
+                             @RequestParam(required = false) String action) {
+        Long organisationId = securityService.organisationId();
+        if (page != null || size != null || q != null || action != null) {
+            return auditLogService.page(organisationId, page, size, q, action);
+        }
+        return auditLogService.list(organisationId, limit);
     }
 
     @PutMapping("/{id}")

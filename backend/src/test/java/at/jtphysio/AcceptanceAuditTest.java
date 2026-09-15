@@ -66,6 +66,51 @@ class AcceptanceAuditTest {
     }
 
     @Test
+    void pagedVariantReturnsEnvelopeAndLegacyListStaysArray() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/audit?page=0&size=10").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isArray())
+            .andExpect(jsonPath("$.page").value(0))
+            .andExpect(jsonPath("$.size").value(10))
+            .andExpect(jsonPath("$.totalElements").isNumber())
+            .andExpect(jsonPath("$.totalPages").isNumber());
+
+        // Ohne page/size/q: weiterhin ein JSON-Array (Kompatibilitaet).
+        String legacy = mockMvc.perform(get("/api/audit").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(legacy.trim()).startsWith("[");
+    }
+
+    @Test
+    void pagedSearchFiltersServerSideAndCapsPageSize() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/audit?q=therapeut&page=0&size=50").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].actor").value("therapeut"))
+            .andExpect(jsonPath("$.totalElements").isNumber());
+
+        mockMvc.perform(get("/api/audit?q=unmoeglicher-aktor-xyz").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isEmpty())
+            .andExpect(jsonPath("$.totalElements").value(0));
+
+        // size-Deckel: 500 angefragt, maximal 200 wirksam.
+        mockMvc.perform(get("/api/audit?page=0&size=500").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.size").value(200));
+    }
+
+    @Test
     void crossTenantCommunicationIsInaccessible() throws Exception {
         mockMvc.perform(get("/api/patients/" + FOREIGN_PATIENT + "/communications").with(as("therapeut")))
             .andExpect(status().isNotFound());

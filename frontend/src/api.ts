@@ -3,6 +3,7 @@ import type {
   AiConsent,
   AiModels,
   AuditEntry,
+  AuditPage,
   Communication,
   DashboardAppointment,
   DashboardSummary,
@@ -127,6 +128,12 @@ export const api = {
     request<DashboardAppointment[]>(`/dashboard/appointments?days=${days}`),
   dashboardOpenDocuments: () => request<OpenDocument[]>('/dashboard/open-documents'),
   audit: (limit?: number) => request<AuditEntry[]>(`/audit${limit != null ? `?limit=${limit}` : ''}`),
+  auditPage: (page: number, size: number, q?: string, action?: string) => {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    if (q != null && q.trim() !== '') params.set('q', q.trim())
+    if (action != null && action !== '' && action !== 'ALL') params.set('action', action)
+    return request<AuditPage>(`/audit?${params.toString()}`)
+  },
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),
   adminCreateUser: (username: string, displayName: string, role: string, password: string) =>

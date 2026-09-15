@@ -131,8 +131,9 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 ## 5. Offene / akzeptierte Restrisiken (QME-/Betreiber-Entscheidungen)
 
 - Access-Token bis 20 Min nach Logout/Deaktivierung gültig (Refresh sofort tot).
-- Rate-Limit nur Login, In-Memory, pro Instanz (kein verteilter Schutz; kein
-  Schutz auf `/refresh`, `/password`, Admin-Passwort-Reset).
+- Rate-Limit nur Login, Default In-Memory pro Instanz (kein verteilter Schutz; kein
+  Schutz auf `/refresh`, `/password`, Admin-Passwort-Reset). Seam vorhanden:
+  `LoginAttemptStore`-Interface, für Multi-Instanz als `@Primary`-Bean ersetzen.
 - Kein Account-Lockout, nur Passwortlänge (8–200, BCrypt) — kein Komplexitäts- oder
   Breach-Check.
 - Audit-Immutability nur API-seitig (kein DB-Trigger/RLS/WORM); Purge entfernt
@@ -155,7 +156,7 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 ## 6. Empfohlene nächste Schritte (Technik, vor Pilot)
 
 1. Header-/CORS-Assertions als Integrationstests ergänzen.
-2. Verteiltes Rate-Limit (Redis/Bucket4j-JCache) + Schutz für `/refresh` und
+2. Verteiltes Rate-Limit (Redis-`LoginAttemptStore` als `@Primary`) + Schutz für `/refresh` und
    Passwort-Endpunkte; optional Captcha/Lockout nach Fachfreigabe.
 3. DB-Härtung: Audit-Immutability-Trigger (mit Purge-Ausnahme), `CHECK`s für
    Status-Enums, Unique `(organisation_id, username)`, fehlende FK-Indizes prüfen.

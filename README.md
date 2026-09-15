@@ -101,7 +101,8 @@ oder mit echten Patientendaten kombiniert werden.
   mit leerer Benutzer-Tabelle legt der `AdminBootstrap` Organisation + Admin an
   (BCrypt-Hash, Audit-Eintrag `USER_CREATED`).
 - Einmalig nach diesem Umbau: lokale Dev-Volumes enthalten noch die alten
-  Seeds an alter Stelle → `docker compose down -v && docker compose up -d --build`
+  Seeds an alter Stelle → `make demo-reset` (bzw. ohne make:
+  `docker compose down -v && docker compose up -d --build`)
   (reine Demo-Daten, kein Verlust echten Inhalts).
 - Hinweis Datensparsamkeit: Demo-Audit-Seeds (`V4_1`, `V6_1`) enthalten keine
   Patientenklarnamen mehr (ID-basierte Details). Bereits erzeugte lokale

@@ -50,8 +50,10 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 - Rollen: `ADMIN`, `THERAPIST`, `MITARBEITER` — Spring Method Security
   (`@PreAuthorize`) + ABAC (`@perm.isDocumentOwner`: Therapeut nur eigene DRAFTs;
   ADMIN-Bypass). Frontend spiegelt Rollen via CASL (reine UX, keine Sicherheitsgrenze).
-- Rate-Limit: Bucket4j, nur `POST /api/auth/login` (Default 10/Min), Schlüssel =
+- Rate-Limit: Bucket4j via `LoginAttemptStore`-Seam (Default `InMemoryLoginAttemptStore`,
+  nur `POST /api/auth/login`, Default 10/Min), Schlüssel =
   `request.getRemoteAddr()` (Proxy-Header werden **ignoriert**, da fälschbar).
+  Multi-Instanz-Betrieb: `LoginAttemptStore` als `@Primary`-Bean ersetzen (z.B. Redis).
 - CORS: explizite Origins (`CORS_ALLOWED_ORIGINS`), explizite Header, `allowCredentials=true`.
 - Header: `nosniff`, `DENY`, `no-referrer`, gehärtete CSP (`frame-ancestors 'none'` …),
   `COOP same-origin`, `CORP same-origin`, `no-store`, HSTS (wirkt nur unter HTTPS).
@@ -101,6 +103,11 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
   (`ADMIN`/`THERAPIST`). Aktionen u. a.: LOGIN, USER_*, PATIENT_CREATED/PURGE,
   AI_DOCUMENT_GENERATED, AI_FALLBACK_USED, DOCUMENT_APPROVED/REJECTED,
   COMMUNICATION_GENERATED/SENT.
+- Lese-API zweigeteilt: `GET /api/audit` (ohne Parameter, JSON-Array,
+  Kompatibilitaet z.B. Dashboard-Widget) und paginierte Variante
+  (`?page=&size=` + optional `q=`/`action=`, Envelope mit `content`,
+  `totalElements`, `totalPages`). Die paginierte Suche laeuft ohne Fetch-Join
+  (kein In-Memory-Paging), `size` ist auf 200 gedeckelt.
 - Purge löscht Fachdaten in FK-sicherer Reihenfolge (Kommunikationen **vor**
   Dokumentationen), danach Patient; Audit-Spuren zum Patienten werden entfernt,
   ein `PATIENT_PURGED`-Tombstone (ohne PII) bleibt.

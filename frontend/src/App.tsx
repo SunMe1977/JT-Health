@@ -1,21 +1,33 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { api, roleLabel } from './api'
 import { useAuth } from './auth'
 import { Avatar, Icon, type IconName } from './ui'
 import type { PatientSummary } from './types'
-import Admin from './pages/Admin'
-import Appointments from './pages/Appointments'
-import AuditLog from './pages/AuditLog'
-import Dashboard from './pages/Dashboard'
-import Documents from './pages/Documents'
 import Forbidden from './pages/Forbidden'
 import { Datenschutz, Impressum, LegalLayout } from './pages/Legal'
 import Login from './pages/Login'
-import PatientDetail from './pages/PatientDetail'
-import Patients from './pages/Patients'
-import Settings from './pages/Settings'
+
+// Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
+// Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
+// bleiben eager (Einstieg bzw. winzig).
+const Admin = lazy(() => import('./pages/Admin'))
+const Appointments = lazy(() => import('./pages/Appointments'))
+const AuditLog = lazy(() => import('./pages/AuditLog'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Documents = lazy(() => import('./pages/Documents'))
+const PatientDetail = lazy(() => import('./pages/PatientDetail'))
+const Patients = lazy(() => import('./pages/Patients'))
+const Settings = lazy(() => import('./pages/Settings'))
+
+function RouteFallback() {
+  return (
+    <div className="card" role="status" aria-label="Bereich wird geladen">
+      Bereich wird geladen …
+    </div>
+  )
+}
 
 interface NavItem {
   to: string
@@ -270,6 +282,7 @@ export default function App() {
           />
         )}
         <div className="layout">
+          <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/patients" element={<Patients />} />
@@ -289,6 +302,7 @@ export default function App() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </div>
       </div>
     </div>
