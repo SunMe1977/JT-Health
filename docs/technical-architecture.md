@@ -108,6 +108,12 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
   (`?page=&size=` + optional `q=`/`action=`, Envelope mit `content`,
   `totalElements`, `totalPages`). Die paginierte Suche laeuft ohne Fetch-Join
   (kein In-Memory-Paging), `size` ist auf 200 gedeckelt.
+- Gleiches Muster fuer `GET /api/patients` (`?page=&size=` + optional `q=`
+  ueber Vor-/Nachname, generischer `PageResponse`-Envelope, Default 24, Cap
+  200; zweistufig: ID-Seite, dann Fetch der Seite). Patientenliste und
+  Schnellsuche laufen serverseitig. Bereits gedeckelt und daher nicht
+  paginiert: Dashboard-Termine (90-Tage-Fenster), offene Entwuerfe (Top 20),
+  Admin-Listen, patientengebundene Detail-Listen.
 - Purge löscht Fachdaten in FK-sicherer Reihenfolge (Kommunikationen **vor**
   Dokumentationen), danach Patient; Audit-Spuren zum Patienten werden entfernt,
   ein `PATIENT_PURGED`-Tombstone (ohne PII) bleibt.

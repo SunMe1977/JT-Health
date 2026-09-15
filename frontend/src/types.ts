@@ -14,6 +14,14 @@ export interface PatientSummary {
   organisation: string
 }
 
+export interface PageResponse<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 export interface Appointment {
   id: number
   patientId: number

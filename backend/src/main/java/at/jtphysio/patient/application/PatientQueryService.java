@@ -1,7 +1,12 @@
 package at.jtphysio.patient.application;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -9,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.admin.api.PromptCatalog;
+import at.jtphysio.common.api.PageResponse;
 import at.jtphysio.patient.application.PatientDtos.AppointmentDto;
 import at.jtphysio.patient.application.PatientDtos.Document;
 import at.jtphysio.patient.application.PatientDtos.Note;
@@ -46,6 +52,30 @@ public class PatientQueryService {
             .stream()
             .map(PatientSummary::from)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<PatientSummary> patientsPage(Long organisationId, Integer page, Integer size,
+                                                     String q) {
+        int pageNo = page == null || page < 0 ? 0 : page;
+        int pageSize = size == null || size <= 0 ? 24 : Math.min(size, 200);
+        String needle = q == null ? "" : q.trim().toLowerCase();
+        var ids = patientRepository.findIdsPage(organisationId, needle,
+            PageRequest.of(pageNo, pageSize, Sort.by("lastName", "firstName", "id")));
+        if (ids.isEmpty()) {
+            return new PageResponse<>(List.of(), ids.getNumber(), ids.getSize(),
+                ids.getTotalElements(), ids.getTotalPages());
+        }
+        // Reihenfolge der ID-Seite beibehalten (IN-Abfrage ist unsortiert).
+        Map<Long, Patient> byId = patientRepository.findWithOrganisationByIds(ids.getContent())
+            .stream().collect(Collectors.toMap(Patient::getId, Function.identity()));
+        List<PatientSummary> content = ids.getContent().stream()
+            .map(byId::get)
+            .filter(p -> p != null)
+            .map(PatientSummary::from)
+            .toList();
+        var pageResult = new PageImpl<>(content, ids.getPageable(), ids.getTotalElements());
+        return PageResponse.of(pageResult, Function.identity());
     }
 
     @Transactional(readOnly = true)

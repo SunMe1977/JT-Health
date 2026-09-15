@@ -44,8 +44,10 @@ interface NavSection {
 function GlobalSearch() {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
-  const [patients, setPatients] = useState<PatientSummary[] | null>(null)
+  const [hits, setHits] = useState<PatientSummary[]>([])
+  const [searching, setSearching] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
+  const seqRef = useRef(0)
 
   useEffect(() => {
     if (!open) return
@@ -56,19 +58,34 @@ function GlobalSearch() {
     return () => document.removeEventListener('mousedown', close)
   }, [open ])
 
-  const ensureLoaded = () => {
-    if (patients === null) {
-      api.patients().then(setPatients).catch(() => setPatients([]))
+  // Serverseitige Suche (paginiert, max. 6 Treffer); Sequenznummer
+  // verwirft ueberholte Antworten bei schneller Eingabe.
+  useEffect(() => {
+    const needle = query.trim()
+    if (needle.length < 2) {
+      setHits([])
+      setSearching(false)
+      return
     }
-  }
+    const seq = ++seqRef.current
+    setSearching(true)
+    api
+      .patientsPage(0, 6, needle)
+      .then((r) => {
+        if (seqRef.current === seq) {
+          setHits(r.content)
+          setSearching(false)
+        }
+      })
+      .catch(() => {
+        if (seqRef.current === seq) {
+          setHits([])
+          setSearching(false)
+        }
+      })
+  }, [query ])
 
-  const needle = query.trim().toLowerCase()
-  const hits =
-    needle.length >= 2 && patients !== null
-      ? patients
-          .filter((p) => `${p.firstName} ${p.lastName}`.toLowerCase().includes(needle))
-          .slice(0, 6)
-      : []
+  const needle = query.trim()
 
   return (
     <div className="topbar-search" ref={boxRef}>
@@ -82,12 +99,10 @@ function GlobalSearch() {
         autoComplete="off"
         onFocus={() => {
           setOpen(true)
-          ensureLoaded()
         }}
         onChange={(e) => {
           setQuery(e.target.value)
           setOpen(true)
-          ensureLoaded()
         }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false)
@@ -95,8 +110,8 @@ function GlobalSearch() {
       />
       {open && needle.length >= 2 && (
         <div className="search-results">
-          {patients === null && <span className="search-foot">Suche …</span>}
-          {patients !== null && hits.length === 0 && (
+          {searching && <span className="search-foot">Suche …</span>}
+          {!searching && hits.length === 0 && (
             <span className="search-foot">Keine Treffer</span>
           )}
           {hits.map((p) => (

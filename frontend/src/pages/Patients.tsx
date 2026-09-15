@@ -1,34 +1,48 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { PatientSummary } from '../types'
 
+const PAGE_SIZE = 24
+
 export default function Patients() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const canCreate = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
 
-  const [patients, setPatients] = useState<PatientSummary[]>([])
+  const [rows, setRows] = useState<PatientSummary[]>([])
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(0)
+  const [totalElements, setTotalElements] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
   const [showNew, setShowNew] = useState(false)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [creating, setCreating] = useState(false)
 
-  const load = () => {
+  const load = useCallback((p: number, q: string) => {
     setLoading(true)
     api
-      .patients()
-      .then(setPatients)
+      .patientsPage(p, PAGE_SIZE, q)
+      .then((r) => {
+        setRows(r.content)
+        setPage(r.page)
+        setTotalElements(r.totalElements)
+        setTotalPages(r.totalPages)
+        setError(null)
+      })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoading(false))
-  }
+  }, [])
 
-  useEffect(load, [])
+  useEffect(() => {
+    load(0, '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const create = async () => {
     if (!firstName.trim() || !lastName.trim() || creating) return
@@ -47,10 +61,8 @@ export default function Patients() {
     }
   }
 
-  const needle = query.trim().toLowerCase()
-  const visible = needle
-    ? patients.filter((p) => `${p.firstName} ${p.lastName}`.toLowerCase().includes(needle))
-    : patients
+  const needle = query.trim()
+  const searching = needle !== ''
 
   return (
     <>
@@ -66,26 +78,26 @@ export default function Patients() {
           </button>
         )}
       </div>
-      {error && <ErrorPanel message={error} onRetry={load} />}
+      {error && <ErrorPanel message={error} onRetry={() => load(page, query)} />}
       {loading && <Skeleton lines={4} label="Patienten werden geladen" />}
       {!loading && (
         <p className="muted" aria-live="polite">
-          {visible.length === 1
+          {totalElements === 1
             ? '1 Patient'
-            : `${visible.length} Patienten`}
-          {needle ? ` für „${query.trim()}“` : ' insgesamt'}
+            : `${totalElements} Patienten`}
+          {searching ? ` für „${needle}“` : ' insgesamt'}
         </p>
       )}
-      {!loading && visible.length === 0 && (
+      {!loading && rows.length === 0 && (
         <EmptyState
-          title={patients.length === 0 ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'}
+          title={totalElements === 0 && !searching ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'}
           hint={
-            patients.length === 0 && canCreate
+            totalElements === 0 && !searching && canCreate
               ? 'Lege den ersten Patienten an, um zu starten.'
               : undefined
           }
-          actionLabel={patients.length === 0 && canCreate ? '+ Neuer Patient' : undefined}
-          onAction={patients.length === 0 && canCreate ? () => setShowNew(true) : undefined}
+          actionLabel={totalElements === 0 && !searching && canCreate ? '+ Neuer Patient' : undefined}
+          onAction={totalElements === 0 && !searching && canCreate ? () => setShowNew(true) : undefined}
           icon="users"
         />
       )}
@@ -126,12 +138,15 @@ export default function Patients() {
           id="patient-search"
           placeholder="🔍 Patienten suchen …"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            load(0, e.target.value)
+          }}
         />
       </div>
-      {!loading && visible.length > 0 && (
+      {!loading && rows.length > 0 && (
         <div className="patient-cards">
-          {visible.map((p) => (
+          {rows.map((p) => (
             <div className="card patient-card" key={p.id}>
               <span className="avatar-row">
                 <Avatar name={`${p.firstName} ${p.lastName}`} />
@@ -152,6 +167,23 @@ export default function Patients() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+      {!loading && totalPages > 1 && (
+        <div className="pager">
+          <button className="secondary" disabled={page <= 0} onClick={() => load(page - 1, query)}>
+            ← Zurück
+          </button>
+          <span className="muted">
+            Seite {page + 1} von {totalPages} · {totalElements} Patienten
+          </span>
+          <button
+            className="secondary"
+            disabled={page + 1 >= totalPages}
+            onClick={() => load(page + 1, query)}
+          >
+            Weiter →
+          </button>
         </div>
       )}
     </>

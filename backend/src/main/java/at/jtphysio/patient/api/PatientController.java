@@ -9,10 +9,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import at.jtphysio.common.api.PageResponse;
 import at.jtphysio.patient.application.PatientDtos.PatientDetail;
 import at.jtphysio.patient.application.PatientPurgeService;
 import at.jtphysio.patient.application.PatientQueryService;
@@ -42,9 +44,21 @@ public class PatientController {
         this.securityService = securityService;
     }
 
+    /**
+     * Listen-Variante (Kompatibilitaet) oder paginierte Variante mit
+     * serverseitiger Namenssuche ({@code q} ueber Vor-/Nachname). Sobald
+     * {@code page}, {@code size} oder {@code q} gesetzt ist, wird ein
+     * {@link PageResponse}-Envelope zurueckgegeben.
+     */
     @GetMapping
-    public List<PatientSummary> listPatients() {
-        return patientQueryService.patients(securityService.organisationId());
+    public Object listOrPage(@RequestParam(required = false) Integer page,
+                             @RequestParam(required = false) Integer size,
+                             @RequestParam(required = false) String q) {
+        Long organisationId = securityService.organisationId();
+        if (page != null || size != null || q != null) {
+            return patientQueryService.patientsPage(organisationId, page, size, q);
+        }
+        return patientQueryService.patients(organisationId);
     }
 
     @PostMapping

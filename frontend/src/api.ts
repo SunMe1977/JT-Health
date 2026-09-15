@@ -11,6 +11,7 @@ import type {
   EvaluationTestCase,
   LoginResponse,
   OpenDocument,
+  PageResponse,
   PatientDetail,
   PatientSummary,
   PromptEntry,
@@ -96,7 +97,11 @@ export const api = {
       { retryOnUnauthorized: false },
     ),
 
-  patients: () => request<PatientSummary[]>('/patients'),
+  patientsPage: (page: number, size: number, q?: string) => {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    if (q != null && q.trim() !== '') params.set('q', q.trim())
+    return request<PageResponse<PatientSummary>>(`/patients?${params.toString()}`)
+  },
   patient: (id: number, signal?: AbortSignal) =>
     request<PatientDetail>(`/patients/${id}`, { signal }),
   createPatient: (firstName: string, lastName: string) =>

@@ -39,6 +39,40 @@ class PatientControllerTest {
     }
 
     @Test
+    void pagedVariantReturnsEnvelopeWithServerSideSearch() throws Exception {
+        mockMvc.perform(get("/api/patients?page=0&size=24").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isArray())
+            .andExpect(jsonPath("$.content.length()").value(3))
+            .andExpect(jsonPath("$.page").value(0))
+            .andExpect(jsonPath("$.totalElements").value(3))
+            .andExpect(jsonPath("$.totalPages").value(1));
+
+        mockMvc.perform(get("/api/patients?q=lukas&page=0&size=24").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].lastName").value("Berger"))
+            .andExpect(jsonPath("$.totalElements").value(1));
+
+        mockMvc.perform(get("/api/patients").queryParam("q", "anna mayer").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].firstName").value("Anna"));
+
+        mockMvc.perform(get("/api/patients?q=unmoeglicher-name-xyz").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content").isEmpty())
+            .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void pagedVariantCapsPageSize() throws Exception {
+        mockMvc.perform(get("/api/patients?page=0&size=500").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.size").value(200));
+    }
+
+    @Test
     void listPatientsRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/patients"))
             .andExpect(status().isUnauthorized());
