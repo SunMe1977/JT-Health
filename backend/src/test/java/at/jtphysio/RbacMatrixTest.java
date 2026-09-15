@@ -60,6 +60,9 @@ class RbacMatrixTest {
         new Case("Audit-Log lesbar fuer ADMIN", "admin", "GET", "/api/audit", null, 200),
         new Case("Audit-Log fuer THERAPIST gesperrt", "therapeut", "GET", "/api/audit", null, 403),
         new Case("Audit-Log fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/audit", null, 403),
+        new Case("Eigene Aktivitaeten lesbar fuer THERAPIST", "therapeut", "GET", "/api/audit/my-activity", null, 200),
+        new Case("Eigene Aktivitaeten lesbar fuer MITARBEITER", "mitarbeiter", "GET", "/api/audit/my-activity", null, 200),
+        new Case("Eigene Aktivitaeten fuer ADMIN gesperrt", "admin", "GET", "/api/audit/my-activity", null, 403),
 
         new Case("Admin-Benutzerverwaltung", "admin", "GET", "/api/admin/users", null, 200),
         new Case("Benutzer anlegen (ADMIN)", "admin", "POST", "/api/admin/users",

@@ -37,7 +37,7 @@ class AuditOrderingTest {
     private AppUserRepository appUserRepository;
 
     @Test
-    void therapistActivityIsNewestFirstWithIdTiebreak() {
+    void ownActivityIsNewestFirstWithIdTiebreak() {
         AppUser therapeut = appUserRepository.findByUsername("therapeut").orElseThrow();
         Organisation org = therapeut.getOrganisation();
 
@@ -46,7 +46,7 @@ class AuditOrderingTest {
         AuditLogEntry newest = entry(org, therapeut, "2026-09-13T10:00:00");
         auditLogRepository.saveAll(List.of(old, middle, newest));
 
-        List<AuditLogEntry> rows = auditLogRepository.findTherapistActivity(
+        List<AuditLogEntry> rows = auditLogRepository.findOwnActivity(
             org.getId(), "therapeut", List.of("LOGIN"), PageRequest.of(0, 50));
 
         Assertions.assertThat(rows).extracting(AuditLogEntry::getId)

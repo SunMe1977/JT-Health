@@ -18,7 +18,7 @@ public class AuditLogService {
     private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_PAGE_SIZE = 200;
 
-    private static final List<String> THERAPIST_ACTIONS = List.of(
+    private static final List<String> OWN_ACTIVITY_ACTIONS = List.of(
         "AI_DOCUMENT_GENERATED", "DOCUMENT_APPROVED", "DOCUMENT_REJECTED", "LOGIN"
     );
 
@@ -53,12 +53,12 @@ public class AuditLogService {
     }
 
     @Transactional(readOnly = true)
-    public List<TherapistAuditEntry> therapistActivity(Integer limit) {
+    public List<TherapistAuditEntry> ownActivity(Integer limit) {
         Long orgId = securityService.organisationId();
         String actor = securityService.username();
         int effectiveLimit = Math.min(limit != null ? limit : 50, MAX_PAGE_SIZE);
-        List<AuditLogEntry> entries = auditLogRepository.findTherapistActivity(
-            orgId, actor, THERAPIST_ACTIONS, PageRequest.of(0, effectiveLimit));
+        List<AuditLogEntry> entries = auditLogRepository.findOwnActivity(
+            orgId, actor, OWN_ACTIVITY_ACTIONS, PageRequest.of(0, effectiveLimit));
         return entries.stream()
             .map(this::toTherapistEntry)
             .toList();

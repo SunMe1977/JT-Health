@@ -23,7 +23,7 @@ import at.jtphysio.user.AppUserRepository;
 
 /**
  * Security-Tests fuer rollenbasierte Audit-Trennung:
- * THERAPIST sieht nur /api/audit/my-activity (eigene Aktionen),
+ * THERAPIST und MITARBEITER sehen /api/audit/my-activity (nur eigene Aktionen),
  * ADMIN sieht /api/audit (ganze Organisation).
  * Backend-Durchsetzung, nicht nur Frontend-Versteckung.
  */
@@ -70,11 +70,12 @@ class AuditSeparationTest {
     }
 
     @Test
-    void mitarbeiterCannotReadAuditOrMyActivity() throws Exception {
+    void mitarbeiterCannotReadOrgWideAuditButOwnActivity() throws Exception {
         mockMvc.perform(get("/api/audit").with(as("mitarbeiter")))
             .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/audit/my-activity").with(as("mitarbeiter")))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$").isArray());
     }
 
     @Test

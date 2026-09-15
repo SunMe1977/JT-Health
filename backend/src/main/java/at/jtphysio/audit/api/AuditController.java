@@ -48,14 +48,14 @@ public class AuditController {
     }
 
     /**
-     * Therapeuten-eigene Aktivitäten (nur THERAPIST).
+     * Eigene Aktivitäten des angemeldeten Benutzers (THERAPIST und MITARBEITER).
      * Zeigt nur eigene KI-Entwürfe, Freigaben, Ablehnungen, Logins.
      * Keine Modelle, Provider, interne IDs, fremde Events.
      */
     @GetMapping("/my-activity")
-    @PreAuthorize("hasRole('THERAPIST')")
+    @PreAuthorize("hasAnyRole('THERAPIST','MITARBEITER')")
     public List<TherapistAuditEntry> myActivity(@RequestParam(required = false) Integer limit) {
-        return auditLogService.therapistActivity(limit);
+        return auditLogService.ownActivity(limit);
     }
 
     @PutMapping("/{id}")

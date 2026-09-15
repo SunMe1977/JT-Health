@@ -44,7 +44,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntry, Long> {
         + " and a.actor = :actor"
         + " and a.action in :actions"
         + " order by a.createdAt desc, a.id desc")
-    List<AuditLogEntry> findTherapistActivity(@Param("orgId") Long orgId,
+    List<AuditLogEntry> findOwnActivity(@Param("orgId") Long orgId,
                                                 @Param("actor") String actor,
                                                 @Param("actions") List<String> actions,
                                                 Pageable pageable);

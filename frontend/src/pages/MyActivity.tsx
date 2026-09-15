@@ -40,7 +40,7 @@ export default function MyActivity() {
         </h2>
       </div>
       <p className="muted">
-        Deine KI-Entwürfe, Freigaben und Logins – nur deine eigenen Ereignisse,
+        Deine eigenen Aktionen und Logins – nur deine Ereignisse,
         keine Organisation-Übersicht.
       </p>
       {!loading && rows.length === 0 && (
