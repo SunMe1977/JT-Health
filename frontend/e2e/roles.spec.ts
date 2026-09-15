@@ -21,6 +21,11 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
 
     await expect(page.getByText('Mitarbeiter', { exact: true })).toBeVisible()
     await expect(page.getByRole('navigation').getByText('Audit Log')).toHaveCount(0)
+    // Eigene Aktivitaeten (u. a. Logins) sieht MITARBEITER trotzdem.
+    await expect(page.getByRole('navigation').getByText('Aktivitäten')).toBeVisible()
+    await page.goto('/activity')
+    await expect(page.getByRole('heading', { name: 'Meine Aktivitäten' })).toBeVisible()
+    await expect(page.getByText('Login').first()).toBeVisible()
 
     await page.goto('/patients')
     await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()

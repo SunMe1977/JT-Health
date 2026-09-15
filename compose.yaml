@@ -87,7 +87,9 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO /dev/null http://localhost/"]
+      # 127.0.0.1 statt localhost: nginx lauscht nur auf IPv4, wget wuerde
+      # sonst zuerst ::1 versuchen (connection refused).
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/"]
       interval: 30s
       timeout: 5s
       retries: 3

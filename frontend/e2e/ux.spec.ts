@@ -43,7 +43,8 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Audit-Filter und CSV-Export', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    // Org-weites Audit Log ist ADMIN-sache (THERAPIST/MITARBEITER nutzen /activity).
+    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
     await page.goto('/audit')
     await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'CSV exportieren' })).toBeVisible()

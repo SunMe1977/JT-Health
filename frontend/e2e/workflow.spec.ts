@@ -29,14 +29,14 @@ test.describe('Demo-Workflow', () => {
     await expect(page.locator('.badge.approved').first()).toBeVisible()
     await expect(page.getByText('Freigegeben').first()).toBeVisible()
 
-    await page.goto('/audit')
-    await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
+    await page.goto('/activity')
+    await expect(page.getByRole('heading', { name: 'Meine Aktivitäten' })).toBeVisible()
     const timeline = page.locator('.timeline')
     await expect(timeline.getByText('KI-Entwurf erstellt').first()).toBeVisible()
     await expect(timeline.getByText('Freigegeben').first()).toBeVisible()
-    // Audit zeigt Patienten nur als Referenz (keine Klarnamen). Geprueft wird
-    // die Referenz des eben bearbeiteten Patienten (Lukas Berger, Seed-ID 2):
-    // eigene Eintraege sind die neuesten und damit immer auf Seite 1.
-    await expect(timeline.getByText('Patient #2').first()).toBeVisible()
+    // Eigene Aktivitaeten zeigen den Patientennamen (keine ID-Referenz wie im
+    // org-weiten Audit Log). Eigene Eintraege sind die neuesten und damit
+    // immer auf der ersten Seite.
+    await expect(timeline.getByText('Lukas Berger').first()).toBeVisible()
   })
 })
