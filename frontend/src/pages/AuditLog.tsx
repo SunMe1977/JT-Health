@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
@@ -52,20 +52,29 @@ export default function AuditLog() {
   const [size, setSize] = useState(50)
   const [totalElements, setTotalElements] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
+  const seqRef = useRef(0)
 
   const load = useCallback((p: number, s: number, q: string, a: string) => {
+    // Sequenznummer verwirft ueberholte Antworten (s. Patienten-Seite).
+    const seq = ++seqRef.current
     setLoading(true)
     api
       .auditPage(p, s, q, a)
       .then((r) => {
+        if (seqRef.current !== seq) return
         setRows(r.content)
         setPage(r.page)
         setTotalElements(r.totalElements)
         setTotalPages(r.totalPages)
         setError(null)
       })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false))
+      .catch((e: Error) => {
+        if (seqRef.current !== seq) return
+        setError(e.message)
+      })
+      .finally(() => {
+        if (seqRef.current === seq) setLoading(false)
+      })
   }, [])
 
   useEffect(() => {

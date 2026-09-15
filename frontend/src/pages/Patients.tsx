@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
@@ -23,20 +23,30 @@ export default function Patients() {
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [creating, setCreating] = useState(false)
+  const seqRef = useRef(0)
 
   const load = useCallback((p: number, q: string) => {
+    // Sequenznummer verwirft ueberholte Antworten bei schnellen
+    // Filter-/Seitenwechseln (sonst gewinnt die letzte Antwort, nicht die neueste Anfrage).
+    const seq = ++seqRef.current
     setLoading(true)
     api
       .patientsPage(p, PAGE_SIZE, q)
       .then((r) => {
+        if (seqRef.current !== seq) return
         setRows(r.content)
         setPage(r.page)
         setTotalElements(r.totalElements)
         setTotalPages(r.totalPages)
         setError(null)
       })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false))
+      .catch((e: Error) => {
+        if (seqRef.current !== seq) return
+        setError(e.message)
+      })
+      .finally(() => {
+        if (seqRef.current === seq) setLoading(false)
+      })
   }, [])
 
   useEffect(() => {
