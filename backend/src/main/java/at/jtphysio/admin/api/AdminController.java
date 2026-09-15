@@ -5,12 +5,16 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import at.jtphysio.admin.application.PromptAdminService;
+import at.jtphysio.admin.application.PromptEvaluationService;
 import at.jtphysio.admin.domain.AiProvider;
 import at.jtphysio.admin.domain.AiProviderRepository;
 import at.jtphysio.admin.domain.PromptVersion;
@@ -30,6 +34,8 @@ public class AdminController {
     private final AiProviderRepository aiProviderRepository;
     private final OrganisationRepository organisationRepository;
     private final SecurityService securityService;
+    private final PromptAdminService promptAdminService;
+    private final PromptEvaluationService evaluationService;
     private final Pseudonymizer pseudonymizer;
     private final String dataResidencyNote;
     private final AiClientFactory aiClientFactory;
@@ -40,6 +46,8 @@ public class AdminController {
                            AiProviderRepository aiProviderRepository,
                            OrganisationRepository organisationRepository,
                            SecurityService securityService,
+                           PromptAdminService promptAdminService,
+                           PromptEvaluationService evaluationService,
                            Pseudonymizer pseudonymizer,
                            AiClientFactory aiClientFactory,
                            @org.springframework.beans.factory.annotation.Value("${app.data-residency.note}") String dataResidencyNote,
@@ -49,6 +57,8 @@ public class AdminController {
         this.aiProviderRepository = aiProviderRepository;
         this.organisationRepository = organisationRepository;
         this.securityService = securityService;
+        this.promptAdminService = promptAdminService;
+        this.evaluationService = evaluationService;
         this.pseudonymizer = pseudonymizer;
         this.aiClientFactory = aiClientFactory;
         this.dataResidencyNote = dataResidencyNote;
@@ -61,6 +71,33 @@ public class AdminController {
         return promptVersionRepository.findAll().stream()
             .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive(), p.getCreatedAt()))
             .toList();
+    }
+
+    @GetMapping("/prompts/{id}")
+    public PromptDetailEntry prompt(@PathVariable Long id) {
+        PromptVersion version = promptVersionRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Prompt-Version nicht gefunden"));
+        return new PromptDetailEntry(version.getId(), version.getName(), version.getVersion(),
+            version.isActive(), version.getContent(), version.getCreatedAt());
+    }
+
+    @PutMapping("/prompts/{id}")
+    public PromptDetailEntry updatePrompt(@PathVariable Long id, @RequestBody UpdatePromptRequest request) {
+        PromptVersion saved = promptAdminService.update(securityService.organisationId(),
+            securityService.username(), id, request.name(), request.content(), request.active());
+        return new PromptDetailEntry(saved.getId(), saved.getName(), saved.getVersion(), saved.isActive(),
+            saved.getContent(), saved.getCreatedAt());
+    }
+
+    @PostMapping("/prompts/{id}/optimize")
+    public OptimizeSuggestionResponse optimizePrompt(@PathVariable Long id,
+                                                     @RequestBody(required = false) OptimizeRequest request) {
+        PromptEvaluationService.OptimizeSuggestion suggestion = evaluationService.optimize(
+            securityService.organisationId(), securityService.username(), id,
+            request == null ? null : request.model());
+        return new OptimizeSuggestionResponse(suggestion.suggestion(), suggestion.model(),
+            suggestion.failuresConsidered());
     }
 
     @GetMapping("/providers")
@@ -101,6 +138,19 @@ public class AdminController {
 
     public record PromptEntry(Long id, String name, int version, boolean active,
                               java.time.LocalDateTime createdAt) {
+    }
+
+    public record PromptDetailEntry(Long id, String name, int version, boolean active, String content,
+                                    java.time.LocalDateTime createdAt) {
+    }
+
+    public record UpdatePromptRequest(String name, String content, Boolean active) {
+    }
+
+    public record OptimizeRequest(String model) {
+    }
+
+    public record OptimizeSuggestionResponse(String suggestion, String model, int failuresConsidered) {
     }
 
     public record ProviderEntry(Long id, String name, String model, String baseUrl, boolean active,

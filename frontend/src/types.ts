@@ -136,6 +136,21 @@ export interface PromptEntry {
   active: boolean
 }
 
+export interface PromptDetail {
+  id: number
+  name: string
+  version: number
+  active: boolean
+  content: string
+  createdAt: string
+}
+
+export interface OptimizeSuggestion {
+  suggestion: string
+  model: string | null
+  failuresConsidered: number
+}
+
 export interface ProviderEntry {
   id: number
   name: string

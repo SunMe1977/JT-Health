@@ -3,6 +3,7 @@ package at.jtphysio.admin.application;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,8 @@ import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.AiRequest;
 import at.jtphysio.ai.AiResult;
 import at.jtphysio.ai.DocumentAiClient;
+import at.jtphysio.common.events.AuditActions;
+import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
 
@@ -31,17 +34,20 @@ public class PromptEvaluationService {
     private final PromptVersionRepository promptVersionRepository;
     private final AiClientFactory aiClientFactory;
     private final OrganisationRepository organisationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PromptEvaluationService(PromptEvaluationRepository evaluationRepository,
                                    PromptTestCaseRepository testCaseRepository,
                                    PromptVersionRepository promptVersionRepository,
                                    AiClientFactory aiClientFactory,
-                                   OrganisationRepository organisationRepository) {
+                                   OrganisationRepository organisationRepository,
+                                   ApplicationEventPublisher eventPublisher) {
         this.evaluationRepository = evaluationRepository;
         this.testCaseRepository = testCaseRepository;
         this.promptVersionRepository = promptVersionRepository;
         this.aiClientFactory = aiClientFactory;
         this.organisationRepository = organisationRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -173,6 +179,65 @@ public class PromptEvaluationService {
         evaluation.setReviewer(reviewer);
         evaluation.setNote(note);
         return evaluationRepository.save(evaluation);
+    }
+
+    /**
+     * Laesst die KI einen verbesserten Prompt-Text vorschlagen. Grundlage sind
+     * die zuletzt fehlgeschlagenen Regressionen (fehlende Struktur-Marker).
+     * Es werden KEINE Patientendaten uebertragen, nur Prompt-Text und Marker.
+     * Der Vorschlag wird NICHT gespeichert (Human-in-the-loop: Admin prueft
+     * und uebernimmt gezielt). Auswahl des Providers inkl. Consent-Fallback
+     * wie bei der Evaluierung.
+     */
+    @Transactional
+    public OptimizeSuggestion optimize(Long organisationId, String actor, Long promptVersionId,
+                                       String model) {
+        PromptVersion version = promptVersionRepository.findById(promptVersionId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Prompt-Version nicht gefunden"));
+        List<String> failures = listForVersion(promptVersionId).stream()
+            .filter(e -> "FAIL".equals(e.getRegressionStatus()))
+            .limit(5)
+            .map(e -> "Testfall " + e.getTestCaseId() + ": fehlt "
+                + String.join(", ", missingMarkers(e.getExpectedOutput(), e.getGeneratedOutput())))
+            .toList();
+        String context = failures.isEmpty()
+            ? "Bisher keine fehlgeschlagenen Regressionen fuer diese Version."
+            : "Zuletzt fehlgeschlagen:\n- " + String.join("\n- ", failures);
+        String instruction = """
+            Du bist Prompt-Engineer fuer medizinische Dokumentation. \
+            Verbessere den folgenden System-Prompt so, dass KI-Entwuerfe die \
+            geforderten Struktur-Abschnitte zuverlaessig enthalten. \
+            Gib AUSSCHLIESSLICH den verbesserten Prompt-Text zurueck, ohne \
+            Erklaerungen, ohne Codebloecke, ohne Anfuehrungszeichen aussen herum.\
+            """;
+        DocumentAiClient client = selectClient(organisationId);
+        AiResult result;
+        try {
+            AiRequest request = new AiRequest("Prompt-Optimierung (keine Patientendaten)",
+                "Aktueller Prompt:\n---\n" + version.getContent() + "\n---\n" + context,
+                instruction);
+            if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
+                result = kilo.generate(request, model);
+            } else {
+                result = client.generate(request);
+            }
+        } catch (RuntimeException e) {
+            if (e instanceof ResponseStatusException rse) {
+                throw rse;
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "KI-Anbieter bei Optimierung nicht verfuegbar");
+        }
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_OPTIMIZED,
+            "PROMPT", version.getId(), null, result.model(), version.label(),
+            "KI-Optimierungsvorschlag erzeugt (" + result.model() + ", "
+                + failures.size() + " beruecksichtigte Fehler)"));
+        return new OptimizeSuggestion(result.content() == null ? "" : result.content().trim(),
+            result.model(), failures.size());
+    }
+
+    public record OptimizeSuggestion(String suggestion, String model, int failuresConsidered) {
     }
 
     private DocumentAiClient selectClient(Long organisationId) {

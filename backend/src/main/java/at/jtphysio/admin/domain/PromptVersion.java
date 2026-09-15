@@ -62,4 +62,16 @@ public class PromptVersion {
     public String label() {
         return name + " v" + version;
     }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
 }

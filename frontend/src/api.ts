@@ -15,6 +15,8 @@ import type {
   PatientDetail,
   PatientSummary,
   PromptEntry,
+  PromptDetail,
+  OptimizeSuggestion,
   TherapistAuditEntry,
   PromptEvaluation,
   ProviderEntry,
@@ -180,6 +182,14 @@ export const api = {
   adminResetUserPassword: (id: number, password: string) =>
     request<void>(`/admin/users/${id}/password`, { method: 'POST', body: JSON.stringify({ password }) }),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
+  adminPrompt: (id: number) => request<PromptDetail>(`/admin/prompts/${id}`),
+  adminUpdatePrompt: (id: number, update: { name: string; content: string; active: boolean }) =>
+    request<PromptDetail>(`/admin/prompts/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
+  optimizePrompt: (id: number, model?: string) =>
+    request<OptimizeSuggestion>(`/admin/prompts/${id}/optimize`, {
+      method: 'POST',
+      body: JSON.stringify({ model: model ?? null }),
+    }),
   adminProviders: () => request<ProviderEntry[]>('/admin/providers'),
 
   aiModels: () => request<AiModels>('/ai/models'),

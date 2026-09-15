@@ -1,0 +1,60 @@
+package at.jtphysio.admin.application;
+
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import at.jtphysio.admin.domain.PromptVersion;
+import at.jtphysio.admin.domain.PromptVersionRepository;
+import at.jtphysio.common.events.AuditActions;
+import at.jtphysio.common.events.AuditEvent;
+
+/**
+ * Verwaltung von Prompt-Versionen (nur ADMIN).
+ * Versionsnummern sind unveraenderbar (Identitaet); Name, Inhalt und
+ * Aktiv-Flag sind editierbar. Jede Aenderung leert den Prompt-Cache und
+ * wird im Audit-Log nachgewiesen.
+ */
+@Service
+public class PromptAdminService {
+
+    private final PromptVersionRepository promptVersionRepository;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public PromptAdminService(PromptVersionRepository promptVersionRepository,
+                              ApplicationEventPublisher eventPublisher) {
+        this.promptVersionRepository = promptVersionRepository;
+        this.eventPublisher = eventPublisher;
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = "prompts", allEntries = true)
+    public PromptVersion update(Long organisationId, String actor, Long promptVersionId,
+                                String name, String content, Boolean active) {
+        PromptVersion version = promptVersionRepository.findById(promptVersionId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Prompt-Version nicht gefunden"));
+        if (name == null || name.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name darf nicht leer sein");
+        }
+        if (name.trim().length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name zu lang (max. 200 Zeichen)");
+        }
+        if (content == null || content.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inhalt darf nicht leer sein");
+        }
+        version.setName(name.trim());
+        version.setContent(content.trim());
+        if (active != null) {
+            version.setActive(active);
+        }
+        PromptVersion saved = promptVersionRepository.save(version);
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_UPDATED,
+            "PROMPT", saved.getId(), null, null, saved.label(),
+            "Prompt-Version aktualisiert: " + saved.label()));
+        return saved;
+    }
+}
