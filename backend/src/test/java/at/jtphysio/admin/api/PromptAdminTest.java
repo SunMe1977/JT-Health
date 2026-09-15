@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import at.jtphysio.audit.domain.AuditLogRepository;
+import at.jtphysio.admin.domain.PromptVersionRepository;
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.AppUserRepository;
 
@@ -41,6 +42,9 @@ class PromptAdminTest {
 
     @Autowired
     private AuditLogRepository auditLogRepository;
+
+    @Autowired
+    private PromptVersionRepository promptVersionRepository;
 
     private RequestPostProcessor as(String username) {
         AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername(username).orElseThrow());
@@ -100,6 +104,44 @@ class PromptAdminTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void activatingOneVersionDeactivatesOthersExclusively() throws Exception {
+        at.jtphysio.admin.domain.PromptVersion second = newVersion(
+            "Dokumentation Physiotherapie", 2, "Inhalt v2", false);
+        second = promptVersionRepository.save(second);
+
+        mockMvc.perform(put("/api/admin/prompts/" + second.getId()).with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Inhalt v2\",\"active\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true));
+
+        // Seed-Version v1 muss jetzt inaktiv sein ...
+        mockMvc.perform(get("/api/admin/prompts/1").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(false));
+
+        // ... und wird fuer die uebrigen Tests wieder aktiviert.
+        mockMvc.perform(put("/api/admin/prompts/1").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Inhalt v1\",\"active\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true));
+    }
+
+    private at.jtphysio.admin.domain.PromptVersion newVersion(
+        String name, int version, String content, boolean active) throws Exception {
+        java.lang.reflect.Constructor<at.jtphysio.admin.domain.PromptVersion> ctor =
+            at.jtphysio.admin.domain.PromptVersion.class.getDeclaredConstructor();
+        ctor.setAccessible(true);
+        at.jtphysio.admin.domain.PromptVersion pv = ctor.newInstance();
+        org.springframework.test.util.ReflectionTestUtils.setField(pv, "name", name);
+        org.springframework.test.util.ReflectionTestUtils.setField(pv, "version", version);
+        org.springframework.test.util.ReflectionTestUtils.setField(pv, "content", content);
+        org.springframework.test.util.ReflectionTestUtils.setField(pv, "active", active);
+        return pv;
     }
 
     @Test

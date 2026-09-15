@@ -127,13 +127,9 @@ export default function Admin() {
         content: promptEdit.content.trim(),
         active: promptEdit.active,
       })
-      setPrompts((rows) =>
-        rows.map((r) =>
-          r.id === updated.id
-            ? { ...r, name: updated.name, active: updated.active }
-            : r,
-        ),
-      )
+      // Neu laden: Bei exklusiver Aktivierung aendern sich auch andere Zeilen.
+      const fresh = await api.adminPrompts()
+      setPrompts(fresh)
       setPromptEdit(null)
       notify(`Prompt ${updated.name} v${updated.version} gespeichert`, 'success')
     } catch (e) {
@@ -613,7 +609,7 @@ export default function Admin() {
               onChange={(e) => setPromptEdit({ ...promptEdit, active: e.target.checked })}
               style={{ width: 'auto', marginRight: 8 }}
             />
-            Aktiv (wird für neue Entwürfe verwendet)
+            Aktiv (exklusiv — deaktiviert alle anderen Versionen, wird für neue Entwürfe verwendet)
           </label>
           <div className="row" style={{ marginTop: 12 }}>
             <button disabled={promptSaving} onClick={() => void savePrompt()}>

@@ -48,13 +48,20 @@ public class PromptAdminService {
         }
         version.setName(name.trim());
         version.setContent(content.trim());
+        int deactivated = 0;
         if (active != null) {
             version.setActive(active);
+            if (active) {
+                // Exklusive Aktivierung: Es gibt immer genau eine aktive Version,
+                // passend zu PromptCatalogService.findActive().
+                deactivated = promptVersionRepository.deactivateAllExcept(version.getId());
+            }
         }
         PromptVersion saved = promptVersionRepository.save(version);
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_UPDATED,
             "PROMPT", saved.getId(), null, null, saved.label(),
-            "Prompt-Version aktualisiert: " + saved.label()));
+            "Prompt-Version aktualisiert: " + saved.label()
+                + (deactivated > 0 ? " (exklusiv aktiviert, " + deactivated + " weitere deaktiviert)" : "")));
         return saved;
     }
 }
