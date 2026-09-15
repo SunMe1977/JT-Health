@@ -61,21 +61,21 @@ FROM organisation o JOIN patient p ON p.organisation_id = o.id
 WHERE o.name = 'Physio Praxis JT Demo' AND p.last_name = 'Berger' AND p.first_name = 'Lukas';
 
 INSERT INTO audit_log (organisation_id, actor, action, model, prompt_version, patient_id, documentation_id, detail)
-SELECT o.id, 'therapeut', 'GENERATE', 'mock-doc', 'Dokumentation Physiotherapie v1', p.id, d.id, 'Entwurf generiert fuer Anna Mayer'
+SELECT o.id, 'therapeut', 'GENERATE', 'mock-doc', 'Dokumentation Physiotherapie v1', p.id, d.id, 'Entwurf generiert (documentId=' || d.id || ', patientId=' || p.id || ')'
 FROM organisation o
 JOIN patient p ON p.organisation_id = o.id
 JOIN documentation d ON d.patient_id = p.id AND d.organisation_id = o.id
 WHERE o.name = 'Physio Praxis JT Demo' AND p.last_name = 'Mayer' AND p.first_name = 'Anna';
 
 INSERT INTO audit_log (organisation_id, actor, action, model, prompt_version, patient_id, documentation_id, detail)
-SELECT o.id, 'therapeut', 'APPROVE', 'mock-doc', 'Dokumentation Physiotherapie v1', p.id, d.id, 'Dokumentation freigegeben fuer Anna Mayer'
+SELECT o.id, 'therapeut', 'APPROVE', 'mock-doc', 'Dokumentation Physiotherapie v1', p.id, d.id, 'Dokumentation freigegeben (documentId=' || d.id || ', patientId=' || p.id || ')'
 FROM organisation o
 JOIN patient p ON p.organisation_id = o.id
 JOIN documentation d ON d.patient_id = p.id AND d.organisation_id = o.id
 WHERE o.name = 'Physio Praxis JT Demo' AND p.last_name = 'Mayer' AND p.first_name = 'Anna';
 
 INSERT INTO audit_log (organisation_id, actor, action, model, prompt_version, patient_id, documentation_id, detail)
-SELECT o.id, 'therapeut', 'GENERATE', 'mock-doc', 'Dokumentation Physiotherapie v1', p.id, d.id, 'Entwurf generiert fuer Lukas Berger'
+SELECT o.id, 'therapeut', 'GENERATE', 'mock-doc', 'Dokumentation Physiotherapie v1', p.id, d.id, 'Entwurf generiert (documentId=' || d.id || ', patientId=' || p.id || ')'
 FROM organisation o
 JOIN patient p ON p.organisation_id = o.id
 JOIN documentation d ON d.patient_id = p.id AND d.organisation_id = o.id

@@ -340,7 +340,7 @@ export default function Dashboard() {
                 <th>Aktion</th>
                 <th>Modell</th>
                 <th>Prompt</th>
-                <th>Patient</th>
+                <th>Patient-ID</th>
               </tr>
             </thead>
             <tbody>
@@ -353,7 +353,7 @@ export default function Dashboard() {
                   </td>
                   <td>{entry.model ?? '–'}</td>
                   <td>{entry.promptVersion ?? '–'}</td>
-                  <td>{entry.patientName ?? '–'}</td>
+                  <td>{entry.patientId ? `Patient #${entry.patientId}` : '–'}</td>
                 </tr>
               ))}
             </tbody>

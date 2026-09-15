@@ -4,7 +4,9 @@
 
 Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumentation (DeepSeek) und nachvollziehbarem Audit-Log.
 
-> **PoC-Grenze:** Technischer Demo-Prototyp, keine produktionsreife Gesundheitsanwendung.
+> **PoC-Grenze:** Technischer Demo-Prototyp, keine produktionsreife
+> Gesundheitsanwendung. Keine Konformitätsbehauptung (kein „MDR-konform",
+> „DSGVO-konform", „zertifiziert", „anonymisiert", „Medizinprodukt").
 > Ausschließlich synthetische Demo-Daten verwenden. Vor einem Pilotbetrieb sind
 > Datenschutz-/AV-Verträge, Pseudonymisierung, Löschung, Backups, Secrets-Management,
 > Monitoring, Penetrationstests und ein formaler Security-/DSGVO-Check erforderlich.
@@ -101,6 +103,9 @@ oder mit echten Patientendaten kombiniert werden.
 - Einmalig nach diesem Umbau: lokale Dev-Volumes enthalten noch die alten
   Seeds an alter Stelle → `docker compose down -v && docker compose up -d --build`
   (reine Demo-Daten, kein Verlust echten Inhalts).
+- Hinweis Datensparsamkeit: Demo-Audit-Seeds (`V4_1`, `V6_1`) enthalten keine
+  Patientenklarnamen mehr (ID-basierte Details). Bereits erzeugte lokale
+  Dev-Volumes mit den alten Seed-Texten ebenfalls per `down -v` neu aufsetzen.
 
 ## Backup & Restore
 
@@ -220,7 +225,10 @@ npx playwright test
 - **Rollen-Autorisierung:** Spring Security + Method-Security (@PreAuthorize), ergaenzt durch ABAC
   (@perm.isDocumentOwner, Statusregeln mit 409). Rollen: ADMIN, THERAPIST, MITARBEITER.
 - **Audit-Trail:** Append-only (PUT/DELETE -> 405), tenant-scoped, mit Actor/User-ID, Action, Entitaets-Typ/-ID,
-  Modell und Prompt-Version. Keine sensiblen Inhalte (Notizen, Prompts, Keys) im Audit.
+  Patienten-Referenz (nur `patient_id`, nie Klarname), Modell und Prompt-Version. Keine sensiblen Inhalte
+  (Notizen, Klarnamen, Prompts, Keys) in Audit-Spalten oder API-Responses (Details sind ID-basiert,
+  z. B. `patientId=…`; Tests: `SecurityHardeningTest`, `AuditLogServiceTest`). Feldmodell und Restrisiken
+  (Aufbewahrung, Purge-Tombstone) siehe `docs/security-architecture.md` §3.
 - **Human-in-the-Loop:** KI erzeugt ausschliesslich DRAFT; APPROVED erfordert explizite Freigabe durch
   Ersteller/Therapeut oder Admin.
 - **Secrets-Management:** KILO_API_KEY, DEEPSEEK_API_KEY, JWT_SECRET, DB_PASSWORD nur aus Umgebung/.env. .env ist in
@@ -297,6 +305,7 @@ equestId/	enantId/userId/username,
    Request-ID-Header, differenzierte KI-Fehler (429 Rate-Limit mit Retry-Hinweis, 504 Timeout,
    502 mit Ursache), Retry mit Backoff bei transienten KI-Fehlern, optionaler Mock-Fallback (AI_FALLBACK_TO_MOCK).
 7. **Performance/Caching** – Caffeine (spring.cache.type=caffeine, 5 min) fuer PromptCatalog.
-8. **Security-Hardening** – Security-Header (X-Frame-Options DENY, nosniff, CSP, Referrer-Policy),
-   stateless JWT (CSRF korrekt deaktiviert), Tenant-Scoping, Rollen/ABAC, Rate-Limit, Append-only-Audit.
-   API-Versionierung (Stabilisierung unter /api/v1) ist fuer den Produktionsuebergang geplant.
+8. **Security-Hardening** – Security-Header (X-Frame-Options DENY, nosniff, CSP, Referrer-Policy, HSTS),
+    stateless Cookie-JWT (kein Spring-CSRF-Token; CSRF-Schutz via SameSite=Strict + OriginValidationFilter,
+    siehe `docs/security-architecture.md` §2), Tenant-Scoping, Rollen/ABAC, Rate-Limit, Append-only-Audit.
+    API-Versionierung (Stabilisierung unter /api/v1) ist fuer den Produktionsuebergang geplant.

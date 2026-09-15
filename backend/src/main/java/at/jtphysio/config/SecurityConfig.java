@@ -22,6 +22,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import at.jtphysio.security.HttpSecurityHeadersFilter;
 import at.jtphysio.security.JwtAuthFilter;
 import at.jtphysio.security.LoginRateLimitFilter;
+import at.jtphysio.security.OriginValidationFilter;
 import at.jtphysio.security.RequestIdMdcFilter;
 import at.jtphysio.security.TenantContextMdcFilter;
 
@@ -35,6 +36,7 @@ public class SecurityConfig {
     private final RequestIdMdcFilter requestIdMdcFilter;
     private final TenantContextMdcFilter tenantContextMdcFilter;
     private final HttpSecurityHeadersFilter httpSecurityHeadersFilter;
+    private final OriginValidationFilter originValidationFilter;
     private final String allowedOrigins;
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
@@ -42,18 +44,30 @@ public class SecurityConfig {
                           RequestIdMdcFilter requestIdMdcFilter,
                           TenantContextMdcFilter tenantContextMdcFilter,
                           HttpSecurityHeadersFilter httpSecurityHeadersFilter,
+                          OriginValidationFilter originValidationFilter,
                           @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.loginRateLimitFilter = loginRateLimitFilter;
         this.requestIdMdcFilter = requestIdMdcFilter;
         this.tenantContextMdcFilter = tenantContextMdcFilter;
         this.httpSecurityHeadersFilter = httpSecurityHeadersFilter;
+        this.originValidationFilter = originValidationFilter;
         this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            // Kein Spring-CSRF-Token: Auth laeuft stateless ueber Cookies, daher
+            // greift der synchronizer-token-Mechanismus nicht. CSRF-Schutz kommt
+            // aus zwei unabhaengigen Kontrollen, die ein Reviewer pruefen muss:
+            //  1. AuthCookies: HttpOnly + Secure + SameSite=Strict (Browser sendet
+            //     Cookies bei Cross-Site-Requests gar nicht erst mit).
+            //  2. OriginValidationFilter: POST/PUT/PATCH/DELETE mit fremdem
+            //     Origin/Referer werden mit 403 abgelehnt — wirkt auch dann noch,
+            //     falls SameSite vom Operator je gelockert wuerde.
+            // WARNUNG: AUTH_COOKIE_SAME_SITE darf nicht auf Lax/None geaendert
+            // werden, ohne einen Token-basierten CSRF-Mechanismus einzufuehren.
             .csrf(csrf -> csrf.disable())
             .cors(Customizer.withDefaults())
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -77,6 +91,7 @@ public class SecurityConfig {
             .addFilterBefore(requestIdMdcFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(httpSecurityHeadersFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(loginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(originValidationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(tenantContextMdcFilter, JwtAuthFilter.class);
         return http.build();
@@ -93,7 +108,10 @@ public class SecurityConfig {
         config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
             .map(String::trim).filter(s -> !s.isEmpty()).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
+        config.setAllowedHeaders(List.of("Content-Type", "Accept", "X-Requested-With", "X-Request-Id"));
+        config.setExposedHeaders(List.of("X-Request-Id", "X-RateLimit-Remaining", "Retry-After"));
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;

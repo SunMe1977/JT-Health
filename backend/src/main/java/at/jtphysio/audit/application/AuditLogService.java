@@ -29,11 +29,12 @@ public class AuditLogService {
     }
 
     private AuditEntry toEntry(AuditLogEntry e) {
-        String patientName = e.getPatient() != null
-            ? e.getPatient().getFirstName() + " " + e.getPatient().getLastName()
-            : null;
+        // Datensparsamkeit: Die API liefert nur die patient_id (strukturierte
+        // Referenz), niemals den rehydrierten Klarnamen. Namen stehen weder in
+        // `detail` noch in anderen Audit-Spalten.
+        Long patientId = e.getPatient() != null ? e.getPatient().getId() : null;
         return new AuditEntry(e.getId(), e.getActorUserId(), e.getActor(), e.getAction(),
-            e.getEntityType(), e.getEntityId(), patientName, e.getModel(), e.getPromptVersion(),
+            e.getEntityType(), e.getEntityId(), patientId, e.getModel(), e.getPromptVersion(),
             e.getDetail(), e.getCreatedAt());
     }
 }

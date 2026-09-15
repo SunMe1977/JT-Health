@@ -104,7 +104,9 @@ class AiDocumentationFlowTest {
         JsonNode audit = findAuditFor(auditEntries(), docId, "AI_DOCUMENT_GENERATED");
         org.assertj.core.api.Assertions.assertThat(audit).as("GENERATE-Eintrag fuer Dokumentation %s", docId).isNotNull();
         org.assertj.core.api.Assertions.assertThat(audit.get("model").asText()).isEqualTo("mock-doc");
-        org.assertj.core.api.Assertions.assertThat(audit.get("patientName").asText()).isEqualTo("Anna Mayer");
+        // Audit enthaelt die Patientenreferenz (ID), nie den Klarnamen.
+        org.assertj.core.api.Assertions.assertThat(audit.get("patientId").asLong()).isEqualTo(1L);
+        org.assertj.core.api.Assertions.assertThat(audit.has("patientName")).isFalse();
         org.assertj.core.api.Assertions.assertThat(audit.get("promptVersion").asText())
             .isEqualTo("Dokumentation Physiotherapie v1");
         org.assertj.core.api.Assertions.assertThat(audit.get("actor").asText()).isEqualTo("therapeut");

@@ -96,14 +96,10 @@ public class LoginRateLimitFilter extends OncePerRequestFilter {
     }
 
     private String clientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            return xff.split(",")[0].trim();
-        }
-        String cf = request.getHeader("CF-Connecting-IP");
-        if (cf != null && !cf.isBlank()) {
-            return cf.trim();
-        }
+        // Bewusst nur RemoteAddr: X-Forwarded-For / CF-Connecting-IP sind vom
+        // Client faelschbar und wuerden eine Umgehung des Login-Limits erlauben.
+        // Hinter einem vertrauenswuerdigen Proxy muss das Limit dort bzw. via
+        // ForwardedHeaderFilter mit gesetzter Trusted-Proxy-Liste erfolgen.
         return request.getRemoteAddr();
     }
 

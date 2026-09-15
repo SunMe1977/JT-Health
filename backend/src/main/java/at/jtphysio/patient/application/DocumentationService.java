@@ -142,7 +142,8 @@ public class DocumentationService {
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.AI_DOCUMENT_GENERATED,
             "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), ctx.promptLabel(),
-            "KI-Dokumentation als Entwurf erstellt fuer " + ctx.patientName()));
+            "KI-Dokumentation als Entwurf erstellt (documentId=" + saved.getId()
+                + ", patientId=" + patientId + ")"));
         if (usedFallback) {
             eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
                 AuditActions.AI_FALLBACK_USED, "DOCUMENTATION", saved.getId(), patientId,
@@ -181,7 +182,7 @@ public class DocumentationService {
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_APPROVED,
             "DOCUMENTATION", documentId, patientId, model,
             promptLabel(promptVersionId),
-            "Dokumentation freigegeben fuer " + patientName));
+            "Dokumentation freigegeben (documentId=" + documentId + ", patientId=" + patientId + ")"));
         return toDocument(requireDocument(organisationId, patientId, documentId), patientName);
     }
 
@@ -203,7 +204,7 @@ public class DocumentationService {
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_REJECTED,
             "DOCUMENTATION", documentId, patientId, model,
             promptLabel(promptVersionId),
-            "Dokumentation abgelehnt fuer " + patientName));
+            "Dokumentation abgelehnt (documentId=" + documentId + ", patientId=" + patientId + ")"));
         return toDocument(requireDocument(organisationId, patientId, documentId), patientName);
     }
 

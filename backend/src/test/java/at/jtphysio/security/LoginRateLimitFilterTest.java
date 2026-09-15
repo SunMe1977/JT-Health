@@ -79,33 +79,36 @@ class LoginRateLimitFilterTest {
     }
 
     @Test
-    void usesFirstEntryOfXForwardedForHeader() throws Exception {
+    void ignoresSpoofableXForwardedForHeader() throws Exception {
+        // X-Forwarded-For ist client-faelschbar und wird ignoriert: alle
+        // Anfragen teilen sich den Bucket der echten RemoteAddr.
         MockHttpServletRequest request = loginPost("10.0.0.1");
         request.addHeader("X-Forwarded-For", "203.0.113.7, 10.0.0.1");
         assertThat(execute(request)).isTrue();
 
         MockHttpServletRequest request2 = loginPost("10.0.0.1");
-        request2.addHeader("X-Forwarded-For", "203.0.113.7, 10.0.0.1");
+        request2.addHeader("X-Forwarded-For", "203.0.113.99");
         assertThat(execute(request2)).isTrue();
 
+        // Andere (gefaelschte) IP, selber Bucket -> gedrosselt.
         MockHttpServletRequest request3 = loginPost("10.0.0.1");
-        request3.addHeader("X-Forwarded-For", "203.0.113.7, 10.0.0.1");
+        request3.addHeader("X-Forwarded-For", "198.51.100.23");
         assertThat(execute(request3)).isFalse();
         assertThat(response.getStatus()).isEqualTo(429);
     }
 
     @Test
-    void respectsCfConnectingIpWhenXForwardedForAbsent() throws Exception {
+    void ignoresSpoofableCfConnectingIpHeader() throws Exception {
         MockHttpServletRequest request = loginPost("10.0.0.1");
         request.addHeader("CF-Connecting-IP", "198.51.100.9");
         assertThat(execute(request)).isTrue();
 
         MockHttpServletRequest request2 = loginPost("10.0.0.1");
-        request2.addHeader("CF-Connecting-IP", "198.51.100.9");
+        request2.addHeader("CF-Connecting-IP", "198.51.100.10");
         assertThat(execute(request2)).isTrue();
 
         MockHttpServletRequest request3 = loginPost("10.0.0.1");
-        request3.addHeader("CF-Connecting-IP", "198.51.100.9");
+        request3.addHeader("CF-Connecting-IP", "198.51.100.11");
         assertThat(execute(request3)).isFalse();
         assertThat(response.getStatus()).isEqualTo(429);
     }

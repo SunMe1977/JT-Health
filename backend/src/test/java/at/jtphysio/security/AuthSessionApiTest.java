@@ -45,9 +45,10 @@ class AuthSessionApiTest {
         mockMvc.perform(refreshRequest(cookie(AuthCookies.REFRESH_COOKIE, first.get(AuthCookies.REFRESH_COOKIE))))
             .andExpect(status().isUnauthorized());
 
+        // Reuse-Erkennung: nach Wiederverwendung eines rotierten Tokens wird die
+        // gesamte Kette widerrufen — auch das rotierte Token ist ungueltig.
         mockMvc.perform(refreshRequest(cookie(AuthCookies.REFRESH_COOKIE, rotated.get(AuthCookies.REFRESH_COOKIE))))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.username").value("therapeut"));
+            .andExpect(status().isUnauthorized());
     }
 
     @Test

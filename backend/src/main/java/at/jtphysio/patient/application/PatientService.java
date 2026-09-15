@@ -33,9 +33,12 @@ public class PatientService {
         Organisation organisation = organisationRepository.findById(organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organisation nicht gefunden"));
         Patient patient = patientRepository.save(new Patient(organisation, firstName, lastName));
+        // Audit-Detail bewusst ohne Klarnamen: Identitaet steht strukturiert in
+        // patient_id; Freitext-Namen wuerden Gesundheits-/Audit-Daten vermischen
+        // und die Loeschkette (Purge) unterlaufen.
         eventPublisher.publishEvent(new AuditEvent(
             organisationId, actor, AuditActions.PATIENT_CREATED, "PATIENT", patient.getId(),
-            patient.getId(), null, null, "Patient angelegt: " + firstName + " " + lastName));
+            patient.getId(), null, null, "Patient angelegt (patientId=" + patient.getId() + ")"));
         return PatientSummary.from(patient);
     }
 }

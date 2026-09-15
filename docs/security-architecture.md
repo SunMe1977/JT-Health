@@ -1,0 +1,186 @@
+# JT Health — Sicherheitsarchitektur & Risikoüberblick (PoC)
+
+Stand: 2026-09-15. **Keine Zertifizierung, keine Konformitätsaussage.**
+Wörter wie „MDR-konform“, „DSGVO-konform“ oder „zertifiziert“ dürfen auf Basis
+dieses Stands **nicht** verwendet werden. Dieses Dokument beschreibt den
+technischen Stand für die QME-Durchsicht.
+
+## 1. Vertrauensgrenzen (Trust Boundaries)
+
+```
+[Browser] ──TLS/proxy──▶ [Backend] ──▶ [PostgreSQL]      (eigene Kontrolle)
+                             │
+                             ├──▶ [Kilo / DeepSeek API]  (extern, Internet)
+                             └──▶ [Webhook-URL]          (extern, optional)
+```
+
+- Der Browser sieht **nie**: API-Keys, Master-Prompt, fremde Mandanten, Audit anderer
+  Mandanten. Login-Response enthält nur Meta (username/role/organisation).
+- Das Backend ist die einzige Stelle mit Secrets und Prompt-Inhalt.
+- Patientendaten verlassen die Kontrolle nur Richtung KI-Provider (mit Consent +
+  Pseudonymisierung, s. §3) — sonst an niemanden.
+
+## 2. Kontrollen (umgesetzt, getestet)
+
+| Kontrolle | Umsetzung | Test |
+|---|---|---|
+| Cookie-Auth, Rotation, Reuse-Kill | `AuthController`, `RefreshTokenService`, `UserSession` | `AuthApiTest`, `AuthSessionApiTest`, `SecurityHardeningTest` |
+| Cookie-only JWT (kein Bearer) | `JwtAuthFilter` | `SecurityHardeningTest` |
+| CSRF Origin/Referer-Check | `OriginValidationFilter` | `SecurityHardeningTest` |
+| CORS restriktiv + Credentials | `SecurityConfig` | manuell/E2E |
+| Security-Header inkl. HSTS/CSP | `HttpSecurityHeadersFilter` | (Header-Assertions offen, s. §6) |
+| Login-Rate-Limit, spoof-fest | `LoginRateLimitFilter` | `RateLimitApiTest`, `LoginRateLimitFilterTest` |
+| RBAC + ABAC (Owner/State) | `@PreAuthorize`, `DocumentPermissionService`, DB-Transitionen | `RbacMatrixTest`, `DocumentAccessPolicyTest` |
+| Tenant-Isolation, 404 o. Leak | `SecurityService` + `*AndOrganisationId`-Queries | `TenantIsolationTest`, `PostgresIntegrationTest`, `RbacMatrixTest` |
+| HITL: nur DRAFT aus KI; Freigabe menschlich | `DocumentationService`, `PatientCommunicationService` | `AiDocumentationFlowTest`, `DocumentAccessPolicyTest`, E2E |
+| Consent-403 (Doku + Kommunikation) | beide Services | `CommunicationConsentTest`, `DataPrivacyTest` |
+| Fallback Default-false, gekennzeichnet | `application.yml`/`demo`, Audit `AI_FALLBACK_USED` | `AiFallbackTest` |
+| Audit append-only (API), PII-arm | `AuditController` (405), ID-Details | `SecurityHardeningTest`, `AiDocumentationFlowTest` |
+| Purge FK-sicher + Tombstone | `PatientPurgeService` | `SecurityHardeningTest`, `PatientPurgeServiceTest` |
+| Prompt nur serverseitig | `PromptCatalog`, Metadaten-API | `AdminApiSecurityTest`, ArchUnit |
+| Fehler ohne Stack/Interna | `GlobalExceptionHandler`, `ApiError` | `AuthApiTest` (401/400/415) |
+| Eingabe-Limits | Bean Validation (`@Size`), CSV-Schranken | `AuthApiTest`, `SecurityHardeningTest`-nah |
+
+### 2.1 CSRF-Position (Cookie-Auth ohne Spring-CSRF-Token)
+
+`SecurityConfig` enthält bewusst `csrf(csrf -> csrf.disable())`: Der
+Synchronizer-Token-Mechanismus von Spring sichert Session-Cookies ab; die
+hiesige Auth ist stateless (JWT im Cookie, keine Server-Session), ein Token-
+Roundtrip brächte keinen Mehrwert und würde das Frontend umbrechen. Stattdessen
+zwei unabhängige Kontrollen (beide im Code kommentiert, beide getestet):
+1. `SameSite=Strict` + `HttpOnly` + `Secure` auf beiden Auth-Cookies
+   (`AuthCookies`; `AUTH_COOKIE_SAME_SITE` per Env, Default `Strict`).
+2. `OriginValidationFilter`: jede POST/PUT/PATCH/DELETE-Anfrage mit `Origin`- oder
+   `Referer`-Host außerhalb der erlaubten Origins und des eigenen Hosts → 403.
+   Requests ohne diese Header (API-Clients, same-origin Proxy) passieren.
+Betriebsregel für QME/Prod-Checkliste: `AUTH_COOKIE_SAME_SITE` **nie** auf
+`Lax`/`None` setzen und `CORS_ALLOWED_ORIGINS` **nie** auf `*` — sonst entfällt
+Kontrolle 1 bzw. 2 ersatzlos. Eine Umstellung auf Cross-Site-Frontend erfordert
+zuvor einen Token-basierten CSRF-Mechanismus.
+
+## 3. Gesundheitsdaten-Schutz / PII
+
+- Als hochsensibel behandelt: Namen, Notizen, Entwürfe, Inhalte, Kommunikation.
+- Externe KI erhält im Modus `ANONYMIZE` (Default) die Konstante
+  `"anonymisierte Person"` + gescrubbten Freitext (exakte Vor-/Nachnamen,
+  Telefonmuster, E-Mail-Muster). Modus `IDENTIFIABLE` + Consent überträgt Klartext
+  (bewusst, dokumentiert — nur mit Rechtsgrundlage/AVV verwenden).
+- **Grenzen (explizit, nicht lösbar per Regex):** Adressen, Geburtsdaten,
+  Versicherungsnummern, Spitznamen/Flektierungen/Tippfehler, indirekte
+  Identifizierbarkeit (seltene Diagnose + Praxis + Zeitraum), Dritte im Freitext.
+  Freitext-Notizen können daher trotz Scrubbing identifizierend sein — vor Pilot
+  braucht es eine datenschutzfachliche Entscheidung (EU-Verarbeitung, AVV,
+  Freigabeprozess pro Modell/Provider), keine technische Behauptung.
+- Logs: ECS-JSON mit MDC (`requestId/tenantId/userId`), keine Keys/Prompts/Notizen
+  in Log-Aufrufen (KI-Fehler nur Warnung mit IDs).
+
+### 3.1 Audit-Feldmodell (QME-Nachweis)
+
+Grundsatz: **Wer tat was, wann, an welchem Objekt, in welchem Mandanten, mit
+welchem Modell/Prompt — ohne Gesundheitsinhalte.** Gespeichert (`audit_log`) und
+per `GET /api/audit` (tenant-scoped, `ADMIN`/`THERAPIST`) offengelegt wird:
+
+| Feld (DB → API) | Inhalt | PII-Bewertung |
+|---|---|---|
+| `organisation_id` → (implizit, Scope) | Mandant | kein Personenbezug |
+| `actor`, `actor_user_id` → dto | Login-Name + Benutzer-ID des Handelnden | Betriebsdatum, erforderlich für Zurechenbarkeit |
+| `action` → dto | z. B. `LOGIN`, `DOCUMENT_APPROVED`, `AI_FALLBACK_USED` | kein Personenbezug |
+| `entity_type`, `entity_id` → dto | z. B. `DOCUMENTATION #42`, `USER #7` | kein Personenbezug |
+| `patient_id` → `patientId` | strukturierte Referenz, **kein Name** | pseudonyme Referenz; Auflösung zum Klarnamen nur über Patienten-API mit gleicher Rollenprüfung |
+| `model`, `prompt_version` → dto | z. B. `nvidia/...:free`, `Dokumentation Physiotherapie v1` (nur Label) | kein Personenbezug, kein Prompt-Inhalt |
+| `detail` → dto | ID-basierte Freitexte (`patientId=…`, `documentId=…`, `username=…`) | **keine Klarnamen, keine Notizen, keine Prompts, keine Keys** (per Test erzwungen: `SecurityHardeningTest.auditContainsNoPatientClearNames`) |
+| `created_at` → dto | Zeitstempel | kein Personenbezug |
+
+Bewusst **nicht** im Audit: Notizen/Entwürfe/Inhalte, Prompt-Texte, API-Keys,
+Passwörter/Hashes, Patienten-Klarnamen (auch nicht rehydriert — frühere
+`patientName`-Auflösung in `AuditLogService` wurde entfernt; UI zeigt
+`Patient #id`). User-Verwaltungsdetails enthalten Login-Namen (keine
+Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
+- Retention konfigurierbar (`AUDIT_RETENTION_DAYS`, Default 2555 Tage —
+  **Frist fachlich festlegen**, automatische Löschung derzeit nicht implementiert).
+- Purge: patientenbezogene Audit-Zeilen werden mit gelöscht, ein PII-freier
+  `PATIENT_PURGED`-Tombstone bleibt (Nachweis der Löschung ohne Re-Identifizierung).
+- Restrisiko: `detail` ist Freitext (`VARCHAR(2000`) — neue Schreibstellen müssen
+  die ID-Konvention einhalten (Review-Regel); `audit_log` ohne DB-Trigger gegen
+  UPDATE/DELETE (nur API-405 + Konvention).
+
+## 4. Behobene Befunde (diese Runde)
+
+1. **CSRF nur via SameSite** → zusätzlich `OriginValidationFilter` (403 bei
+   Fremd-Origin auf POST/PUT/PATCH/DELETE), ohne Frontend-Umbau.
+2. **Bearer-Fallback** in `JwtAuthFilter` → entfernt (reines HttpOnly-Cookie-Auth).
+3. **CORS `AllowedHeaders: *`, keine Credentials-Policy** → explizite Header,
+   `allowCredentials=true`, `maxAge`, exposed Rate-Limit-Header.
+4. **Header-Lücken** (kein HSTS, schwache CSP) → HSTS, `frame-ancestors/object-src/
+   base-uri`-CSP, `CORP same-origin`.
+5. **Rate-Limit via fälschbarem `X-Forwarded-For`** → nur `getRemoteAddr`
+   (Proxy-Szenario dokumentiert).
+6. **Kein Refresh-Reuse-Schutz** (nur generisches 401) → Ketten-Widerruf in
+   separater Transaktion + Warn-Log; Tests angepasst.
+7. **Audit mit Patientennamen** (Details + `patientName`-Rehydrierung im
+   Service + Response-Feld) → ID-basierte Details, Response-Feld `patientName`
+   durch `patientId` ersetzt (Frontend zeigt `Patient #id`), Rehydrierung
+   entfernt und per Test verboten (`never()` auf Namens-Getter).
+8. **Purge-Reihenfolge** (Doku vor Kommunikation → FK-Verletzung möglich) →
+   Kommunikationen zuerst.
+9. **Stiller Mock-Downgrade** bei fehlendem Consent (Kommunikation) → 403 wie Doku.
+10. **Fallback-Default `true`** → `false`; Demo-Profil aktiviert explizit; Doku in
+    `.env.example`.
+11. **CSV-Import ohne Schranken** → 100 KB / 1000 Zeilen / Feldlängen.
+
+## 5. Offene / akzeptierte Restrisiken (QME-/Betreiber-Entscheidungen)
+
+- Access-Token bis 20 Min nach Logout/Deaktivierung gültig (Refresh sofort tot).
+- Rate-Limit nur Login, In-Memory, pro Instanz (kein verteilter Schutz; kein
+  Schutz auf `/refresh`, `/password`, Admin-Passwort-Reset).
+- Kein Account-Lockout, nur Passwortlänge (8–200, BCrypt) — kein Komplexitäts- oder
+  Breach-Check.
+- Audit-Immutability nur API-seitig (kein DB-Trigger/RLS/WORM); Purge entfernt
+  patientenbezogene Audit-Zeilen (Tombstone bleibt) — Aufbewahrungspflichten
+  fachlich klären.
+- `user_session` + JWT ohne Gerätebindung; keine Anomalie-Erkennung.
+- Actuator/Swagger-Pfade sind `permitAll`, aber nur wirksam wenn per Env aktiviert
+  (`ACTUATOR_EXPOSE`, `SWAGGER_ENABLED=false` default) — Fehlkonfiguration möglich;
+  Prod-Checkliste erforderlich.
+- Demo-Profil (`postgres,demo` ist Compose-Default) enthält bekannte Passwörter —
+  Produktions-Deploy **muss** `SPRING_PROFILES_ACTIVE=postgres` +
+  `BOOTSTRAP_ADMIN_PASSWORD` verwenden (README + `.env.example`).
+- Keine Backup-Verschlüsselung/Offsite-Ablage; Restore-Tests manuell/quartalsweise
+  vorgesehen, nicht automatisiert.
+- Dependency-Stand: keine automatisierten CVE-Gates (kein Dependabot/Renovate/
+  `npm audit`/`mvn dependency-check` in CI) — vor Pilot einführen.
+- K8s-Beispiel unvollständig (s. Technik-Doku §8); kein TLS im Repo (Ingress/Proxy
+  des Betreibers).
+
+## 6. Empfohlene nächste Schritte (Technik, vor Pilot)
+
+1. Header-/CORS-Assertions als Integrationstests ergänzen.
+2. Verteiltes Rate-Limit (Redis/Bucket4j-JCache) + Schutz für `/refresh` und
+   Passwort-Endpunkte; optional Captcha/Lockout nach Fachfreigabe.
+3. DB-Härtung: Audit-Immutability-Trigger (mit Purge-Ausnahme), `CHECK`s für
+   Status-Enums, Unique `(organisation_id, username)`, fehlende FK-Indizes prüfen.
+4. Token-Bindung evaluieren (DPoP/mTLS) oder auf 5–10 Min Access-Laufzeit runter.
+5. `PostgresIntegrationTest` in CI grün halten (lokal Docker erforderlich);
+   E2E (Playwright) nach jeder Änderung laufen lassen.
+6. Secret-Handling: `.env`-ProdTemplate ohne Secrets + Checkliste
+   (starkes `JWT_SECRET` ≥ 32 Zeichen rotieren, `SWAGGER_ENABLED=false`,
+   `AI_FALLBACK_TO_MOCK=false`, `CORS_ALLOWED_ORIGINS` ohne localhost).
+7. Backup-Verschlüsselung + Offsite + automatisierter Restore-Check mit Nachweis.
+8. Cie-/CVE-Automatisierung in CI (`npm audit`, OWASP dependency-check, CodeQL o. ä.).
+
+## 7. Was NICHT behauptet werden darf — und welche Formulierung QME zulässig ist
+
+**Keine Konformitätsaussage.** Auf Basis dieses Standes darf nicht behauptet
+werden: „MDR-konform", „DSGVO-konform", „GDPR-compliant", „medizintechnisch
+zertifiziert", „Medizinprodukt", „anonymisiert", „Zertifizierungsreife",
+„ready for pilot ohne weitere Prüfung".
+
+**Erlaubte Formulierungen** (dokumentierbar für QME):
+- „Technisch gehärteter PoC mit QME-reviewfähiger Grundlage."
+- „Die technische Kontrolle X ist implementiert und getestet; die regulatorische
+  Bewertung (Rechtsgrundlage, AVV, Freigabeprozess, Aufbewahrungsfrist) liegt
+  beim Betreiber/Datenschutz/" — jeweils mit Zuordnung zu dieser Doku.
+
+**Patientenrelevante Aussagen** sind ohne klinische Freigabe, Haftungsprüfung
+und Facharzt-Pilot unzulässig — auch nicht implizit über „KI-Dokumentation",
+„Draft", „Patienteninformation".

@@ -44,10 +44,14 @@ public class PatientPurgeService {
         Patient patient = patientRepository.findByIdAndOrganisationId(patientId, organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient nicht gefunden"));
 
+        // Reihenfolge beachten: patient_communication.documentation_id verweist auf
+        // documentation(id) ohne ON DELETE CASCADE — Kommunikationen daher ZUERST
+        // loeschen, sonst verletzt der Purge die FK-Pruefung sobald Kommunikationen
+        // existieren.
         appointmentRepository.deleteByOrganisationIdAndPatientId(organisationId, patientId);
         noteRepository.deleteByOrganisationIdAndPatientId(organisationId, patientId);
-        documentationRepository.deleteByOrganisationIdAndPatientId(organisationId, patientId);
         communicationRepository.deleteByOrganisationIdAndPatientId(organisationId, patientId);
+        documentationRepository.deleteByOrganisationIdAndPatientId(organisationId, patientId);
 
         eventPublisher.publishEvent(new AuditEvent(
             organisationId, actor, AuditActions.PATIENT_PURGE, "PATIENT", patientId, null,

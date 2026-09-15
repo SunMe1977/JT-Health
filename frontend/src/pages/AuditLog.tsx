@@ -7,13 +7,13 @@ import type { AuditEntry } from '../types'
 function toCsv(rows: AuditEntry[]): string {
   const esc = (v: string | number | null | undefined) =>
     `"${String(v ?? '').replace(/"/g, '""')}"`
-  const head = 'Zeitpunkt;Akteur;Aktion;Patient;Modell;Prompt;Detail'
+  const head = 'Zeitpunkt;Akteur;Aktion;Patient-ID;Modell;Prompt;Detail'
   const lines = rows.map((r) =>
     [
       formatDateTime(r.createdAt),
       r.actor,
       auditActionLabel(r.action),
-      r.patientName ?? '',
+      r.patientId ?? '',
       r.model ?? '',
       r.promptVersion ?? '',
       (r.detail ?? '').replace(/[\r\n]+/g, ' '),
@@ -53,7 +53,7 @@ export default function AuditLog() {
       if (action !== 'ALL' && r.action !== action) return false
       if (
         needle &&
-        !`${r.actor} ${r.patientName ?? ''} ${auditActionLabel(r.action)} ${r.detail ?? ''} ${r.model ?? ''}`
+        !`${r.actor} ${r.patientId ?? ''} ${auditActionLabel(r.action)} ${r.detail ?? ''} ${r.model ?? ''}`
           .toLowerCase()
           .includes(needle)
       ) {
@@ -135,7 +135,7 @@ export default function AuditLog() {
                       </span>
                       <span>
                         <b>{row.actor}</b>
-                        {row.patientName ? ` · ${row.patientName}` : ''}
+                        {row.patientId ? ` · Patient #${row.patientId}` : ''}
                         {row.entityType && row.entityId ? ` · ${row.entityType} #${row.entityId}` : ''}
                       </span>
                       <span className="timeline-meta">

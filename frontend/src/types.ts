@@ -90,7 +90,7 @@ export interface AuditEntry {
   action: string
   entityType: string | null
   entityId: number | null
-  patientName: string | null
+  patientId: number | null
   model: string | null
   promptVersion: string | null
   detail: string

@@ -18,12 +18,11 @@ import at.jtphysio.patient.domain.Patient;
 class AuditLogServiceTest {
 
     @Test
-    void positiveLimitUsesPagedQueryAndMapsPatientName() {
+    void positiveLimitUsesPagedQueryAndMapsPatientIdWithoutName() {
         AuditLogRepository repository = mock(AuditLogRepository.class);
         AuditLogEntry entry = mock(AuditLogEntry.class);
         Patient patient = mock(Patient.class);
-        when(patient.getFirstName()).thenReturn("Anna");
-        when(patient.getLastName()).thenReturn("Mayer");
+        when(patient.getId()).thenReturn(7L);
         when(entry.getPatient()).thenReturn(patient);
         when(entry.getActor()).thenReturn("therapeut");
         when(entry.getAction()).thenReturn("LOGIN");
@@ -33,9 +32,12 @@ class AuditLogServiceTest {
 
         assertThat(result).singleElement().satisfies(mapped -> {
             assertThat(mapped.actor()).isEqualTo("therapeut");
-            assertThat(mapped.patientName()).isEqualTo("Anna Mayer");
+            // Datensparsamkeit: nur die Referenz, nie der Klarname.
+            assertThat(mapped.patientId()).isEqualTo(7L);
         });
         verify(repository).findByOrganisation(1L, PageRequest.of(0, 2));
+        verify(patient, org.mockito.Mockito.never()).getFirstName();
+        verify(patient, org.mockito.Mockito.never()).getLastName();
     }
 
     @Test
@@ -47,7 +49,7 @@ class AuditLogServiceTest {
 
         List<AuditEntry> result = new AuditLogService(repository).list(1L, null);
 
-        assertThat(result).singleElement().extracting(AuditEntry::patientName).isNull();
+        assertThat(result).singleElement().extracting(AuditEntry::patientId).isNull();
         verify(repository).findByOrganisation(1L);
     }
 }

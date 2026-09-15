@@ -4,3 +4,10 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/demo
+
+app:
+  ai:
+    # Demo: Mock-Fallback explizit erlaubt, damit der Workflow auch ohne
+    # API-Keys offline durchgespielt werden kann. Produktion nutzt den
+    # Default (false) bzw. AI_FALLBACK_TO_MOCK=false.
+    fallback-to-mock: ${AI_FALLBACK_TO_MOCK:true}

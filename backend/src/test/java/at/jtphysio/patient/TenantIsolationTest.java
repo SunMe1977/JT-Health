@@ -115,14 +115,20 @@ class TenantIsolationTest {
         MvcResult auditA = mockMvc.perform(get("/api/audit").with(as("therapeut"))).andReturn();
         org.assertj.core.api.Assertions.assertThat(auditA.getResponse().getStatus()).isEqualTo(200);
         String bodyA = auditA.getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat(bodyA).contains("Anna Mayer");
+        // Mandant A sieht eigene Aktionen (Actor therapeut), keine B-Eintraege
+        // und keinerlei Patientenklarnamen (nur patientId-Referenzen).
+        org.assertj.core.api.Assertions.assertThat(bodyA).contains("\"actor\":\"therapeut\"");
+        org.assertj.core.api.Assertions.assertThat(bodyA).doesNotContain("therapeutB");
+        org.assertj.core.api.Assertions.assertThat(bodyA).doesNotContain("Anna Mayer");
         org.assertj.core.api.Assertions.assertThat(bodyA).doesNotContain("Markus Hofer");
 
         MvcResult auditB = mockMvc.perform(get("/api/audit").with(as("therapeutB"))).andReturn();
         org.assertj.core.api.Assertions.assertThat(auditB.getResponse().getStatus()).isEqualTo(200);
         String bodyB = auditB.getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat(bodyB).contains("Markus Hofer");
+        org.assertj.core.api.Assertions.assertThat(bodyB).contains("\"actor\":\"therapeutB\"");
+        org.assertj.core.api.Assertions.assertThat(bodyB).doesNotContain("\"actor\":\"therapeut\"");
         org.assertj.core.api.Assertions.assertThat(bodyB).doesNotContain("Anna Mayer");
+        org.assertj.core.api.Assertions.assertThat(bodyB).doesNotContain("Markus Hofer");
     }
 
     @Test
@@ -145,10 +151,13 @@ class TenantIsolationTest {
         org.assertj.core.api.Assertions.assertThat(created.getResponse().getStatus()).isEqualTo(201);
         String audit = mockMvc.perform(get("/api/audit").with(as("therapeut"))).andReturn()
             .getResponse().getContentAsString();
+        // Datensparsamkeit: Audit enthaelt Aktion + Referenz, nie den Klarnamen.
         org.assertj.core.api.Assertions.assertThat(audit)
             .contains("\"action\":\"PATIENT_CREATED\"")
-            .contains("TestNeo MandantA")
-            .contains("\"entityType\":\"PATIENT\"");
+            .contains("\"entityType\":\"PATIENT\"")
+            .contains("\"patientId\":")
+            .doesNotContain("TestNeo")
+            .doesNotContain("MandantA");
     }
 
     @Test

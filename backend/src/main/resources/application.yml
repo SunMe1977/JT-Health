@@ -46,7 +46,10 @@ springdoc:
 app:
   ai:
     provider: ${AI_PROVIDER:mock}
-    fallback-to-mock: ${AI_FALLBACK_TO_MOCK:true}
+    # Default false: Mock-Fallback nur bei expliziter Aktivierung (Demo/Test).
+    # Produktion: AI_FALLBACK_TO_MOCK=false belassen, damit ein Provider-Ausfall
+    # als 502 sichtbar wird statt still Mock-Entwuerfe zu erzeugen.
+    fallback-to-mock: ${AI_FALLBACK_TO_MOCK:false}
     pseudonymization:
       mode: ${AI_PSEUDONYMIZATION_MODE:ANONYMIZE}
     deepseek:

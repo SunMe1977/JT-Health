@@ -33,13 +33,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
+        // Cookie-only: Das Access-Token wird ausschliesslich aus dem HttpOnly-Cookie
+        // gelesen. Ein Authorization-Bearer-Fallback wuerde den HttpOnly-Schutz
+        // umgehen (per XSS lesbar) und ist daher bewusst entfernt.
         String token = cookieToken(request);
-        if (token == null) {
-            String header = request.getHeader("Authorization");
-            if (header != null && header.startsWith("Bearer ")) {
-                token = header.substring(7);
-            }
-        }
         if (token != null) {
             try {
                 String username = jwtService.extractUsername(token);

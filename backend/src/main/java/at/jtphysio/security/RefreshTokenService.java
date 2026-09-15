@@ -6,10 +6,16 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.user.AppUser;
@@ -20,18 +26,25 @@ import jakarta.servlet.http.HttpServletRequest;
 @Service
 public class RefreshTokenService {
 
+    private static final Logger log = LoggerFactory.getLogger(RefreshTokenService.class);
+
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserSessionRepository sessionRepository;
     private final AppUserRepository appUserRepository;
     private final long refreshDays;
+    private final TransactionTemplate requiresNewTx;
 
     public RefreshTokenService(UserSessionRepository sessionRepository,
                                AppUserRepository appUserRepository,
-                               @Value("${app.jwt.refresh-days}") long refreshDays) {
+                               @Value("${app.jwt.refresh-days}") long refreshDays,
+                               PlatformTransactionManager transactionManager) {
         this.sessionRepository = sessionRepository;
         this.appUserRepository = appUserRepository;
         this.refreshDays = refreshDays;
+        DefaultTransactionDefinition def = new DefaultTransactionDefinition();
+        def.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.requiresNewTx = new TransactionTemplate(transactionManager, def);
     }
 
     @Transactional
@@ -46,10 +59,25 @@ public class RefreshTokenService {
 
     @Transactional
     public SessionIssue rotate(String rawRefreshToken, HttpServletRequest request) {
-        UserSession session = sessionRepository.findByRefreshTokenHash(hash(rawRefreshToken))
-            .filter(s -> s.isActive(LocalDateTime.now()))
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                "Sitzung ungueltig oder abgelaufen"));
+        String hashed = hash(rawRefreshToken);
+        UserSession presented = sessionRepository.findByRefreshTokenHash(hashed).orElse(null);
+        if (presented == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                "Sitzung ungueltig oder abgelaufen");
+        }
+        if (!presented.isActive(LocalDateTime.now())) {
+            // Reuse eines bereits rotierten/abgelaufenen Refresh-Tokens deutet auf
+            // Token-Diebstahl hin: sicherheitshalber alle aktiven Sitzungen des
+            // betroffenen Benutzers widerrufen (keine stillen Wiederholungen).
+            // Eigene REQUIRES_NEW-Transaktion: die anschliessende 401-Exception
+            // rollt die aeussere Transaktion zurueck, der Widerruf muss bleiben.
+            Long userId = presented.getAppUser().getId();
+            requiresNewTx.executeWithoutResult(s -> revokeAllActiveSessions(userId));
+            log.warn("Refresh-Token-Reuse erkannt, alle Sitzungen widerrufen (userId={})", userId);
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                "Sitzung ungueltig oder abgelaufen");
+        }
+        UserSession session = presented;
         session.revoke();
         sessionRepository.save(session);
 
@@ -71,6 +99,14 @@ public class RefreshTokenService {
         }
         sessionRepository.findByRefreshTokenHash(hash(rawRefreshToken))
             .ifPresent(session -> {
+                session.revoke();
+                sessionRepository.save(session);
+            });
+    }
+
+    private void revokeAllActiveSessions(Long appUserId) {
+        sessionRepository.findByAppUserIdAndRevokedAtIsNullAndExpiresAtAfter(appUserId, LocalDateTime.now())
+            .forEach(session -> {
                 session.revoke();
                 sessionRepository.save(session);
             });

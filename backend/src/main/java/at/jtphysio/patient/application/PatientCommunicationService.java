@@ -170,7 +170,11 @@ public class PatientCommunicationService {
         DocumentAiClient current = aiClientFactory.current();
         boolean external = !"mock".equals(current.name());
         if (external && !externalConsent) {
-            return aiClientFactory.byName("mock");
+            // Konsistent mit DocumentationService: kein stiller Downgrade auf
+            // Mock (der Nutzer saehe Mock-Output obwohl ein externes Modell
+            // gewaehlt war), sondern explizites 403.
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Mandant hat die Verarbeitung durch externe KI-Provider nicht freigegeben");
         }
         return current;
     }

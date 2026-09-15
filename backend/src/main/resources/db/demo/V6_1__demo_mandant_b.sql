@@ -29,7 +29,7 @@ WHERE o.name = 'Therapiezentrum Alpenblick' AND p.last_name = 'Hofer' AND p.firs
 INSERT INTO audit_log (organisation_id, actor, action, model, prompt_version, patient_id,
                        documentation_id, detail, actor_user_id, entity_type, entity_id)
 SELECT o.id, 'therapeutB', 'AI_DOCUMENT_GENERATED', 'mock-doc', 'Dokumentation Physiotherapie v1',
-       p.id, d.id, 'KI-Dokumentation als Entwurf erstellt fuer Markus Hofer', u.id, 'DOCUMENTATION', d.id
+       p.id, d.id, 'KI-Dokumentation als Entwurf erstellt (documentId=' || d.id || ', patientId=' || p.id || ')', u.id, 'DOCUMENTATION', d.id
 FROM organisation o
 JOIN patient p ON p.organisation_id = o.id
 JOIN documentation d ON d.patient_id = p.id AND d.organisation_id = o.id

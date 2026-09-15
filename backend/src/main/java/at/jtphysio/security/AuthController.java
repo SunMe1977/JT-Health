@@ -69,7 +69,7 @@ public class AuthController {
             eventPublisher.publishEvent(new AuditEvent(
                 principal.getOrganisationId(), principal.getUsername(), AuditActions.LOGIN,
                 "AUTH", null, null, null, null,
-                "Login erfolgreich (" + principal.getDisplayName() + ")"));
+                "Login erfolgreich (username=" + principal.getUsername() + ")"));
 
             return toMeta(principal);
         } catch (AuthenticationException e) {
