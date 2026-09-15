@@ -47,7 +47,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     await page.goto('/audit')
     await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'CSV exportieren' })).toBeVisible()
-    await page.getByPlaceholder('Audit durchsuchen …').fill('Patient #1')
+    await page.getByPlaceholder('Audit durchsuchen …').fill('therapeut')
     await expect(page.getByText('Patient #1').first()).toBeVisible()
     await page.getByPlaceholder('Audit durchsuchen …').fill('')
   })
