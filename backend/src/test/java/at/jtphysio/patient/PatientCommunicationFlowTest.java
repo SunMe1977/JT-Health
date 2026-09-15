@@ -69,7 +69,7 @@ class PatientCommunicationFlowTest {
             .andExpect(jsonPath("$.status").value("SENT"))
             .andExpect(jsonPath("$.deliveryMethod").value("MOCK"));
 
-        String audit = mockMvc.perform(get("/api/audit").with(as("therapeut"))).andReturn()
+        String audit = mockMvc.perform(get("/api/audit").with(as("admin"))).andReturn()
             .getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(audit)
             .contains("\"action\":\"COMMUNICATION_GENERATED\"")

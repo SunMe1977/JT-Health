@@ -38,7 +38,16 @@ public interface AuditLogRepository extends JpaRepository<AuditLogEntry, Long> {
         + " or lower(coalesce(a.detail, '')) like concat('%', :q, '%')"
         + " or lower(coalesce(a.model, '')) like concat('%', :q, '%'))")
     Page<AuditLogEntry> searchPage(@Param("orgId") Long orgId, @Param("q") String q,
-                                   @Param("action") String action, Pageable pageable);
+                                       @Param("action") String action, Pageable pageable);
+
+    @Query("select a from AuditLogEntry a left join fetch a.patient where a.organisation.id = :orgId"
+        + " and a.actor = :actor"
+        + " and a.action in :actions"
+        + " order by a.createdAt desc, a.id desc")
+    List<AuditLogEntry> findTherapistActivity(@Param("orgId") Long orgId,
+                                                @Param("actor") String actor,
+                                                @Param("actions") List<String> actions,
+                                                Pageable pageable);
 
     long countByOrganisationId(Long organisationId);
 

@@ -51,7 +51,7 @@ class AiFallbackTest {
             .andExpect(jsonPath("$.status").value("DRAFT"))
             .andExpect(jsonPath("$.aiProvider").value("mock"));
 
-        String audit = mockMvc.perform(get("/api/audit").with(as("therapeut"))).andReturn()
+        String audit = mockMvc.perform(get("/api/audit").with(as("admin"))).andReturn()
             .getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(audit)
             .contains("\"action\":\"AI_FALLBACK_USED\"");

@@ -113,6 +113,13 @@ export interface AuditPage {
   totalPages: number
 }
 
+export interface TherapistAuditEntry {
+  action: string
+  detail: string
+  patientName: string | null
+  createdAt: string
+}
+
 export interface AdminUser {
   id: number
   username: string

@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
 
@@ -112,23 +113,30 @@ class TenantIsolationTest {
 
     @Test
     void auditLogsAreTenantScoped() throws Exception {
-        MvcResult auditA = mockMvc.perform(get("/api/audit").with(as("therapeut"))).andReturn();
-        org.assertj.core.api.Assertions.assertThat(auditA.getResponse().getStatus()).isEqualTo(200);
-        String bodyA = auditA.getResponse().getContentAsString();
-        // Mandant A sieht eigene Aktionen (Actor therapeut), keine B-Eintraege
-        // und keinerlei Patientenklarnamen (nur patientId-Referenzen).
-        org.assertj.core.api.Assertions.assertThat(bodyA).contains("\"actor\":\"therapeut\"");
-        org.assertj.core.api.Assertions.assertThat(bodyA).doesNotContain("therapeutB");
-        org.assertj.core.api.Assertions.assertThat(bodyA).doesNotContain("Anna Mayer");
-        org.assertj.core.api.Assertions.assertThat(bodyA).doesNotContain("Markus Hofer");
+        // THERAPIST darf keine org-weite Audit-Liste sehen (403).
+        mockMvc.perform(get("/api/audit").with(as("therapeut")))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/audit").with(as("therapeutB")))
+            .andExpect(status().isForbidden());
 
-        MvcResult auditB = mockMvc.perform(get("/api/audit").with(as("therapeutB"))).andReturn();
-        org.assertj.core.api.Assertions.assertThat(auditB.getResponse().getStatus()).isEqualTo(200);
-        String bodyB = auditB.getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat(bodyB).contains("\"actor\":\"therapeutB\"");
-        org.assertj.core.api.Assertions.assertThat(bodyB).doesNotContain("\"actor\":\"therapeut\"");
-        org.assertj.core.api.Assertions.assertThat(bodyB).doesNotContain("Anna Mayer");
-        org.assertj.core.api.Assertions.assertThat(bodyB).doesNotContain("Markus Hofer");
+        // Jeder Therapeut sieht nur seine eigenen Aktivitten.
+        String activityA = mockMvc.perform(get("/api/audit/my-activity").with(as("therapeut")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        // DTO enthaelt nur action/detail/patientName/createdAt - kein actor, kein model.
+        org.assertj.core.api.Assertions.assertThat(activityA).doesNotContain("\"actor\"");
+        org.assertj.core.api.Assertions.assertThat(activityA).doesNotContain("\"model\"");
+        org.assertj.core.api.Assertions.assertThat(activityA).doesNotContain("therapeutB");
+
+        String activityB = mockMvc.perform(get("/api/audit/my-activity").with(as("therapeutB")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(activityB).doesNotContain("\"actor\"");
+        org.assertj.core.api.Assertions.assertThat(activityB).doesNotContain("therapeut");
+
+        // ADMIN sieht die eigene Organisation (Mandant A: therapeut, nicht therapeutB).
+        String adminAudit = mockMvc.perform(get("/api/audit").with(as("admin")))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(adminAudit).contains("\"actor\":\"therapeut\"");
+        org.assertj.core.api.Assertions.assertThat(adminAudit).doesNotContain("therapeutB");
     }
 
     @Test
@@ -149,7 +157,7 @@ class TenantIsolationTest {
                 .content("{\"firstName\":\"TestNeo\",\"lastName\":\"MandantA\"}"))
             .andReturn();
         org.assertj.core.api.Assertions.assertThat(created.getResponse().getStatus()).isEqualTo(201);
-        String audit = mockMvc.perform(get("/api/audit").with(as("therapeut"))).andReturn()
+        String audit = mockMvc.perform(get("/api/audit").with(as("admin"))).andReturn()
             .getResponse().getContentAsString();
         // Datensparsamkeit: Audit enthaelt Aktion + Referenz, nie den Klarnamen.
         org.assertj.core.api.Assertions.assertThat(audit)

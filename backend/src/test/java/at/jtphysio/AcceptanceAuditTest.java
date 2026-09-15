@@ -57,22 +57,16 @@ class AcceptanceAuditTest {
                 .content("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}"))
             .andExpect(status().isOk());
 
-        String audit = mockMvc.perform(get("/api/audit").with(as("therapeut")))
+        // LOGIN-Event existiert in my-activity (DTF: action, detail, patientName, createdAt)
+        mockMvc.perform(get("/api/audit/my-activity").with(as("therapeut")))
             .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
-        org.assertj.core.api.Assertions.assertThat(audit)
-            .contains("\"action\":\"LOGIN\"")
-            .contains("\"actor\":\"therapeut\"");
+            .andExpect(jsonPath("$[?(@.action=='LOGIN')]").exists());
     }
 
     @Test
     void pagedVariantReturnsEnvelopeAndLegacyListStaysArray() throws Exception {
-        mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}"))
-            .andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/audit?page=0&size=10").with(as("therapeut")))
+        // Org-weites Audit nur fuer ADMIN
+        mockMvc.perform(get("/api/audit?page=0&size=10").with(as("admin")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isArray())
             .andExpect(jsonPath("$.page").value(0))
@@ -81,7 +75,7 @@ class AcceptanceAuditTest {
             .andExpect(jsonPath("$.totalPages").isNumber());
 
         // Ohne page/size/q: weiterhin ein JSON-Array (Kompatibilitaet).
-        String legacy = mockMvc.perform(get("/api/audit").with(as("therapeut")))
+        String legacy = mockMvc.perform(get("/api/audit").with(as("admin")))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
         org.assertj.core.api.Assertions.assertThat(legacy.trim()).startsWith("[");
@@ -89,23 +83,18 @@ class AcceptanceAuditTest {
 
     @Test
     void pagedSearchFiltersServerSideAndCapsPageSize() throws Exception {
-        mockMvc.perform(post("/api/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}"))
-            .andExpect(status().isOk());
-
-        mockMvc.perform(get("/api/audit?q=therapeut&page=0&size=50").with(as("therapeut")))
+        mockMvc.perform(get("/api/audit?q=therapeut&page=0&size=50").with(as("admin")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content[0].actor").value("therapeut"))
             .andExpect(jsonPath("$.totalElements").isNumber());
 
-        mockMvc.perform(get("/api/audit?q=unmoeglicher-aktor-xyz").with(as("therapeut")))
+        mockMvc.perform(get("/api/audit?q=unmoeglicher-aktor-xyz").with(as("admin")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.content").isEmpty())
             .andExpect(jsonPath("$.totalElements").value(0));
 
         // size-Deckel: 500 angefragt, maximal 200 wirksam.
-        mockMvc.perform(get("/api/audit?page=0&size=500").with(as("therapeut")))
+        mockMvc.perform(get("/api/audit?page=0&size=500").with(as("admin")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.size").value(200));
     }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from './api'
+import { useAuth } from './auth'
 import { useToast, ErrorPanel, Icon } from './ui'
 import type { Document } from './types'
 
@@ -11,6 +12,8 @@ const STEPS = ['Patient anlegen', 'Entwurf erstellen', 'Entwurf freigeben', 'Aud
 
 export default function DemoPlayer() {
   const { notify } = useToast()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'ADMIN'
   const [running, setRunning] = useState(false)
   const [step, setStep] = useState(-1)
   const [patientId, setPatientId] = useState<number | null>(null)
@@ -78,9 +81,15 @@ export default function DemoPlayer() {
           <Link className="link-btn" to={`/patients/${patientId}`}>
             Zum Demo-Patienten ({patientName}) →
           </Link>
-          <Link className="link-btn" to="/audit">
-            Im Audit ansehen →
-          </Link>
+          {isAdmin ? (
+            <Link className="link-btn" to="/audit">
+              Im Audit ansehen →
+            </Link>
+          ) : (
+            <Link className="link-btn" to="/activity">
+              Aktivitäten ansehen →
+            </Link>
+          )}
           </div>
         </div>
       )}

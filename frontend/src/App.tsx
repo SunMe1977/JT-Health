@@ -17,6 +17,7 @@ const Appointments = lazy(() => import('./pages/Appointments'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Documents = lazy(() => import('./pages/Documents'))
+const MyActivity = lazy(() => import('./pages/MyActivity'))
 const PatientDetail = lazy(() => import('./pages/PatientDetail'))
 const Patients = lazy(() => import('./pages/Patients'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -170,7 +171,7 @@ export default function App() {
   }
 
   const ability = defineAbilitiesFor(user)
-  const canReadAudit = ability.can('read', 'Audit')
+  const canReadActivity = ability.can('read', 'Activity')
   const canManageAdmin = ability.can('manage', 'Admin')
 
   const sections: NavSection[] = [
@@ -188,7 +189,8 @@ export default function App() {
     },
   ]
   const systemItems: NavItem[] = [{ to: '/settings', label: 'Einstellungen', icon: 'gear' }]
-  if (canReadAudit) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
+  if (canReadActivity) systemItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
+  if (canManageAdmin) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
   if (canManageAdmin) systemItems.push({ to: '/admin', label: 'Admin', icon: 'shield' })
   sections.push({ title: 'System', items: systemItems })
 
@@ -309,7 +311,11 @@ export default function App() {
             <Route path="/datenschutz" element={<Datenschutz />} />
             <Route
               path="/audit"
-              element={canReadAudit ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
+              element={canManageAdmin ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
+            />
+            <Route
+              path="/activity"
+              element={canReadActivity ? <MyActivity /> : <Forbidden resource="die Aktivitäten" />}
             />
             <Route
               path="/admin"

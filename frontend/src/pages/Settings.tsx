@@ -142,15 +142,20 @@ export default function Settings() {
         </button>
       </div>
 
-      <h3 className="section-title">KI-Verarbeitung & Datenschutz</h3>
-      {loading && <Skeleton lines={3} label="Einstellungen werden geladen" />}
-      {error && !loading && <ErrorPanel message={error} onRetry={load} />}
-      {!loading && !error && !consent && (
-        <EmptyState title="Keine Einstellungsdaten" hint="Die Organisation hat noch keine KI-Einstellungen." />
-      )}
-      {!loading && !error && consent && (
-        <div className="card">
-          {isAdmin ? (
+       {isAdmin && (
+         <h3 className="section-title">KI-Verarbeitung & Datenschutz</h3>
+       )}
+       {isAdmin && (loading || error) && (
+         <>
+           {loading && <Skeleton lines={3} label="Einstellungen werden geladen" />}
+           {error && !loading && <ErrorPanel message={error} onRetry={load} />}
+         </>
+       )}
+        {isAdmin && !loading && !error && !consent && (
+          <EmptyState title="Keine Einstellungsdaten" hint="Die Organisation hat noch keine KI-Einstellungen." />
+        )}
+        {isAdmin && !loading && !error && consent && (
+          <div className="card">
             <label>
               <input
                 type="checkbox"
@@ -161,19 +166,12 @@ export default function Settings() {
               />
               Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
             </label>
-          ) : (
-            <p>
-              Externe KI-Verarbeitung:{' '}
-              <strong>{consent.externalAiConsent ? 'zugestimmt' : 'nicht zugestimmt'}</strong>{' '}
-              (nur Admins können das ändern)
+            <p className="muted">Pseudonymisierungs-Modus: {consent.pseudonymizationMode}</p>
+            <p className="muted" style={{ marginBottom: 0 }}>
+              Hinweis Datenresidenz: {consent.dataResidencyNote}
             </p>
-          )}
-          <p className="muted">Pseudonymisierungs-Modus: {consent.pseudonymizationMode}</p>
-          <p className="muted" style={{ marginBottom: 0 }}>
-            Hinweis Datenresidenz: {consent.dataResidencyNote}
-          </p>
-        </div>
-      )}
+          </div>
+        )}
 
       <div className="row" style={{ marginTop: 16 }}>
         <Link className="link-btn" to="/">

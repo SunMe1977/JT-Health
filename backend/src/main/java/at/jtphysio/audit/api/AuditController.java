@@ -1,5 +1,7 @@
 package at.jtphysio.audit.api;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -12,7 +14,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.audit.application.AuditLogService;
 import at.jtphysio.audit.application.AuditPage;
+import at.jtphysio.audit.application.TherapistAuditEntry;
 import at.jtphysio.security.SecurityService;
+import at.jtphysio.user.AppUserRole;
 
 @RestController
 @RequestMapping("/api/audit")
@@ -27,24 +31,31 @@ public class AuditController {
     }
 
     /**
-     * Listen-Variante (Kompatibilitaet, z.B. Dashboard-Widget) oder paginierte
-     * Variante mit serverseitiger Suche ({@code q} ueber Akteur, Aktion, Detail,
-     * Modell; {@code action} als exakter Aktions-Code). Sobald {@code page},
-     * {@code size}, {@code q} oder {@code action} gesetzt ist, wird ein
-     * {@link AuditPage}-Envelope zurueckgegeben.
+     * Organisationweiter Audit-Log (nur ADMIN).
      */
     @GetMapping
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
-    public Object listOrPage(@RequestParam(required = false) Integer limit,
-                             @RequestParam(required = false) Integer page,
-                             @RequestParam(required = false) Integer size,
-                             @RequestParam(required = false) String q,
-                             @RequestParam(required = false) String action) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object adminLog(@RequestParam(required = false) Integer limit,
+                              @RequestParam(required = false) Integer page,
+                              @RequestParam(required = false) Integer size,
+                              @RequestParam(required = false) String q,
+                              @RequestParam(required = false) String action) {
         Long organisationId = securityService.organisationId();
         if (page != null || size != null || q != null || action != null) {
             return auditLogService.page(organisationId, page, size, q, action);
         }
         return auditLogService.list(organisationId, limit);
+    }
+
+    /**
+     * Therapeuten-eigene Aktivitäten (nur THERAPIST).
+     * Zeigt nur eigene KI-Entwürfe, Freigaben, Ablehnungen, Logins.
+     * Keine Modelle, Provider, interne IDs, fremde Events.
+     */
+    @GetMapping("/my-activity")
+    @PreAuthorize("hasRole('THERAPIST')")
+    public List<TherapistAuditEntry> myActivity(@RequestParam(required = false) Integer limit) {
+        return auditLogService.therapistActivity(limit);
     }
 
     @PutMapping("/{id}")

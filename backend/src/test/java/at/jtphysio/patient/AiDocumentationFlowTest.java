@@ -41,11 +41,14 @@ class AiDocumentationFlowTest {
     private AppUserRepository appUserRepository;
 
     private RequestPostProcessor therapeut;
+    private RequestPostProcessor admin;
 
     @BeforeEach
     void setUp() {
         AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername("therapeut").orElseThrow());
         therapeut = authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
+        AppUserPrincipal a = AppUserPrincipal.from(appUserRepository.findByUsername("admin").orElseThrow());
+        admin = authentication(new UsernamePasswordAuthenticationToken(a, null, a.getAuthorities()));
     }
 
     private JsonNode postJson(String path, String body) throws Exception {
@@ -75,9 +78,11 @@ class AiDocumentationFlowTest {
     }
 
     private JsonNode auditEntries() throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/audit").with(therapeut)).andReturn();
+        MvcResult result = mockMvc.perform(get("/api/audit").with(admin)).andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());
     }
+
+    private RequestPostProcessor asAdmin() { return admin; }
 
     private JsonNode findAuditFor(JsonNode entries, long documentationId, String action) {
         for (JsonNode entry : entries) {
@@ -210,9 +215,8 @@ class AiDocumentationFlowTest {
 
     @Test
     void auditLimitBoundsResultSize() throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/audit?limit=1").with(therapeut))
-            .andExpect(status().isOk())
-            .andReturn();
+        MvcResult result = mockMvc.perform(get("/api/audit?limit=1").with(admin)).andReturn();
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus()).isEqualTo(200);
         JsonNode rows = objectMapper.readTree(result.getResponse().getContentAsString());
         org.assertj.core.api.Assertions.assertThat(rows.size()).isLessThanOrEqualTo(1);
     }

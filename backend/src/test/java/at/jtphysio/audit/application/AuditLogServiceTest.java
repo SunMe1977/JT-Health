@@ -14,12 +14,14 @@ import at.jtphysio.audit.domain.AuditLogEntry;
 import at.jtphysio.audit.domain.AuditLogRepository;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.patient.domain.Patient;
+import at.jtphysio.security.SecurityService;
 
 class AuditLogServiceTest {
 
     @Test
     void positiveLimitUsesPagedQueryAndMapsPatientIdWithoutName() {
         AuditLogRepository repository = mock(AuditLogRepository.class);
+        SecurityService securityService = mock(SecurityService.class);
         AuditLogEntry entry = mock(AuditLogEntry.class);
         Patient patient = mock(Patient.class);
         when(patient.getId()).thenReturn(7L);
@@ -28,7 +30,7 @@ class AuditLogServiceTest {
         when(entry.getAction()).thenReturn("LOGIN");
         when(repository.findByOrganisation(1L, PageRequest.of(0, 2))).thenReturn(List.of(entry));
 
-        List<AuditEntry> result = new AuditLogService(repository).list(1L, 2);
+        List<AuditEntry> result = new AuditLogService(repository, securityService).list(1L, 2);
 
         assertThat(result).singleElement().satisfies(mapped -> {
             assertThat(mapped.actor()).isEqualTo("therapeut");
@@ -43,11 +45,12 @@ class AuditLogServiceTest {
     @Test
     void nullLimitDefaultsToPagedQueryWithCap() {
         AuditLogRepository repository = mock(AuditLogRepository.class);
+        SecurityService securityService = mock(SecurityService.class);
         AuditLogEntry entry = mock(AuditLogEntry.class);
         when(entry.getPatient()).thenReturn(null);
         when(repository.findByOrganisation(1L, PageRequest.of(0, 50))).thenReturn(List.of(entry));
 
-        List<AuditEntry> result = new AuditLogService(repository).list(1L, null);
+        List<AuditEntry> result = new AuditLogService(repository, securityService).list(1L, null);
 
         assertThat(result).singleElement().extracting(AuditEntry::patientId).isNull();
         verify(repository).findByOrganisation(1L, PageRequest.of(0, 50));

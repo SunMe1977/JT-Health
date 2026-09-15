@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import at.jtphysio.audit.domain.AuditLogEntry;
 import at.jtphysio.audit.domain.AuditLogRepository;
+import at.jtphysio.security.SecurityService;
+import at.jtphysio.user.AppUserRole;
 
 @Service
 public class AuditLogService {
@@ -16,10 +18,16 @@ public class AuditLogService {
     private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_PAGE_SIZE = 200;
 
-    private final AuditLogRepository auditLogRepository;
+    private static final List<String> THERAPIST_ACTIONS = List.of(
+        "AI_DOCUMENT_GENERATED", "DOCUMENT_APPROVED", "DOCUMENT_REJECTED", "LOGIN"
+    );
 
-    public AuditLogService(AuditLogRepository auditLogRepository) {
+    private final AuditLogRepository auditLogRepository;
+    private final SecurityService securityService;
+
+    public AuditLogService(AuditLogRepository auditLogRepository, SecurityService securityService) {
         this.auditLogRepository = auditLogRepository;
+        this.securityService = securityService;
     }
 
     @Transactional(readOnly = true)
@@ -44,10 +52,24 @@ public class AuditLogService {
             result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
 
+    @Transactional(readOnly = true)
+    public List<TherapistAuditEntry> therapistActivity(Integer limit) {
+        Long orgId = securityService.organisationId();
+        String actor = securityService.username();
+        int effectiveLimit = Math.min(limit != null ? limit : 50, MAX_PAGE_SIZE);
+        List<AuditLogEntry> entries = auditLogRepository.findTherapistActivity(
+            orgId, actor, THERAPIST_ACTIONS, PageRequest.of(0, effectiveLimit));
+        return entries.stream()
+            .map(this::toTherapistEntry)
+            .toList();
+    }
+
+    private TherapistAuditEntry toTherapistEntry(AuditLogEntry e) {
+        String patientName = e.getPatient() != null ? e.getPatient().getFirstName() + " " + e.getPatient().getLastName() : null;
+        return new TherapistAuditEntry(e.getAction(), e.getDetail(), patientName, e.getCreatedAt());
+    }
+
     private AuditEntry toEntry(AuditLogEntry e) {
-        // Datensparsamkeit: Die API liefert nur die patient_id (strukturierte
-        // Referenz), niemals den rehydrierten Klarnamen. Namen stehen weder in
-        // `detail` noch in anderen Audit-Spalten.
         Long patientId = e.getPatient() != null ? e.getPatient().getId() : null;
         return new AuditEntry(e.getId(), e.getActorUserId(), e.getActor(), e.getAction(),
             e.getEntityType(), e.getEntityId(), patientId, e.getModel(), e.getPromptVersion(),

@@ -15,6 +15,7 @@ import type {
   PatientDetail,
   PatientSummary,
   PromptEntry,
+  TherapistAuditEntry,
   PromptEvaluation,
   ProviderEntry,
   Role,
@@ -156,6 +157,7 @@ export const api = {
     if (action != null && action !== '' && action !== 'ALL') params.set('action', action)
     return request<AuditPage>(`/audit?${params.toString()}`)
   },
+  myActivity: (limit?: number) => request<TherapistAuditEntry[]>(`/audit/my-activity${limit != null ? `?limit=${limit}` : ''}`),
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),
   adminCreateUser: (username: string, displayName: string, role: string, password: string) =>

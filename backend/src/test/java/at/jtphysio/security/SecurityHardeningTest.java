@@ -119,7 +119,7 @@ class SecurityHardeningTest {
                 .content("{\"sourceNotes\":\"Behandlung Ruecken, Ueberweisung.\"}"))
             .andExpect(status().isOk());
 
-        String audit = mockMvc.perform(get("/api/audit").with(as("therapeut")))
+        String audit = mockMvc.perform(get("/api/audit").with(as("admin")))
             .andReturn().getResponse().getContentAsString();
         List<String> details = new java.util.ArrayList<>();
         for (JsonNode node : objectMapper.readTree(audit)) {

@@ -58,7 +58,7 @@ class RbacMatrixTest {
         new Case("Offene Entwuerfe sichtbar", "mitarbeiter", "GET", "/api/dashboard/open-documents", null, 200),
 
         new Case("Audit-Log lesbar fuer ADMIN", "admin", "GET", "/api/audit", null, 200),
-        new Case("Audit-Log lesbar fuer THERAPIST", "therapeut", "GET", "/api/audit", null, 200),
+        new Case("Audit-Log fuer THERAPIST gesperrt", "therapeut", "GET", "/api/audit", null, 403),
         new Case("Audit-Log fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/audit", null, 403),
 
         new Case("Admin-Benutzerverwaltung", "admin", "GET", "/api/admin/users", null, 200),

@@ -2,7 +2,7 @@ import { createMongoAbility, type MongoAbility, type RawRuleOf } from '@casl/abi
 import type { LoginResponse } from './types'
 
 type Action = 'read' | 'create' | 'generate' | 'approve' | 'reject' | 'manage'
-type SubjectName = 'Patient' | 'Document' | 'Audit' | 'Admin' | 'Note' | 'Appointment' | 'all'
+type SubjectName = 'Patient' | 'Document' | 'Audit' | 'Admin' | 'Note' | 'Appointment' | 'Activity' | 'all'
 
 export interface DocumentInstance {
   type: 'Document'
@@ -35,12 +35,13 @@ export function defineAbilitiesFor(user: LoginResponse | null): AppAbility {
     { action: 'read', subject: 'Patient' },
     { action: 'read', subject: 'Document' },
     { action: 'create', subject: 'Appointment' },
+    { action: 'read', subject: 'Activity' },
   ]
 
   if (user.role === 'THERAPIST') {
-    rules.push(
-      { action: 'read', subject: 'Audit' },
-      { action: 'create', subject: 'Note' },
+     rules.push(
+       { action: 'read', subject: 'Activity' },
+       { action: 'create', subject: 'Note' },
       { action: 'generate', subject: 'Document' },
       {
         action: ['approve', 'reject'],
