@@ -33,8 +33,10 @@ export default function Admin() {
   const [promptView, setPromptView] = useState<PromptDetail | null>(null)
   const [promptEdit, setPromptEdit] = useState<PromptDetail | null>(null)
   const [promptSaving, setPromptSaving] = useState(false)
-  const [optimizeResult, setOptimizeResult] = useState<(OptimizeSuggestion & { id: number; name: string; version: number }) | null>(null)
-  const [optimizingId, setOptimizingId] = useState<number | null>(null)
+  const [editTestBusy, setEditTestBusy] = useState(false)
+  const [editTestResults, setEditTestResults] = useState<PromptEvaluation[] | null>(null)
+  const [editOptimizing, setEditOptimizing] = useState(false)
+  const [editSuggestion, setEditSuggestion] = useState<OptimizeSuggestion | null>(null)
   const [newUsername, setNewUsername] = useState('')
   const [newDisplayName, setNewDisplayName] = useState('')
   const [newRole, setNewRole] = useState('THERAPIST')
@@ -107,7 +109,8 @@ export default function Admin() {
     try {
       const detail = await api.adminPrompt(id)
       setPromptEdit(detail)
-      setOptimizeResult(null)
+      setEditTestResults(null)
+      setEditSuggestion(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Prompt konnte nicht geladen werden')
     }
@@ -139,30 +142,35 @@ export default function Admin() {
     }
   }
 
-  const optimizePrompt = async (id: number) => {
-    const entry = prompts.find((p) => p.id === id)
-    if (!entry || optimizingId !== null) return
-    setOptimizingId(id)
+  const testPromptInEdit = async () => {
+    if (!promptEdit || editTestBusy) return
+    setEditTestBusy(true)
     setError(null)
     try {
-      const result = await api.optimizePrompt(id, selectedModel || undefined)
-      setOptimizeResult({ ...result, id, name: entry.name, version: entry.version })
+      const list = await api.evalRun(promptEdit.id, selectedModel || undefined)
+      setEditTestResults(list)
+      setEvaluations(list)
+      const passed = list.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length
+      notify(`Regression: ${passed}/${list.length} bestanden`, passed === list.length ? 'success' : 'info')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
+    } finally {
+      setEditTestBusy(false)
+    }
+  }
+
+  const optimizePromptInEdit = async () => {
+    if (!promptEdit || editOptimizing) return
+    setEditOptimizing(true)
+    setError(null)
+    try {
+      const result = await api.optimizePrompt(promptEdit.id, selectedModel || undefined)
+      setEditSuggestion(result)
       notify('KI-Optimierungsvorschlag erstellt — bitte prüfen, nichts wurde gespeichert', 'success')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Optimierung fehlgeschlagen')
     } finally {
-      setOptimizingId(null)
-    }
-  }
-
-  const adoptSuggestion = async () => {
-    if (!optimizeResult) return
-    try {
-      const detail = await api.adminPrompt(optimizeResult.id)
-      setPromptEdit({ ...detail, content: optimizeResult.suggestion })
-      setOptimizeResult(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Vorschlag konnte nicht übernommen werden')
+      setEditOptimizing(false)
     }
   }
 
@@ -516,22 +524,6 @@ export default function Admin() {
                   <button className="secondary" onClick={() => void editPrompt(p.id)}>
                     Bearbeiten
                   </button>
-                  <button
-                    className="secondary"
-                    disabled={evalBusy}
-                    onClick={() => void runEvaluations(p.id)}
-                    title="Regression für diese Version ausführen"
-                  >
-                    {evalBusy ? 'Läuft …' : 'Testen'}
-                  </button>
-                  <button
-                    className="secondary"
-                    disabled={optimizingId !== null}
-                    onClick={() => void optimizePrompt(p.id)}
-                    title="KI erstellt einen Verbesserungsvorschlag (wird nicht gespeichert)"
-                  >
-                    {optimizingId === p.id ? 'Optimiert …' : 'Mit KI optimieren'}
-                  </button>
                 </div>
               </td>
             </tr>
@@ -539,28 +531,6 @@ export default function Admin() {
         </tbody>
         </table>
       </div>
-
-      {optimizeResult && (
-        <div className="card" style={{ marginTop: 12 }}>
-          <b>
-            KI-Vorschlag für {optimizeResult.name} v{optimizeResult.version}
-          </b>
-          <p className="muted" style={{ marginBottom: 8 }}>
-            Modell: {optimizeResult.model ?? '–'} · Berücksichtigte Fehler:{' '}
-            {optimizeResult.failuresConsidered} · Noch nichts gespeichert — bitte prüfen.
-          </p>
-          <pre className="draft">{optimizeResult.suggestion}</pre>
-          <div className="row" style={{ marginTop: 10 }}>
-            <button onClick={() => void adoptSuggestion()}>
-              <Icon name="check" size={15} />
-              In Bearbeitung übernehmen
-            </button>
-            <button className="secondary" onClick={() => setOptimizeResult(null)}>
-              Verwerfen
-            </button>
-          </div>
-        </div>
-      )}
 
       {promptView && (
         <Modal title={`${promptView.name} v${promptView.version}`} onClose={() => setPromptView(null)}>
@@ -616,6 +586,74 @@ export default function Admin() {
             <p className="muted">
               Letzte aktive Version — zum Deaktivieren zuerst eine andere Version aktivieren.
             </p>
+          )}
+          <div className="row" style={{ marginTop: 12 }}>
+            <button
+              className="secondary"
+              disabled={editTestBusy}
+              onClick={() => void testPromptInEdit()}
+              title="Regression für diese Version ausführen"
+            >
+              {editTestBusy ? 'Testet …' : 'Testen'}
+            </button>
+            <button
+              className="secondary"
+              disabled={editOptimizing}
+              onClick={() => void optimizePromptInEdit()}
+              title="KI erstellt einen Verbesserungsvorschlag (wird nicht gespeichert)"
+            >
+              {editOptimizing ? 'Optimiert …' : 'Mit KI optimieren'}
+            </button>
+          </div>
+          {editTestResults && (
+            <div style={{ marginTop: 10 }}>
+              <b>Testergebnis</b>
+              <p className="muted" style={{ margin: '4px 0' }}>
+                {editTestResults.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length}
+                /{editTestResults.length} bestanden
+                {selectedModel ? ` · Modell: ${selectedModel}` : ''}
+              </p>
+              <ul style={{ margin: '4px 0', paddingLeft: 18 }}>
+                {editTestResults.map((e) => (
+                  <li key={e.id}>
+                    <span
+                      className={`badge ${e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED' ? 'approved' : 'rejected'}`}
+                    >
+                      {e.regressionStatus ?? '–'}
+                    </span>{' '}
+                    {e.title ?? `Testfall #${e.testCaseId}`}
+                    {e.missingMarkers && e.missingMarkers.length > 0 && (
+                      <span className="muted"> — fehlt: {e.missingMarkers.join(' · ')}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {editSuggestion && (
+            <div style={{ marginTop: 10 }}>
+              <b>KI-Vorschlag</b>
+              <p className="muted" style={{ margin: '4px 0' }}>
+                Modell: {editSuggestion.model ?? '–'} · Berücksichtigte Fehler:{' '}
+                {editSuggestion.failuresConsidered} · Noch nichts gespeichert.
+              </p>
+              <pre className="draft">{editSuggestion.suggestion}</pre>
+              <div className="row" style={{ marginTop: 8 }}>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    if (!promptEdit) return
+                    setPromptEdit({ ...promptEdit, content: editSuggestion.suggestion })
+                    setEditSuggestion(null)
+                  }}
+                >
+                  In Bearbeitung übernehmen
+                </button>
+                <button className="secondary" onClick={() => setEditSuggestion(null)}>
+                  Verwerfen
+                </button>
+              </div>
+            </div>
           )}
           <div className="row" style={{ marginTop: 12 }}>
             <button disabled={promptSaving} onClick={() => void savePrompt()}>
