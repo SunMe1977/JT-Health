@@ -89,6 +89,12 @@ export default function AuditLog() {
     load(0, s, q, a)
   }
 
+  const resetFilters = () => {
+    applyFilters('', 'ALL', size)
+  }
+
+  const hasActiveFilter = query.trim() !== '' || action !== 'ALL'
+
   const exportCsv = async () => {
     setExporting(true)
     try {
@@ -140,10 +146,7 @@ export default function AuditLog() {
       </p>
       {error && <ErrorPanel message={error} onRetry={() => load(page, size, query, action)} />}
       {loading && <Skeleton lines={6} label="Audit-Einträge werden geladen" />}
-      {!loading && totalElements === 0 && (
-        <EmptyState title="Keine Einträge vorhanden" hint="Aktionen mit KI-Bezug erscheinen hier automatisch." icon="audit" />
-      )}
-      {!loading && totalElements > 0 && (
+      {!loading && (
         <>
           <div className="filters">
             <div>
@@ -180,7 +183,22 @@ export default function AuditLog() {
                 ))}
               </select>
             </div>
+            {hasActiveFilter && (
+              <div style={{ alignSelf: 'end' }}>
+                <button className="secondary" onClick={resetFilters}>
+                  Filter zurücksetzen
+                </button>
+              </div>
+            )}
           </div>
+          {totalElements === 0 && !hasActiveFilter && (
+            <EmptyState title="Keine Einträge vorhanden" hint="Aktionen mit KI-Bezug erscheinen hier automatisch." icon="audit" />
+          )}
+          {totalElements === 0 && hasActiveFilter && (
+            <div className="card muted">Keine Treffer für diese Filter.</div>
+          )}
+          {totalElements > 0 && (
+        <>
           {rows.length === 0 && (
             <div className="card muted">Keine Treffer für diese Filter.</div>
           )}
@@ -228,6 +246,8 @@ export default function AuditLog() {
             </div>
           )}
         </>
+        )}
+      </>
       )}
     </>
   )

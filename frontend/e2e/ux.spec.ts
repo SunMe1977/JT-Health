@@ -56,6 +56,12 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
     await page.getByLabel('Aktion').selectOption('DOCUMENT_APPROVED')
     await expect(page.getByText('Patient #1').first()).toBeVisible()
     await page.getByLabel('Aktion').selectOption('ALL')
+    // Leere Treffermenge: Filter bleiben bedienbar, Reset stellt alles wieder her.
+    await page.getByPlaceholder('Audit durchsuchen …').fill('unmoeglicher-Name-xyz')
+    await expect(page.getByText('Keine Treffer für diese Filter.')).toBeVisible()
+    await expect(page.getByLabel('Aktion')).toBeVisible()
+    await page.getByRole('button', { name: 'Filter zurücksetzen' }).click()
+    await expect(page.getByText('Keine Treffer für diese Filter.')).toHaveCount(0)
   })
 
   test('Dokumentations-Filter', async ({ page }) => {
