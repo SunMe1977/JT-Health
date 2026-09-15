@@ -147,6 +147,35 @@ export default function App() {
   const { user, checking, loggingOut, logoutError, logout } = useAuth()
   const [navCollapsed, setNavCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light')
+
+  // Theme pro Benutzer speichern (Light = Standard).
+  useEffect(() => {
+    if (!user) return
+    let saved: string | null = null
+    try {
+      saved = localStorage.getItem(`jt-health-theme:${user.username}`)
+    } catch {
+      saved = null
+    }
+    const next = saved === 'dark' ? 'dark' : 'light'
+    setTheme(next)
+    document.documentElement.dataset.theme = next
+  }, [user])
+
+  const toggleTheme = () => {
+    if (!user) return
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark'
+      document.documentElement.dataset.theme = next
+      try {
+        localStorage.setItem(`jt-health-theme:${user.username}`, next)
+      } catch {
+        /* Storage nicht verfuegbar: Theme gilt nur fuer die Sitzung */
+      }
+      return next
+    })
+  }
 
   if (checking) {
     return (
@@ -245,6 +274,16 @@ export default function App() {
               Einstellungen
             </Link>
           </details>
+          <button
+            className="secondary"
+            aria-label={theme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'}
+            aria-pressed={theme === 'dark'}
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+            <span className="nav-label">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+          </button>
           <button
             className="secondary"
             aria-label="Abmelden"
