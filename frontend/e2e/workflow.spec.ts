@@ -34,6 +34,7 @@ test.describe('Demo-Workflow', () => {
     const timeline = page.locator('.timeline')
     await expect(timeline.getByText('KI-Entwurf erstellt').first()).toBeVisible()
     await expect(timeline.getByText('Freigegeben').first()).toBeVisible()
-    await expect(timeline.getByText('Lukas Berger').first()).toBeVisible()
+    // Audit zeigt Patienten nur als Referenz (keine Klarnamen).
+    await expect(timeline.getByText('Patient #1').first()).toBeVisible()
   })
 })
