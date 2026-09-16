@@ -1,5 +1,6 @@
 package at.jtphysio.patient.application;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,6 +16,9 @@ public final class PatientDtos {
     }
 
     public record PatientDetail(Long id, String firstName, String lastName, String organisation,
+                                String street, String zipCode, String city, String country,
+                                String phone, String email, LocalDate birthDate,
+                                String emergencyContactName, String emergencyContactPhone,
                                 List<AppointmentDto> appointments, List<Note> notes, List<Document> documents) {
     }
 

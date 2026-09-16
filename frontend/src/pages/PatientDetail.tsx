@@ -5,7 +5,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
-import type { AiModels, Communication, Document, PatientDetail } from '../types'
+import type { AiModels, Communication, Document, PatientContact, PatientDetail } from '../types'
 
 function isAbort(e: unknown): boolean {
   return typeof e === 'object' && e !== null && (e as { name?: string }).name === 'AbortError'
@@ -51,6 +51,10 @@ export default function PatientDetail() {
   const [commSubject, setCommSubject] = useState('')
   const [commBody, setCommBody] = useState('')
   const [commBusy, setCommBusy] = useState(false)
+  const [editingContact, setEditingContact] = useState(false)
+  const [contactDraft, setContactDraft] = useState<PatientContact | null>(null)
+  const [contactBusy, setContactBusy] = useState(false)
+  const canEditContact = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
 
   const load = (signal?: AbortSignal) => {
     api
@@ -98,6 +102,9 @@ export default function PatientDetail() {
     setCommSubject('')
     setCommBody('')
     setCommBusy(false)
+    setEditingContact(false)
+    setContactDraft(null)
+    setContactBusy(false)
 
     load(controller.signal)
     return () => controller.abort()
@@ -281,6 +288,43 @@ export default function PatientDetail() {
 
   const commStatusLabel = (status: Communication['status']) =>
     status === 'DRAFT' ? 'Entwurf' : status === 'APPROVED' ? 'Freigegeben' : 'Versendet'
+
+  const startContactEdit = () => {
+    if (!detail) return
+    setContactDraft({
+      street: detail.street,
+      zipCode: detail.zipCode,
+      city: detail.city,
+      country: detail.country,
+      phone: detail.phone,
+      email: detail.email,
+      birthDate: detail.birthDate,
+      emergencyContactName: detail.emergencyContactName,
+      emergencyContactPhone: detail.emergencyContactPhone,
+    })
+    setEditingContact(true)
+  }
+
+  const setContactField = (field: keyof PatientContact, value: string) => {
+    setContactDraft((d) => (d == null ? d : { ...d, [field]: value === '' ? null : value }))
+  }
+
+  const saveContact = async () => {
+    if (!contactDraft || contactBusy) return
+    setContactBusy(true)
+    setActionError(null)
+    try {
+      await api.updatePatient(patientId, contactDraft)
+      const fresh = await api.patient(patientId)
+      setDetail(fresh)
+      setEditingContact(false)
+      setContactDraft(null)
+    } catch (e: unknown) {
+      setActionError(messageOf(e, 'Stammdaten konnten nicht gespeichert werden'))
+    } finally {
+      setContactBusy(false)
+    }
+  }
   const tabOrder = ['overview', 'docs', 'appointments', 'comm', 'history'] as const
   const moveTab = (current: (typeof tabOrder)[number], direction: number) => {
     const next = (tabOrder.indexOf(current) + direction + tabOrder.length) % tabOrder.length
@@ -404,13 +448,155 @@ export default function PatientDetail() {
       {tab === 'overview' && (
         <>
           <div className="card">
-            <b>
-              <Icon name="users" size={15} />
-              Stammdaten
-            </b>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Organisation: {detail.organisation} · Patient-ID: {detail.id}
-            </p>
+            <div className="patient-row">
+              <b>
+                <Icon name="users" size={15} />
+                Stammdaten
+              </b>
+              {canEditContact && !editingContact && (
+                <button
+                  className="secondary"
+                  onClick={startContactEdit}
+                >
+                  <Icon name="edit" size={14} />
+                  Bearbeiten
+                </button>
+              )}
+            </div>
+            {!editingContact ? (
+              <dl className="meta-grid" style={{ marginTop: 10 }}>
+                <div>
+                  <dt>Adresse</dt>
+                  <dd>
+                    {[detail.street, [detail.zipCode, detail.city].filter(Boolean).join(' ')].filter((v) => v != null && v !== '').join(', ') || '–'}
+                    {detail.country ? ` · ${detail.country}` : ''}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Telefon</dt>
+                  <dd>{detail.phone ?? '–'}</dd>
+                </div>
+                <div>
+                  <dt>E-Mail</dt>
+                  <dd>{detail.email ?? '–'}</dd>
+                </div>
+                <div>
+                  <dt>Geburtsdatum</dt>
+                  <dd>{detail.birthDate ? formatDate(detail.birthDate) : '–'}</dd>
+                </div>
+                <div>
+                  <dt>Notfallkontakt</dt>
+                  <dd>
+                    {detail.emergencyContactName ?? '–'}
+                    {detail.emergencyContactPhone ? ` · ${detail.emergencyContactPhone}` : ''}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Organisation</dt>
+                  <dd>{detail.organisation} · ID: {detail.id}</dd>
+                </div>
+              </dl>
+            ) : (
+              contactDraft && (
+                <>
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <div>
+                      <label htmlFor="contact-street">Straße und Hausnummer</label>
+                      <input
+                        id="contact-street"
+                        value={contactDraft.street ?? ''}
+                        onChange={(e) => setContactField('street', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-zip">PLZ</label>
+                      <input
+                        id="contact-zip"
+                        value={contactDraft.zipCode ?? ''}
+                        onChange={(e) => setContactField('zipCode', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-city">Ort</label>
+                      <input
+                        id="contact-city"
+                        value={contactDraft.city ?? ''}
+                        onChange={(e) => setContactField('city', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-country">Land</label>
+                      <input
+                        id="contact-country"
+                        value={contactDraft.country ?? ''}
+                        onChange={(e) => setContactField('country', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <div>
+                      <label htmlFor="contact-phone">Telefon</label>
+                      <input
+                        id="contact-phone"
+                        value={contactDraft.phone ?? ''}
+                        onChange={(e) => setContactField('phone', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-email">E-Mail</label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        value={contactDraft.email ?? ''}
+                        onChange={(e) => setContactField('email', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-birthdate">Geburtsdatum</label>
+                      <input
+                        id="contact-birthdate"
+                        type="date"
+                        value={contactDraft.birthDate ?? ''}
+                        onChange={(e) => setContactField('birthDate', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="row" style={{ marginTop: 8 }}>
+                    <div>
+                      <label htmlFor="contact-emergency-name">Notfallkontakt (Name)</label>
+                      <input
+                        id="contact-emergency-name"
+                        value={contactDraft.emergencyContactName ?? ''}
+                        onChange={(e) => setContactField('emergencyContactName', e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-emergency-phone">Notfallkontakt (Telefon)</label>
+                      <input
+                        id="contact-emergency-phone"
+                        value={contactDraft.emergencyContactPhone ?? ''}
+                        onChange={(e) => setContactField('emergencyContactPhone', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="row" style={{ marginTop: 12 }}>
+                    <button disabled={contactBusy} onClick={() => void saveContact()}>
+                      {contactBusy ? 'Speichert …' : 'Speichern'}
+                    </button>
+                    <button
+                      className="secondary"
+                      disabled={contactBusy}
+                      onClick={() => {
+                        setEditingContact(false)
+                        setContactDraft(null)
+                      }}
+                    >
+                      Abbrechen
+                    </button>
+                  </div>
+                </>
+              )
+            )}
           </div>
 
           <h3 className="section-title">

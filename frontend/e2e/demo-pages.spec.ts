@@ -41,7 +41,17 @@ test.describe('Demo-Seiten: Dashboard, Termine, AI-Dokumentation', () => {
     await page.getByRole('button', { name: '+ Neuer Patient' }).click()
     await page.getByPlaceholder('Vorname').fill('E2E')
     await page.getByPlaceholder('Nachname').fill('Testling')
+    await page.getByPlaceholder('Ort', { exact: true }).fill('Graz')
+    await page.getByPlaceholder('Telefon', { exact: true }).fill('+43 660 111222')
     await page.getByRole('button', { name: 'Anlegen' }).click()
     await expect(page.getByRole('heading', { name: 'E2E Testling' })).toBeVisible()
+    // Stammdaten aus der Anlage sind sichtbar ...
+    await expect(page.getByText('Graz')).toBeVisible()
+    await expect(page.getByText('+43 660 111222')).toBeVisible()
+    // ... und nachtraglich bearbeitbar.
+    await page.getByRole('button', { name: 'Bearbeiten' }).click()
+    await page.getByLabel('E-Mail').fill('e2e@testling.example')
+    await page.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await expect(page.getByText('e2e@testling.example')).toBeVisible()
   })
 })

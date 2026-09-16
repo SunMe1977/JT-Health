@@ -3,9 +3,21 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
-import type { PatientSummary } from '../types'
+import type { PatientContact, PatientSummary } from '../types'
 
 const PAGE_SIZE = 24
+
+const emptyContact = (): PatientContact => ({
+  street: null,
+  zipCode: null,
+  city: null,
+  country: null,
+  phone: null,
+  email: null,
+  birthDate: null,
+  emergencyContactName: null,
+  emergencyContactPhone: null,
+})
 
 export default function Patients() {
   const { user } = useAuth()
@@ -22,6 +34,7 @@ export default function Patients() {
   const [showNew, setShowNew] = useState(false)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
+  const [contact, setContact] = useState<PatientContact>(emptyContact)
   const [creating, setCreating] = useState(false)
   const seqRef = useRef(0)
 
@@ -54,15 +67,20 @@ export default function Patients() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const setContactField = (field: keyof PatientContact, value: string) => {
+    setContact((c) => ({ ...c, [field]: value === '' ? null : value }))
+  }
+
   const create = async () => {
     if (!firstName.trim() || !lastName.trim() || creating) return
     setCreating(true)
     setError(null)
     try {
-      const created = await api.createPatient(firstName.trim(), lastName.trim())
+      const created = await api.createPatient(firstName.trim(), lastName.trim(), contact)
       setShowNew(false)
       setFirstName('')
       setLastName('')
+      setContact(emptyContact())
       navigate(`/patients/${created.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fehler beim Anlegen')
@@ -133,11 +151,95 @@ export default function Patients() {
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
             />
+          </div>
+          <div className="row" style={{ marginTop: 8 }}>
+            <label htmlFor="new-street" className="sr-only">
+              Straße und Hausnummer
+            </label>
+            <input
+              id="new-street"
+              placeholder="Straße und Hausnummer"
+              value={contact.street ?? ''}
+              onChange={(e) => setContactField('street', e.target.value)}
+            />
+            <label htmlFor="new-zip" className="sr-only">
+              PLZ
+            </label>
+            <input
+              id="new-zip"
+              placeholder="PLZ"
+              value={contact.zipCode ?? ''}
+              onChange={(e) => setContactField('zipCode', e.target.value)}
+              style={{ maxWidth: 120 }}
+            />
+            <label htmlFor="new-city" className="sr-only">
+              Ort
+            </label>
+            <input
+              id="new-city"
+              placeholder="Ort"
+              value={contact.city ?? ''}
+              onChange={(e) => setContactField('city', e.target.value)}
+            />
+          </div>
+          <div className="row" style={{ marginTop: 8 }}>
+            <label htmlFor="new-phone" className="sr-only">
+              Telefon
+            </label>
+            <input
+              id="new-phone"
+              placeholder="Telefon"
+              value={contact.phone ?? ''}
+              onChange={(e) => setContactField('phone', e.target.value)}
+            />
+            <label htmlFor="new-email" className="sr-only">
+              E-Mail
+            </label>
+            <input
+              id="new-email"
+              placeholder="E-Mail"
+              type="email"
+              value={contact.email ?? ''}
+              onChange={(e) => setContactField('email', e.target.value)}
+            />
+            <label htmlFor="new-birthdate" className="sr-only">
+              Geburtsdatum
+            </label>
+            <input
+              id="new-birthdate"
+              type="date"
+              aria-label="Geburtsdatum"
+              value={contact.birthDate ?? ''}
+              onChange={(e) => setContactField('birthDate', e.target.value)}
+            />
+          </div>
+          <div className="row" style={{ marginTop: 8 }}>
+            <label htmlFor="new-emergency-name" className="sr-only">
+              Notfallkontakt Name
+            </label>
+            <input
+              id="new-emergency-name"
+              placeholder="Notfallkontakt (Name)"
+              value={contact.emergencyContactName ?? ''}
+              onChange={(e) => setContactField('emergencyContactName', e.target.value)}
+            />
+            <label htmlFor="new-emergency-phone" className="sr-only">
+              Notfallkontakt Telefon
+            </label>
+            <input
+              id="new-emergency-phone"
+              placeholder="Notfallkontakt (Telefon)"
+              value={contact.emergencyContactPhone ?? ''}
+              onChange={(e) => setContactField('emergencyContactPhone', e.target.value)}
+            />
             <button onClick={create} disabled={creating || !firstName.trim() || !lastName.trim()}>
               <Icon name="plus" size={15} />
               {creating ? 'Wird angelegt …' : 'Anlegen'}
             </button>
           </div>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Alle Kontaktfelder sind optional und können später ergänzt werden.
+          </p>
         </div>
       )}
       <div className="search">
@@ -167,6 +269,11 @@ export default function Patients() {
               <span className="muted" style={{ fontSize: 13 }}>
                 Patient-ID: {p.id}
               </span>
+              {(p.city || p.phone) && (
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {[p.city, p.phone].filter(Boolean).join(' · ')}
+                </span>
+              )}
               <span className="muted" style={{ fontSize: 13 }}>
                 Organisation: {p.organisation}
               </span>

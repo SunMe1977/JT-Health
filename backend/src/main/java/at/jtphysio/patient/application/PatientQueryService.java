@@ -95,7 +95,10 @@ public class PatientQueryService {
             .map(d -> PatientDtos.documentOf(d, patientName, promptLabel(d.getPromptVersionId())))
             .toList();
         return new PatientDetail(patient.getId(), patient.getFirstName(), patient.getLastName(),
-            patient.getOrganisation().getName(), appointments, notes, documents);
+            patient.getOrganisation().getName(), patient.getStreet(), patient.getZipCode(),
+            patient.getCity(), patient.getCountry(), patient.getPhone(), patient.getEmail(),
+            patient.getBirthDate(), patient.getEmergencyContactName(), patient.getEmergencyContactPhone(),
+            appointments, notes, documents);
     }
 
     @Transactional(readOnly = true)

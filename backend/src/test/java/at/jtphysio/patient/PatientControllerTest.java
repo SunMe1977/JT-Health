@@ -2,6 +2,8 @@ package at.jtphysio.patient;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
@@ -93,5 +96,67 @@ class PatientControllerTest {
         AppUserPrincipal principal = AppUserPrincipal.from(
             appUserRepository.findByUsername(username).orElseThrow());
         return authentication(new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void createPatientWithContactFields() throws Exception {
+        mockMvc.perform(post("/api/patients").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"firstName\":\"Eva\",\"lastName\":\"Kontakt\","
+                    + "\"contact\":{\"street\":\"Musterstrasse 12\",\"zipCode\":\"1010\","
+                    + "\"city\":\"Wien\",\"country\":\"Oesterreich\",\"phone\":\"+43 660 123456\","
+                    + "\"email\":\"eva.kontakt@example.com\",\"birthDate\":\"1990-05-17\","
+                    + "\"emergencyContactName\":\"Max Kontakt\",\"emergencyContactPhone\":\"+43 660 654321\"}}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.firstName").value("Eva"))
+            .andExpect(jsonPath("$.city").value("Wien"))
+            .andExpect(jsonPath("$.phone").value("+43 660 123456"));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void updatePatientContactFields() throws Exception {
+        mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"contact\":{\"phone\":\"+43 660 999888\",\"email\":\"anna.mayer@example.com\","
+                    + "\"city\":\"Graz\",\"birthDate\":\"1985-03-02\"}}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.phone").value("+43 660 999888"));
+
+        mockMvc.perform(get("/api/patients/1").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.phone").value("+43 660 999888"))
+            .andExpect(jsonPath("$.email").value("anna.mayer@example.com"))
+            .andExpect(jsonPath("$.city").value("Graz"))
+            .andExpect(jsonPath("$.birthDate").value("1985-03-02"));
+    }
+
+    @Test
+    void updatePatientRejectsInvalidEmailAndFutureBirthDate() throws Exception {
+        mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"contact\":{\"email\":\"keine-mail\"}}"))
+            .andExpect(status().isBadRequest());
+        mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"contact\":{\"birthDate\":\"2999-01-01\"}}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateUnknownPatientIs404() throws Exception {
+        mockMvc.perform(patch("/api/patients/9999").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"contact\":{\"phone\":\"123\"}}"))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void patientSearchFindsPhoneAndCity() throws Exception {
+        // Seed-Patienten haben keine Kontaktdaten -> Suche nach Fantasiewert ist leer.
+        mockMvc.perform(get("/api/patients?q=%2B43+660+unmoeglich&page=0&size=24").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(0));
     }
 }

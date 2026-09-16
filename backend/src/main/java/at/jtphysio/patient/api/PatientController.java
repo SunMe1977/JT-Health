@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,7 +23,9 @@ import at.jtphysio.patient.application.PatientService;
 import at.jtphysio.patient.application.PatientSummary;
 import at.jtphysio.security.SecurityService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 @RestController
@@ -65,12 +68,19 @@ public class PatientController {
     @ResponseStatus(HttpStatus.CREATED)
     public PatientSummary createPatient(@Valid @RequestBody PatientCreateRequest request) {
         return patientService.create(securityService.organisationId(), securityService.username(),
-            request.firstName(), request.lastName());
+            request.firstName(), request.lastName(), ContactFields.contactOf(request.contact()));
     }
 
     @GetMapping("/{patientId}")
     public PatientDetail getPatient(@PathVariable Long patientId) {
         return patientQueryService.detail(securityService.organisationId(), patientId);
+    }
+
+    @PatchMapping("/{patientId}")
+    public PatientSummary updatePatient(@PathVariable Long patientId,
+                                        @Valid @RequestBody PatientUpdateRequest request) {
+        return patientService.updateContact(securityService.organisationId(), securityService.username(),
+            patientId, ContactFields.contactOf(request.contact()));
     }
 
     @PostMapping("/{patientId}/purge-data")
@@ -135,7 +145,49 @@ public class PatientController {
         String firstName,
         @NotBlank(message = "Nachname darf nicht leer sein")
         @Size(max = 100, message = "Nachname zu lang")
-        String lastName) {
+        String lastName,
+        @Valid
+        ContactFields contact) {
+    }
+
+    public record PatientUpdateRequest(
+        @Valid
+        ContactFields contact) {
+    }
+
+    /**
+     * Optionale Kontakt-/Adressdaten (alle Felder nullable).
+     * Leere Strings werden als NULL gespeichert.
+     */
+    public record ContactFields(
+        @Size(max = 200, message = "Strasse zu lang")
+        String street,
+        @Size(max = 20, message = "PLZ zu lang")
+        String zipCode,
+        @Size(max = 100, message = "Ort zu lang")
+        String city,
+        @Size(max = 100, message = "Land zu lang")
+        String country,
+        @Size(max = 50, message = "Telefonnummer zu lang")
+        String phone,
+        @Email(message = "E-Mail-Adresse ungueltig")
+        @Size(max = 200, message = "E-Mail-Adresse zu lang")
+        String email,
+        @PastOrPresent(message = "Geburtsdatum darf nicht in der Zukunft liegen")
+        java.time.LocalDate birthDate,
+        @Size(max = 200, message = "Notfallkontakt zu lang")
+        String emergencyContactName,
+        @Size(max = 50, message = "Notfall-Telefonnummer zu lang")
+        String emergencyContactPhone) {
+
+        PatientService.ContactData contact() {
+            return new PatientService.ContactData(street, zipCode, city, country, phone, email,
+                birthDate, emergencyContactName, emergencyContactPhone);
+        }
+
+        static PatientService.ContactData contactOf(ContactFields fields) {
+            return fields == null ? null : fields.contact();
+        }
     }
 
     public record ImportResult(int created, List<String> errors) {

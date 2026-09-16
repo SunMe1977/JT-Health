@@ -7,11 +7,25 @@ export interface LoginResponse {
   organisation: string
 }
 
+export interface PatientContact {
+  street: string | null
+  zipCode: string | null
+  city: string | null
+  country: string | null
+  phone: string | null
+  email: string | null
+  birthDate: string | null
+  emergencyContactName: string | null
+  emergencyContactPhone: string | null
+}
+
 export interface PatientSummary {
   id: number
   firstName: string
   lastName: string
   organisation: string
+  city: string | null
+  phone: string | null
 }
 
 export interface PageResponse<T> {
@@ -61,6 +75,15 @@ export interface PatientDetail {
   firstName: string
   lastName: string
   organisation: string
+  street: string | null
+  zipCode: string | null
+  city: string | null
+  country: string | null
+  phone: string | null
+  email: string | null
+  birthDate: string | null
+  emergencyContactName: string | null
+  emergencyContactPhone: string | null
   appointments: Appointment[]
   notes: Note[]
   documents: Document[]

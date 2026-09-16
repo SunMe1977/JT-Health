@@ -23,12 +23,18 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
         + " and (:q = ''"
         + " or lower(p.firstName) like concat('%', :q, '%')"
         + " or lower(p.lastName) like concat('%', :q, '%')"
-        + " or lower(concat(concat(p.firstName, ' '), p.lastName)) like concat('%', :q, '%'))",
+        + " or lower(concat(concat(p.firstName, ' '), p.lastName)) like concat('%', :q, '%')"
+        + " or lower(coalesce(p.phone, '')) like concat('%', :q, '%')"
+        + " or lower(coalesce(p.email, '')) like concat('%', :q, '%')"
+        + " or lower(coalesce(p.city, '')) like concat('%', :q, '%'))",
         countQuery = "select count(p) from Patient p where p.organisation.id = :orgId"
         + " and (:q = ''"
         + " or lower(p.firstName) like concat('%', :q, '%')"
         + " or lower(p.lastName) like concat('%', :q, '%')"
-        + " or lower(concat(concat(p.firstName, ' '), p.lastName)) like concat('%', :q, '%'))")
+        + " or lower(concat(concat(p.firstName, ' '), p.lastName)) like concat('%', :q, '%')"
+        + " or lower(coalesce(p.phone, '')) like concat('%', :q, '%')"
+        + " or lower(coalesce(p.email, '')) like concat('%', :q, '%')"
+        + " or lower(coalesce(p.city, '')) like concat('%', :q, '%'))")
     Page<Long> findIdsPage(@Param("orgId") Long orgId, @Param("q") String q, Pageable pageable);
 
     @Query("select p from Patient p join fetch p.organisation where p.id in :ids")

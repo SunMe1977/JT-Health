@@ -14,6 +14,7 @@ import type {
   PageResponse,
   PatientDetail,
   PatientSummary,
+  PatientContact,
   PromptEntry,
   PromptDetail,
   OptimizeSuggestion,
@@ -134,10 +135,15 @@ export const api = {
   },
   patient: (id: number, signal?: AbortSignal) =>
     request<PatientDetail>(`/patients/${id}`, { signal }),
-  createPatient: (firstName: string, lastName: string) =>
+  createPatient: (firstName: string, lastName: string, contact?: PatientContact) =>
     request<PatientSummary>('/patients', {
       method: 'POST',
-      body: JSON.stringify({ firstName, lastName }),
+      body: JSON.stringify({ firstName, lastName, contact: contact ?? null }),
+    }),
+  updatePatient: (id: number, contact: PatientContact) =>
+    request<PatientSummary>(`/patients/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ contact }),
     }),
 
   addAppointment: (patientId: number, occursAt: string, reason: string) =>
