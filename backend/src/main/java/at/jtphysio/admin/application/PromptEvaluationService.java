@@ -286,18 +286,32 @@ public class PromptEvaluationService {
     /**
      * Erwartete Struktur-Marker (Semikolon-separiert), die im KI-Output fehlen.
      * Leere Liste = alle Marker gefunden (PASS). Dient auch der Fehleranzeige im UI.
+     * Vergleicht Umlaut-tolerant: Modelle schreiben "nächste Schritte"/"Maßnahmen",
+     * Marker sind ASCII ("naechste"/"Massnahmen") — beides wird vor dem Vergleich
+     * auf Transliteration normalisiert.
      */
     public static List<String> missingMarkers(String expectedOutput, String actualOutput) {
         String[] sections = expectedOutput != null && !expectedOutput.isBlank()
             ? expectedOutput.split(";")
             : DEFAULT_SECTIONS;
+        String normalizedActual = normalizeUmlauts(actualOutput);
         List<String> missing = new ArrayList<>();
         for (String section : sections) {
             String marker = section.trim();
-            if (!marker.isEmpty() && (actualOutput == null || !actualOutput.contains(marker))) {
+            if (!marker.isEmpty() && (normalizedActual == null
+                || !normalizedActual.contains(normalizeUmlauts(marker)))) {
                 missing.add(marker);
             }
         }
         return missing;
+    }
+
+    static String normalizeUmlauts(String value) {
+        if (value == null) {
+            return null;
+        }
+        return value.replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
+            .replace("Ä", "Ae").replace("Ö", "Oe").replace("Ü", "Ue")
+            .replace("ß", "ss");
     }
 }
