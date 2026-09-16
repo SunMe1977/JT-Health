@@ -45,6 +45,18 @@ public class AppUser {
     @Column(length = 50)
     private String phone;
 
+    @Column(length = 200)
+    private String street;
+
+    @Column(name = "zip_code", length = 20)
+    private String zipCode;
+
+    @Column(length = 100)
+    private String city;
+
+    @Column(length = 100)
+    private String country;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private AppUserRole role;
@@ -114,6 +126,38 @@ public class AppUser {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getStreet() {
+        return street;
+    }
+
+    public void setStreet(String street) {
+        this.street = street;
+    }
+
+    public String getZipCode() {
+        return zipCode;
+    }
+
+    public void setZipCode(String zipCode) {
+        this.zipCode = zipCode;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public void setCity(String city) {
+        this.city = city;
+    }
+
+    public String getCountry() {
+        return country;
+    }
+
+    public void setCountry(String country) {
+        this.country = country;
     }
 
     public AppUserRole getRole() {

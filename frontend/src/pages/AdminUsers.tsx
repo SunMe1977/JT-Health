@@ -12,7 +12,7 @@ export default function AdminUsers() {
   const [newDisplayTouched, setNewDisplayTouched] = useState(false)
   const [newRole, setNewRole] = useState('THERAPIST')
   const [newPassword, setNewPassword] = useState('')
-  const [newContact, setNewContact] = useState<UserContact>({ firstName: null, lastName: null, email: null, phone: null })
+  const [newContact, setNewContact] = useState<UserContact>({ firstName: null, lastName: null, email: null, phone: null, street: null, zipCode: null, city: null, country: null })
   const [editUser, setEditUser] = useState<AdminUser | null>(null)
   const [editBusy, setEditBusy] = useState(false)
   const [resetPassword, setResetPassword] = useState('')
@@ -76,6 +76,10 @@ export default function AdminUsers() {
           lastName: editUser.lastName,
           email: editUser.email,
           phone: editUser.phone,
+          street: editUser.street,
+          zipCode: editUser.zipCode,
+          city: editUser.city,
+          country: editUser.country,
         },
       })
       setUsers((rows) => rows.map((r) => (r.id === updated.id ? updated : r)))
@@ -146,7 +150,7 @@ export default function AdminUsers() {
             setNewDisplayTouched(false)
             setNewRole('THERAPIST')
             setNewPassword('')
-            setNewContact({ firstName: null, lastName: null, email: null, phone: null })
+            setNewContact({ firstName: null, lastName: null, email: null, phone: null, street: null, zipCode: null, city: null, country: null })
             setUserDialog({ type: 'create' })
           }}
         >
@@ -161,6 +165,7 @@ export default function AdminUsers() {
             <th>Anzeigename</th>
             <th>E-Mail</th>
             <th>Telefon</th>
+            <th>Ort</th>
             <th>Rolle</th>
             <th>Organisation</th>
             <th>Status</th>
@@ -174,6 +179,7 @@ export default function AdminUsers() {
               <td>{u.displayName}</td>
               <td>{u.email ?? '–'}</td>
               <td>{u.phone ?? '–'}</td>
+              <td>{u.city ?? '–'}</td>
               <td>
                 <select
                   aria-label={`Rolle für ${u.username}`}
@@ -292,6 +298,52 @@ export default function AdminUsers() {
               />
             </div>
           </div>
+          <div className="row">
+            <div>
+              <label htmlFor="new-street">Straße und Hausnummer</label>
+              <input
+                id="new-street"
+                value={newContact.street ?? ''}
+                onChange={(e) =>
+                  setNewContact((c) => ({ ...c, street: e.target.value === '' ? null : e.target.value }))
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="new-zip">PLZ</label>
+              <input
+                id="new-zip"
+                value={newContact.zipCode ?? ''}
+                onChange={(e) =>
+                  setNewContact((c) => ({ ...c, zipCode: e.target.value === '' ? null : e.target.value }))
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="new-city">Ort</label>
+              <input
+                id="new-city"
+                value={newContact.city ?? ''}
+                onChange={(e) =>
+                  setNewContact((c) => ({ ...c, city: e.target.value === '' ? null : e.target.value }))
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="new-country">Land</label>
+              <input
+                id="new-country"
+                value={newContact.country ?? ''}
+                onChange={(e) =>
+                  setNewContact((c) => ({ ...c, country: e.target.value === '' ? null : e.target.value }))
+                }
+                autoComplete="off"
+              />
+            </div>
+          </div>
           <label htmlFor="new-role">Rolle</label>
           <select id="new-role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
             <option value="ADMIN">Admin</option>
@@ -365,6 +417,52 @@ export default function AdminUsers() {
                 value={editUser.phone ?? ''}
                 onChange={(e) =>
                   setEditUser({ ...editUser, phone: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          <div className="row">
+            <div>
+              <label htmlFor="edit-street">Straße und Hausnummer</label>
+              <input
+                id="edit-street"
+                value={editUser.street ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, street: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-zip">PLZ</label>
+              <input
+                id="edit-zip"
+                value={editUser.zipCode ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, zipCode: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-city">Ort</label>
+              <input
+                id="edit-city"
+                value={editUser.city ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, city: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-country">Land</label>
+              <input
+                id="edit-country"
+                value={editUser.country ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, country: e.target.value === '' ? null : e.target.value })
                 }
                 autoComplete="off"
               />

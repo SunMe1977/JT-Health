@@ -69,11 +69,13 @@ public class AdminUserController {
     private UserEntry toEntry(AppUser user) {
         return new UserEntry(user.getId(), user.getUsername(), user.getDisplayName(),
             user.getFirstName(), user.getLastName(), user.getEmail(), user.getPhone(),
+            user.getStreet(), user.getZipCode(), user.getCity(), user.getCountry(),
             user.getRole().name(), user.getOrganisation().getName(), user.isEnabled());
     }
 
     public record UserEntry(Long id, String username, String displayName,
                             String firstName, String lastName, String email, String phone,
+                            String street, String zipCode, String city, String country,
                             String role, String organisation, boolean enabled) {
     }
 
@@ -115,12 +117,21 @@ public class AdminUserController {
         @Size(max = 200, message = "E-Mail-Adresse zu lang")
         String email,
         @Size(max = 50, message = "Telefonnummer zu lang")
-        String phone) {
+        String phone,
+        @Size(max = 200, message = "Strasse zu lang")
+        String street,
+        @Size(max = 20, message = "PLZ zu lang")
+        String zipCode,
+        @Size(max = 100, message = "Ort zu lang")
+        String city,
+        @Size(max = 100, message = "Land zu lang")
+        String country) {
 
         static UserManagementService.ContactData contactOf(ContactFields fields) {
             return fields == null ? null
                 : new UserManagementService.ContactData(fields.firstName(), fields.lastName(),
-                    fields.email(), fields.phone());
+                    fields.email(), fields.phone(), fields.street(), fields.zipCode(),
+                    fields.city(), fields.country());
         }
     }
 

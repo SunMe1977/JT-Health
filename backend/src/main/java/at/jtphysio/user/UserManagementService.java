@@ -195,6 +195,10 @@ public class UserManagementService {
         user.setLastName(blankToNull(contact.lastName()));
         user.setEmail(blankToNull(contact.email()));
         user.setPhone(blankToNull(contact.phone()));
+        user.setStreet(blankToNull(contact.street()));
+        user.setZipCode(blankToNull(contact.zipCode()));
+        user.setCity(blankToNull(contact.city()));
+        user.setCountry(blankToNull(contact.country()));
     }
 
     private static String blankToNull(String value) {
@@ -206,6 +210,7 @@ public class UserManagementService {
      * den Wert (NULL). E-Mail-Format prueft der Controller per Bean-Validation.
      * Beim Update ersetzt der Block die Werte (Frontend sendet immer alle Felder).
      */
-    public record ContactData(String firstName, String lastName, String email, String phone) {
+    public record ContactData(String firstName, String lastName, String email, String phone,
+                              String street, String zipCode, String city, String country) {
     }
 }

@@ -12,6 +12,10 @@ export interface UserContact {
   lastName: string | null
   email: string | null
   phone: string | null
+  street: string | null
+  zipCode: string | null
+  city: string | null
+  country: string | null
 }
 
 export interface PatientContact {
@@ -158,6 +162,10 @@ export interface AdminUser {
   lastName: string | null
   email: string | null
   phone: string | null
+  street: string | null
+  zipCode: string | null
+  city: string | null
+  country: string | null
   role: Role
   organisation: string
   enabled: boolean

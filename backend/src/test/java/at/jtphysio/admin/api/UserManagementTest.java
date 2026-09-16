@@ -47,12 +47,17 @@ class UserManagementTest {
                     {"username":"e2e-kontakt","displayName":"E2E Kontakt","role":"MITARBEITER",\
                     "password":"mindestens-8-zeichen",\
                     "contact":{"firstName":"E2E","lastName":"Kontakt",\
-                    "email":"e2e.kontakt@example.com","phone":"+43 660 123456"}}"""))
+                    "email":"e2e.kontakt@example.com","phone":"+43 660 123456",\
+                    "street":"Musterstrasse 12","zipCode":"1010","city":"Wien","country":"Oesterreich"}}"""))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.firstName").value("E2E"))
             .andExpect(jsonPath("$.lastName").value("Kontakt"))
             .andExpect(jsonPath("$.email").value("e2e.kontakt@example.com"))
-            .andExpect(jsonPath("$.phone").value("+43 660 123456"));
+            .andExpect(jsonPath("$.phone").value("+43 660 123456"))
+            .andExpect(jsonPath("$.street").value("Musterstrasse 12"))
+            .andExpect(jsonPath("$.zipCode").value("1010"))
+            .andExpect(jsonPath("$.city").value("Wien"))
+            .andExpect(jsonPath("$.country").value("Oesterreich"));
     }
 
     @Test

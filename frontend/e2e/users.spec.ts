@@ -25,15 +25,18 @@ test.describe('Benutzerverwaltung', () => {
     await expect(dialog.getByLabel('Anzeigename')).toHaveValue('E2E Benutzer')
     await dialog.getByLabel('Rolle').selectOption('THERAPIST')
     await dialog.getByLabel('E-Mail').fill('e2e-benutzer@example.com')
+    await dialog.getByLabel('Ort', { exact: true }).fill('Linz')
     await dialog.getByLabel('Passwort', { exact: true }).fill('e2e-passwort-1')
     await dialog.getByRole('button', { name: 'Benutzer anlegen' }).click()
     await expect(page.locator('tr', { hasText: username })).toBeVisible()
     await expect(page.locator('tr', { hasText: username })).toContainText('e2e-benutzer@example.com')
+    await expect(page.locator('tr', { hasText: username })).toContainText('Linz')
 
     // Stammdaten nachtraglich bearbeiten.
     await page.locator('tr', { hasText: username }).getByRole('button', { name: 'Bearbeiten' }).click()
     const editDialog = page.getByRole('dialog')
     await editDialog.getByLabel('Telefon').fill('+43 660 000111')
+    await editDialog.getByLabel('Straße und Hausnummer').fill('Testgasse 7')
     await editDialog.getByRole('button', { name: 'Speichern', exact: true }).click()
     await expect(page.locator('tr', { hasText: username })).toContainText('+43 660 000111')
 
