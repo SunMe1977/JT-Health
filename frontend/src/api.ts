@@ -22,6 +22,7 @@ import type {
   PromptEvaluation,
   ProviderEntry,
   Role,
+  UserContact,
 } from './types'
 
 const API_CREDENTIALS: RequestCredentials = 'same-origin'
@@ -178,12 +179,12 @@ export const api = {
   myActivity: (limit?: number) => request<TherapistAuditEntry[]>(`/audit/my-activity${limit != null ? `?limit=${limit}` : ''}`),
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),
-  adminCreateUser: (username: string, displayName: string, role: string, password: string) =>
+  adminCreateUser: (username: string, displayName: string, role: string, password: string, contact?: UserContact) =>
     request<AdminUser>('/admin/users', {
       method: 'POST',
-      body: JSON.stringify({ username, displayName, role, password }),
+      body: JSON.stringify({ username, displayName, role, password, contact: contact ?? null }),
     }),
-  adminUpdateUser: (id: number, update: { displayName?: string; role?: string; enabled?: boolean }) =>
+  adminUpdateUser: (id: number, update: { displayName?: string; role?: string; enabled?: boolean; contact?: UserContact }) =>
     request<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(update) }),
   adminResetUserPassword: (id: number, password: string) =>
     request<void>(`/admin/users/${id}/password`, { method: 'POST', body: JSON.stringify({ password }) }),

@@ -39,6 +39,50 @@ class UserManagementTest {
         return authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }
 
+    @Test
+    void adminCreatesUserWithContactFields() throws Exception {
+        mockMvc.perform(post("/api/admin/users").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"username":"e2e-kontakt","displayName":"E2E Kontakt","role":"MITARBEITER",\
+                    "password":"mindestens-8-zeichen",\
+                    "contact":{"firstName":"E2E","lastName":"Kontakt",\
+                    "email":"e2e.kontakt@example.com","phone":"+43 660 123456"}}"""))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.firstName").value("E2E"))
+            .andExpect(jsonPath("$.lastName").value("Kontakt"))
+            .andExpect(jsonPath("$.email").value("e2e.kontakt@example.com"))
+            .andExpect(jsonPath("$.phone").value("+43 660 123456"));
+    }
+
+    @Test
+    void adminUpdatesUserContactFields() throws Exception {
+        String id = userId("therapeut");
+        mockMvc.perform(patch("/api/admin/users/" + id).with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"contact":{"firstName":"Hannah","lastName":"Therapeut",\
+                    "email":"hannah.therapeut@example.com","phone":"+43 660 999000"}}"""))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.email").value("hannah.therapeut@example.com"));
+
+        MvcResult result = mockMvc.perform(get("/api/admin/users").with(as("admin")))
+            .andExpect(status().isOk())
+            .andReturn();
+        org.assertj.core.api.Assertions.assertThat(result.getResponse().getContentAsString())
+            .contains("hannah.therapeut@example.com");
+    }
+
+    @Test
+    void invalidContactEmailIsRejected() throws Exception {
+        mockMvc.perform(post("/api/admin/users").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"username":"e2e-mail","displayName":"E2E Mail","role":"MITARBEITER",\
+                    "password":"mindestens-8-zeichen","contact":{"email":"keine-mail"}}"""))
+            .andExpect(status().isBadRequest());
+    }
+
     private String userId(String username) throws Exception {
         MvcResult result = mockMvc.perform(get("/api/admin/users").with(as("admin")))
             .andExpect(status().isOk())

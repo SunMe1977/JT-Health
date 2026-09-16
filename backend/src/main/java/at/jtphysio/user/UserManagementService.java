@@ -48,6 +48,13 @@ public class UserManagementService {
     @Transactional
     public AppUser create(Long organisationId, String actorUsername, String username,
                           String displayName, AppUserRole role, String rawPassword) {
+        return create(organisationId, actorUsername, username, displayName, role, rawPassword, null);
+    }
+
+    @Transactional
+    public AppUser create(Long organisationId, String actorUsername, String username,
+                          String displayName, AppUserRole role, String rawPassword,
+                          ContactData contact) {
         String cleanUsername = username == null ? "" : username.trim();
         if (cleanUsername.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Benutzername darf nicht leer sein");
@@ -66,6 +73,7 @@ public class UserManagementService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organisation nicht gefunden"));
         AppUser user = new AppUser(organisation, cleanUsername, passwordEncoder.encode(rawPassword),
             displayName.trim(), role);
+        applyContact(user, contact);
         AppUser saved = appUserRepository.save(user);
         publish(organisationId, actorUsername, AuditActions.USER_CREATED, saved,
             "Benutzer angelegt: " + cleanUsername + " (" + role.name() + ")");
@@ -75,6 +83,13 @@ public class UserManagementService {
     @Transactional
     public AppUser update(Long organisationId, String actorUsername, Long userId,
                           String displayName, AppUserRole role, Boolean enabled) {
+        return update(organisationId, actorUsername, userId, displayName, role, enabled, null);
+    }
+
+    @Transactional
+    public AppUser update(Long organisationId, String actorUsername, Long userId,
+                          String displayName, AppUserRole role, Boolean enabled,
+                          ContactData contact) {
         AppUser user = requireOrganisationUser(organisationId, userId);
         boolean self = user.getUsername().equals(actorUsername);
 
@@ -104,6 +119,7 @@ public class UserManagementService {
             }
             user.setEnabled(enabled);
         }
+        applyContact(user, contact);
         AppUser saved = appUserRepository.save(user);
         publish(organisationId, actorUsername, AuditActions.USER_UPDATED, saved,
             "Benutzer aktualisiert: " + saved.getUsername());
@@ -169,5 +185,27 @@ public class UserManagementService {
     private void publish(Long organisationId, String actor, String action, AppUser user, String detail) {
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, action, "USER",
             user.getId(), null, null, null, detail));
+    }
+
+    private static void applyContact(AppUser user, ContactData contact) {
+        if (contact == null) {
+            return;
+        }
+        user.setFirstName(blankToNull(contact.firstName()));
+        user.setLastName(blankToNull(contact.lastName()));
+        user.setEmail(blankToNull(contact.email()));
+        user.setPhone(blankToNull(contact.phone()));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /**
+     * Optionale Stammdaten. Alle Felder nullable; leere Strings loeschen
+     * den Wert (NULL). E-Mail-Format prueft der Controller per Bean-Validation.
+     * Beim Update ersetzt der Block die Werte (Frontend sendet immer alle Felder).
+     */
+    public record ContactData(String firstName, String lastName, String email, String phone) {
     }
 }

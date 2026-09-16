@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, roleLabel } from '../api'
 import { useToast, Modal, Icon } from '../ui'
-import type { AdminUser } from '../types'
+import type { AdminUser, UserContact } from '../types'
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -9,8 +9,12 @@ export default function AdminUsers() {
   const [userDialog, setUserDialog] = useState<null | { type: 'create' } | { type: 'reset'; id: number; username: string }>(null)
   const [newUsername, setNewUsername] = useState('')
   const [newDisplayName, setNewDisplayName] = useState('')
+  const [newDisplayTouched, setNewDisplayTouched] = useState(false)
   const [newRole, setNewRole] = useState('THERAPIST')
   const [newPassword, setNewPassword] = useState('')
+  const [newContact, setNewContact] = useState<UserContact>({ firstName: null, lastName: null, email: null, phone: null })
+  const [editUser, setEditUser] = useState<AdminUser | null>(null)
+  const [editBusy, setEditBusy] = useState(false)
   const [resetPassword, setResetPassword] = useState('')
   const [userBusy, setUserBusy] = useState(false)
   const { notify } = useToast()
@@ -29,6 +33,11 @@ export default function AdminUsers() {
     }
   }
 
+  const suggestDisplayName = (first: string, last: string) => {
+    const suggestion = `${first.trim()} ${last.trim()}`.trim()
+    if (!newDisplayTouched) setNewDisplayName(suggestion)
+  }
+
   const createUser = async () => {
     if (userBusy) return
     setUserBusy(true)
@@ -39,6 +48,7 @@ export default function AdminUsers() {
         newDisplayName.trim(),
         newRole,
         newPassword,
+        newContact,
       )
       setUsers((rows) => [...rows, created].sort((a, b) => a.username.localeCompare(b.username)))
       setUserDialog(null)
@@ -47,6 +57,34 @@ export default function AdminUsers() {
       setError(e instanceof Error ? e.message : 'Benutzer konnte nicht angelegt werden')
     } finally {
       setUserBusy(false)
+    }
+  }
+
+  const saveEditUser = async () => {
+    if (!editUser || editBusy) return
+    if (!editUser.displayName.trim()) {
+      setError('Anzeigename darf nicht leer sein')
+      return
+    }
+    setEditBusy(true)
+    setError(null)
+    try {
+      const updated = await api.adminUpdateUser(editUser.id, {
+        displayName: editUser.displayName.trim(),
+        contact: {
+          firstName: editUser.firstName,
+          lastName: editUser.lastName,
+          email: editUser.email,
+          phone: editUser.phone,
+        },
+      })
+      setUsers((rows) => rows.map((r) => (r.id === updated.id ? updated : r)))
+      setEditUser(null)
+      notify(`Benutzer ${updated.username} gespeichert`, 'success')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Benutzer konnte nicht gespeichert werden')
+    } finally {
+      setEditBusy(false)
     }
   }
 
@@ -105,8 +143,10 @@ export default function AdminUsers() {
           onClick={() => {
             setNewUsername('')
             setNewDisplayName('')
+            setNewDisplayTouched(false)
             setNewRole('THERAPIST')
             setNewPassword('')
+            setNewContact({ firstName: null, lastName: null, email: null, phone: null })
             setUserDialog({ type: 'create' })
           }}
         >
@@ -119,6 +159,8 @@ export default function AdminUsers() {
           <tr>
             <th>Benutzername</th>
             <th>Anzeigename</th>
+            <th>E-Mail</th>
+            <th>Telefon</th>
             <th>Rolle</th>
             <th>Organisation</th>
             <th>Status</th>
@@ -130,6 +172,8 @@ export default function AdminUsers() {
             <tr key={u.id}>
               <td>{u.username}</td>
               <td>{u.displayName}</td>
+              <td>{u.email ?? '–'}</td>
+              <td>{u.phone ?? '–'}</td>
               <td>
                 <select
                   aria-label={`Rolle für ${u.username}`}
@@ -156,6 +200,12 @@ export default function AdminUsers() {
                 </button>{' '}
                 <button
                   className="secondary"
+                  onClick={() => setEditUser({ ...u })}
+                >
+                  Bearbeiten
+                </button>{' '}
+                <button
+                  className="secondary"
                   onClick={() => {
                     setResetPassword('')
                     setUserDialog({ type: 'reset', id: u.id, username: u.username })
@@ -178,13 +228,70 @@ export default function AdminUsers() {
             onChange={(e) => setNewUsername(e.target.value)}
             autoComplete="off"
           />
+          <div className="row">
+            <div>
+              <label htmlFor="new-firstname">Vorname</label>
+              <input
+                id="new-firstname"
+                value={newContact.firstName ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setNewContact((c) => ({ ...c, firstName: v === '' ? null : v }))
+                  suggestDisplayName(v, newContact.lastName ?? '')
+                }}
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="new-lastname">Nachname</label>
+              <input
+                id="new-lastname"
+                value={newContact.lastName ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setNewContact((c) => ({ ...c, lastName: v === '' ? null : v }))
+                  suggestDisplayName(newContact.firstName ?? '', v)
+                }}
+                autoComplete="off"
+              />
+            </div>
+          </div>
           <label htmlFor="new-displayname">Anzeigename</label>
           <input
             id="new-displayname"
             value={newDisplayName}
-            onChange={(e) => setNewDisplayName(e.target.value)}
+            onChange={(e) => {
+              setNewDisplayName(e.target.value)
+              setNewDisplayTouched(true)
+            }}
             autoComplete="off"
           />
+          <p className="muted" style={{ marginTop: 4 }}>Wird aus Vor-/Nachname vorgeschlagen, bleibt änderbar.</p>
+          <div className="row">
+            <div>
+              <label htmlFor="new-email">E-Mail</label>
+              <input
+                id="new-email"
+                type="email"
+                value={newContact.email ?? ''}
+                onChange={(e) =>
+                  setNewContact((c) => ({ ...c, email: e.target.value === '' ? null : e.target.value }))
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="new-phone">Telefon</label>
+              <input
+                id="new-phone"
+                value={newContact.phone ?? ''}
+                onChange={(e) =>
+                  setNewContact((c) => ({ ...c, phone: e.target.value === '' ? null : e.target.value }))
+                }
+                autoComplete="off"
+              />
+            </div>
+          </div>
           <label htmlFor="new-role">Rolle</label>
           <select id="new-role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
             <option value="ADMIN">Admin</option>
@@ -203,6 +310,74 @@ export default function AdminUsers() {
           <button disabled={userBusy} onClick={() => void createUser()}>
             {userBusy ? 'Wird angelegt …' : 'Benutzer anlegen'}
           </button>
+        </Modal>
+      )}
+      {editUser && (
+        <Modal title={`Benutzer bearbeiten (${editUser.username})`} onClose={() => setEditUser(null)}>
+          <label htmlFor="edit-displayname">Anzeigename</label>
+          <input
+            id="edit-displayname"
+            value={editUser.displayName}
+            onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })}
+            autoComplete="off"
+          />
+          <div className="row">
+            <div>
+              <label htmlFor="edit-firstname">Vorname</label>
+              <input
+                id="edit-firstname"
+                value={editUser.firstName ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, firstName: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-lastname">Nachname</label>
+              <input
+                id="edit-lastname"
+                value={editUser.lastName ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, lastName: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          <div className="row">
+            <div>
+              <label htmlFor="edit-email">E-Mail</label>
+              <input
+                id="edit-email"
+                type="email"
+                value={editUser.email ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, email: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label htmlFor="edit-phone">Telefon</label>
+              <input
+                id="edit-phone"
+                value={editUser.phone ?? ''}
+                onChange={(e) =>
+                  setEditUser({ ...editUser, phone: e.target.value === '' ? null : e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+          </div>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button disabled={editBusy} onClick={() => void saveEditUser()}>
+              {editBusy ? 'Speichert …' : 'Speichern'}
+            </button>
+            <button className="secondary" disabled={editBusy} onClick={() => setEditUser(null)}>
+              Abbrechen
+            </button>
+          </div>
         </Modal>
       )}
       {userDialog?.type === 'reset' && (

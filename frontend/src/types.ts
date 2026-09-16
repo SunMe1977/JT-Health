@@ -7,6 +7,13 @@ export interface LoginResponse {
   organisation: string
 }
 
+export interface UserContact {
+  firstName: string | null
+  lastName: string | null
+  email: string | null
+  phone: string | null
+}
+
 export interface PatientContact {
   street: string | null
   zipCode: string | null
@@ -147,6 +154,10 @@ export interface AdminUser {
   id: number
   username: string
   displayName: string
+  firstName: string | null
+  lastName: string | null
+  email: string | null
+  phone: string | null
   role: Role
   organisation: string
   enabled: boolean

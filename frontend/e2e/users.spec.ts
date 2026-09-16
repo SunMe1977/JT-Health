@@ -20,11 +20,22 @@ test.describe('Benutzerverwaltung', () => {
     await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Benutzername').fill(username)
-    await dialog.getByLabel('Anzeigename').fill('E2E Benutzer')
+    await dialog.getByLabel('Vorname').fill('E2E')
+    await dialog.getByLabel('Nachname').fill('Benutzer')
+    await expect(dialog.getByLabel('Anzeigename')).toHaveValue('E2E Benutzer')
     await dialog.getByLabel('Rolle').selectOption('THERAPIST')
+    await dialog.getByLabel('E-Mail').fill('e2e-benutzer@example.com')
     await dialog.getByLabel('Passwort', { exact: true }).fill('e2e-passwort-1')
     await dialog.getByRole('button', { name: 'Benutzer anlegen' }).click()
     await expect(page.locator('tr', { hasText: username })).toBeVisible()
+    await expect(page.locator('tr', { hasText: username })).toContainText('e2e-benutzer@example.com')
+
+    // Stammdaten nachtraglich bearbeiten.
+    await page.locator('tr', { hasText: username }).getByRole('button', { name: 'Bearbeiten' }).click()
+    const editDialog = page.getByRole('dialog')
+    await editDialog.getByLabel('Telefon').fill('+43 660 000111')
+    await editDialog.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await expect(page.locator('tr', { hasText: username })).toContainText('+43 660 000111')
 
     await logout(page)
     await loginAs(page, username, 'e2e-passwort-1')

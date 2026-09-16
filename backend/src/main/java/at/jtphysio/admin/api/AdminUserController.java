@@ -18,6 +18,7 @@ import at.jtphysio.user.AppUser;
 import at.jtphysio.user.AppUserRole;
 import at.jtphysio.user.UserManagementService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -46,14 +47,15 @@ public class AdminUserController {
     public UserEntry create(@Valid @RequestBody CreateUserRequest request) {
         AppUser saved = userManagementService.create(securityService.organisationId(),
             securityService.username(), request.username(), request.displayName(),
-            request.role(), request.password());
+            request.role(), request.password(), ContactFields.contactOf(request.contact()));
         return toEntry(saved);
     }
 
     @PatchMapping("/{id}")
     public UserEntry update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
         AppUser saved = userManagementService.update(securityService.organisationId(),
-            securityService.username(), id, request.displayName(), request.role(), request.enabled());
+            securityService.username(), id, request.displayName(), request.role(), request.enabled(),
+            ContactFields.contactOf(request.contact()));
         return toEntry(saved);
     }
 
@@ -66,11 +68,13 @@ public class AdminUserController {
 
     private UserEntry toEntry(AppUser user) {
         return new UserEntry(user.getId(), user.getUsername(), user.getDisplayName(),
+            user.getFirstName(), user.getLastName(), user.getEmail(), user.getPhone(),
             user.getRole().name(), user.getOrganisation().getName(), user.isEnabled());
     }
 
-    public record UserEntry(Long id, String username, String displayName, String role,
-                            String organisation, boolean enabled) {
+    public record UserEntry(Long id, String username, String displayName,
+                            String firstName, String lastName, String email, String phone,
+                            String role, String organisation, boolean enabled) {
     }
 
     public record CreateUserRequest(
@@ -87,14 +91,37 @@ public class AdminUserController {
 
         @NotBlank(message = "Passwort darf nicht leer sein")
         @Size(min = 8, max = 200, message = "Passwort muss 8 bis 200 Zeichen haben")
-        String password) {
+        String password,
+
+        @Valid
+        ContactFields contact) {
     }
 
     public record UpdateUserRequest(
         @Size(max = 200, message = "Anzeigename zu lang")
         String displayName,
         AppUserRole role,
-        Boolean enabled) {
+        Boolean enabled,
+        @Valid
+        ContactFields contact) {
+    }
+
+    public record ContactFields(
+        @Size(max = 100, message = "Vorname zu lang")
+        String firstName,
+        @Size(max = 100, message = "Nachname zu lang")
+        String lastName,
+        @Email(message = "E-Mail-Adresse ungueltig")
+        @Size(max = 200, message = "E-Mail-Adresse zu lang")
+        String email,
+        @Size(max = 50, message = "Telefonnummer zu lang")
+        String phone) {
+
+        static UserManagementService.ContactData contactOf(ContactFields fields) {
+            return fields == null ? null
+                : new UserManagementService.ContactData(fields.firstName(), fields.lastName(),
+                    fields.email(), fields.phone());
+        }
     }
 
     public record PasswordRequest(
