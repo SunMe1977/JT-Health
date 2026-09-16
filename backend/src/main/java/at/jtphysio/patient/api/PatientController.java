@@ -126,17 +126,33 @@ public class PatientController {
             if (line.isEmpty()) {
                 continue;
             }
-            String[] parts = line.split("[;,]");
+            // Format: Vorname,Nachname[,Strasse,PLZ,Ort,Telefon,Email]
+            String[] parts = line.split("[;,]", -1);
             if (parts.length < 2 || parts[0].isBlank() || parts[1].isBlank()
                     || parts[0].trim().length() > 100 || parts[1].trim().length() > 100) {
-                errors.add("Zeile " + (i + 1) + ": erwartet Format 'Vorname,Nachname' (je max. 100 Zeichen)");
+                errors.add("Zeile " + (i + 1) + ": erwartet Format 'Vorname,Nachname[,Strasse,PLZ,Ort,Telefon,Email]' (je max. 100 Zeichen)");
                 continue;
             }
+            at.jtphysio.patient.application.PatientService.ContactData contact = null;
+            if (parts.length > 2) {
+                contact = new at.jtphysio.patient.application.PatientService.ContactData(
+                    emptyToNull(parts[2]),
+                    parts.length > 3 ? emptyToNull(parts[3]) : null,
+                    parts.length > 4 ? emptyToNull(parts[4]) : null,
+                    null,
+                    parts.length > 5 ? emptyToNull(parts[5]) : null,
+                    parts.length > 6 ? emptyToNull(parts[6]) : null,
+                    null, null, null);
+            }
             patientService.create(securityService.organisationId(), actor,
-                parts[0].trim(), parts[1].trim());
+                parts[0].trim(), parts[1].trim(), contact);
             created++;
         }
         return new ImportResult(created, errors);
+    }
+
+    private static String emptyToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public record PatientCreateRequest(

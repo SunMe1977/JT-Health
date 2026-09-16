@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,6 +61,7 @@ public class AdminEvaluationController {
     }
 
     @PostMapping("/run")
+    @Deprecated(since = "2026-09", forRemoval = false)
     public List<EvaluationEntry> run(@RequestBody RunRequest request) {
         java.util.Map<Long, PromptTestCase> cases = testCaseMap();
         return evaluationService.run(securityService.organisationId(),
@@ -122,6 +124,21 @@ public class AdminEvaluationController {
         return toEntry(updated, testCase);
     }
 
+    @PostMapping("/ad-hoc")
+    public AdHocEntry adHoc(@RequestBody AdHocRequest request) {
+        PromptEvaluationService.AdHocResult result = evaluationService.adHoc(
+            securityService.organisationId(), request.promptVersionId(), request.inputNotes(),
+            request.model());
+        return new AdHocEntry(result.output(), result.model(), result.missingMarkers());
+    }
+
+    @DeleteMapping("/history")
+    public HistoryCleared clearHistory() {
+        long deleted = evaluationService.clearHistory(securityService.organisationId(),
+            securityService.username());
+        return new HistoryCleared(deleted);
+    }
+
     private java.util.Map<Long, PromptTestCase> testCaseMap() {
         java.util.Map<Long, PromptTestCase> cases = new java.util.HashMap<>();
         testCaseRepository.findAllByOrderById().forEach(c -> cases.put(c.getId(), c));
@@ -159,6 +176,15 @@ public class AdminEvaluationController {
     }
 
     public record UpdateTestCaseRequest(String expectedOutput) {
+    }
+
+    public record AdHocRequest(Long promptVersionId, String inputNotes, String model) {
+    }
+
+    public record AdHocEntry(String output, String model, java.util.List<String> missingMarkers) {
+    }
+
+    public record HistoryCleared(long deleted) {
     }
 
     public record TestCaseEntry(Long id, String testKey, String title, String inputNotes,

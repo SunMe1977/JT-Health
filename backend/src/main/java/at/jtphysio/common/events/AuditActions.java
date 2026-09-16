@@ -19,6 +19,8 @@ public final class AuditActions {
     public static final String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
     public static final String PROMPT_UPDATED = "PROMPT_UPDATED";
     public static final String PROMPT_OPTIMIZED = "PROMPT_OPTIMIZED";
+    public static final String PROMPT_CREATED = "PROMPT_CREATED";
+    public static final String EVALUATION_HISTORY_CLEARED = "EVALUATION_HISTORY_CLEARED";
 
     private AuditActions() {
     }

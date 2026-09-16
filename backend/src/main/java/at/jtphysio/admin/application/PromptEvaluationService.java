@@ -115,11 +115,15 @@ public class PromptEvaluationService {
                         patientRef, testCase.getInputNotes(), version.getContent()));
                 }
             } catch (RuntimeException e) {
-                if (e instanceof ResponseStatusException rse) {
-                    throw rse;
-                }
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "KI-Anbieter bei Evaluierung nicht verfuegbar");
+                // Ein fehlgeschlagener Einzelfall (z. B. Provider-Timeout,
+                // Rate-Limit) darf den Gesamtlauf nicht abbrechen: als ERROR
+                // speichern und mit dem naechsten Testfall fortfahren.
+                PromptEvaluation failed = new PromptEvaluation(version.getId(), testCase.getId(),
+                    null, null, "ERROR", reviewer);
+                failed.setExpectedOutput(testCase.getExpectedOutput());
+                failed.setNote(providerFailureNote(e));
+                batch.add(evaluationRepository.save(failed));
+                continue;
             }
             String output = result.content();
             String status = regressionStatus(testCase.getExpectedOutput(), output);
@@ -240,6 +244,57 @@ public class PromptEvaluationService {
     public record OptimizeSuggestion(String suggestion, String model, int failuresConsidered) {
     }
 
+    /**
+     * Ad-hoc-Test mit freien Eingabe-Notizen (kein Testfall noetig).
+     * Speichert nichts, prueft gegen die Standard-Marker. Consent-Fallback
+     * wie bei der Evaluierung.
+     */
+    public AdHocResult adHoc(Long organisationId, Long promptVersionId, String inputNotes,
+                             String model) {
+        PromptVersion version = promptVersionRepository.findById(promptVersionId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Prompt-Version nicht gefunden"));
+        if (inputNotes == null || inputNotes.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Eingabe darf nicht leer sein");
+        }
+        DocumentAiClient client = selectClient(organisationId);
+        AiResult result;
+        try {
+            AiRequest request = new AiRequest("Ad-hoc-Test (synthetische Eingabe, kein Patient)",
+                inputNotes.trim(), version.getContent());
+            if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
+                result = kilo.generate(request, model);
+            } else {
+                result = client.generate(request);
+            }
+        } catch (RuntimeException e) {
+            if (e instanceof ResponseStatusException rse) {
+                throw rse;
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                "KI-Anbieter bei Ad-hoc-Test nicht verfuegbar");
+        }
+        return new AdHocResult(result.content(), result.model(),
+            missingMarkers(null, result.content()));
+    }
+
+    public record AdHocResult(String output, String model, java.util.List<String> missingMarkers) {
+    }
+
+    /**
+     * Loescht die gesamte Evaluierungs-Historie (globale Test-Artefakte,
+     * keine Patientendaten). Wird auditiert.
+     */
+    @Transactional
+    public long clearHistory(Long organisationId, String actor) {
+        long count = evaluationRepository.count();
+        evaluationRepository.deleteAllInBatch();
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
+            AuditActions.EVALUATION_HISTORY_CLEARED, "EVALUATION", null, null, null, null,
+            "Evaluierungs-Historie geloescht (" + count + " Eintraege)"));
+        return count;
+    }
+
     private DocumentAiClient selectClient(Long organisationId) {
         Organisation organisation = organisationRepository.findById(organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organisation nicht gefunden"));
@@ -249,6 +304,14 @@ public class PromptEvaluationService {
             return aiClientFactory.byName("mock");
         }
         return current;
+    }
+
+    private String providerFailureNote(RuntimeException e) {
+        String detail = e instanceof ResponseStatusException rse ? rse.getReason() : e.getMessage();
+        if (detail == null || detail.isBlank()) {
+            return "KI-Aufruf fehlgeschlagen";
+        }
+        return detail.length() > 500 ? detail.substring(0, 500) : detail;
     }
 
     private String regressionStatus(String expectedOutput, String actualOutput) {

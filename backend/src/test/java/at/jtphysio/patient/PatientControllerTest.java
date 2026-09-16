@@ -92,6 +92,36 @@ class PatientControllerTest {
             .andExpect(jsonPath("$.documents[0].status").value("APPROVED"));
     }
 
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void doubleBookingSamePatientSameTimeIsConflict() throws Exception {
+        String body = "{\"occursAt\":\"2026-11-01T09:00:00\",\"reason\":\"Kontrolle\"}";
+        mockMvc.perform(post("/api/patients/1/appointments").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/patients/1/appointments").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isConflict());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void csvImportWithContactColumns() throws Exception {
+        mockMvc.perform(post("/api/patients/import/csv").with(as("therapeut"))
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("Eva,CSVImport,Musterstrasse 12,1010,Wien,0660111222,eva.csv@example.com"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.created").value(1))
+            .andExpect(jsonPath("$.errors.length()").value(0));
+
+        mockMvc.perform(get("/api/patients?q=0660111222&page=0&size=24").with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(1))
+            .andExpect(jsonPath("$.content[0].city").value("Wien"));
+    }
+
     private RequestPostProcessor as(String username) {
         AppUserPrincipal principal = AppUserPrincipal.from(
             appUserRepository.findByUsername(username).orElseThrow());
@@ -153,8 +183,7 @@ class PatientControllerTest {
     }
 
     @Test
-    void patientSearchFindsPhoneAndCity() throws Exception {
-        // Seed-Patienten haben keine Kontaktdaten -> Suche nach Fantasiewert ist leer.
+    void patientSearchFindsPhoneAndCity() throws Exception {        // Seed-Patienten haben keine Kontaktdaten -> Suche nach Fantasiewert ist leer.
         mockMvc.perform(get("/api/patients?q=%2B43+660+unmoeglich&page=0&size=24").with(as("therapeut")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.totalElements").value(0));

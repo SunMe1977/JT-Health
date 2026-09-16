@@ -10,11 +10,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.admin.application.PromptAdminService;
 import at.jtphysio.admin.application.PromptEvaluationService;
+import at.jtphysio.admin.application.PromptOptimizeRunService;
 import at.jtphysio.admin.domain.AiProvider;
 import at.jtphysio.admin.domain.AiProviderRepository;
 import at.jtphysio.admin.domain.PromptVersion;
@@ -24,6 +26,9 @@ import at.jtphysio.ai.Pseudonymizer;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
 import at.jtphysio.security.SecurityService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -36,6 +41,7 @@ public class AdminController {
     private final SecurityService securityService;
     private final PromptAdminService promptAdminService;
     private final PromptEvaluationService evaluationService;
+    private final PromptOptimizeRunService optimizeRunService;
     private final Pseudonymizer pseudonymizer;
     private final String dataResidencyNote;
     private final AiClientFactory aiClientFactory;
@@ -48,6 +54,7 @@ public class AdminController {
                            SecurityService securityService,
                            PromptAdminService promptAdminService,
                            PromptEvaluationService evaluationService,
+                           PromptOptimizeRunService optimizeRunService,
                            Pseudonymizer pseudonymizer,
                            AiClientFactory aiClientFactory,
                            @org.springframework.beans.factory.annotation.Value("${app.data-residency.note}") String dataResidencyNote,
@@ -59,6 +66,7 @@ public class AdminController {
         this.securityService = securityService;
         this.promptAdminService = promptAdminService;
         this.evaluationService = evaluationService;
+        this.optimizeRunService = optimizeRunService;
         this.pseudonymizer = pseudonymizer;
         this.aiClientFactory = aiClientFactory;
         this.dataResidencyNote = dataResidencyNote;
@@ -82,6 +90,15 @@ public class AdminController {
             version.isActive(), version.getContent(), version.getCreatedAt());
     }
 
+    @PostMapping("/prompts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PromptDetailEntry createPrompt(@Valid @RequestBody CreatePromptRequest request) {
+        PromptVersion saved = promptAdminService.create(securityService.organisationId(),
+            securityService.username(), request.name(), request.content());
+        return new PromptDetailEntry(saved.getId(), saved.getName(), saved.getVersion(), saved.isActive(),
+            saved.getContent(), saved.getCreatedAt());
+    }
+
     @PutMapping("/prompts/{id}")
     public PromptDetailEntry updatePrompt(@PathVariable Long id, @RequestBody UpdatePromptRequest request) {
         PromptVersion saved = promptAdminService.update(securityService.organisationId(),
@@ -98,6 +115,24 @@ public class AdminController {
             request == null ? null : request.model());
         return new OptimizeSuggestionResponse(suggestion.suggestion(), suggestion.model(),
             suggestion.failuresConsidered());
+    }
+
+    /**
+     * Asynchrone Variante (202 + Ticket): Optimierung kann je nach Provider
+     * laenger dauern als Proxys Anfragen offen halten (502-Gefahr).
+     * Status per {@code GET /prompts/optimize-runs/{runId}} abfragen.
+     */
+    @PostMapping("/prompts/{id}/optimize-async")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public PromptOptimizeRunService.RunTicket optimizePromptAsync(@PathVariable Long id,
+            @RequestBody(required = false) OptimizeRequest request) {
+        return optimizeRunService.start(securityService.organisationId(), securityService.username(),
+            id, request == null ? null : request.model());
+    }
+
+    @GetMapping("/prompts/optimize-runs/{runId}")
+    public PromptOptimizeRunService.RunState optimizeRunStatus(@PathVariable String runId) {
+        return optimizeRunService.status(securityService.organisationId(), runId);
     }
 
     @GetMapping("/providers")
@@ -145,6 +180,14 @@ public class AdminController {
     }
 
     public record UpdatePromptRequest(String name, String content, Boolean active) {
+    }
+
+    public record CreatePromptRequest(
+        @NotBlank(message = "Name darf nicht leer sein")
+        @Size(max = 200, message = "Name zu lang")
+        String name,
+        @NotBlank(message = "Inhalt darf nicht leer sein")
+        String content) {
     }
 
     public record OptimizeRequest(String model) {

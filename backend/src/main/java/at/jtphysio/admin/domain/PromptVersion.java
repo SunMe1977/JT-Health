@@ -35,6 +35,15 @@ public class PromptVersion {
     protected PromptVersion() {
     }
 
+    public static PromptVersion create(String name, int version, String content) {
+        PromptVersion promptVersion = new PromptVersion();
+        promptVersion.setName(name);
+        promptVersion.setVersion(version);
+        promptVersion.setContent(content);
+        promptVersion.setActive(false);
+        return promptVersion;
+    }
+
     public Long getId() {
         return id;
     }
@@ -45,6 +54,10 @@ public class PromptVersion {
 
     public int getVersion() {
         return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
     }
 
     public String getContent() {

@@ -37,6 +37,11 @@ public class AppointmentService {
     public AppointmentDto create(Long organisationId, String actor, Long patientId,
                                  LocalDateTime occursAt, String reason) {
         Patient patient = requirePatient(organisationId, patientId);
+        if (occursAt != null && appointmentRepository
+                .existsByOrganisationIdAndPatientIdAndOccursAt(organisationId, patientId, occursAt)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Doppelbuchung: Für diesen Patienten existiert bereits ein Termin zum selben Zeitpunkt");
+        }
         Appointment appointment = new Appointment(patient.getOrganisation(), patient,
             occursAt, reason, actor);
         return PatientDtos.appointmentOf(appointmentRepository.save(appointment));

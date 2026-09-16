@@ -11,6 +11,8 @@ public interface PromptVersionRepository extends JpaRepository<PromptVersion, Lo
 
     Optional<PromptVersion> findTopByActiveTrueOrderByIdDesc();
 
+    Optional<PromptVersion> findTopByNameOrderByVersionDesc(String name);
+
     /**
      * Exklusive Aktivierung: deaktiviert alle anderen aktiven Versionen.
      * Gibt die Anzahl der deaktivierten Versionen zurueck.

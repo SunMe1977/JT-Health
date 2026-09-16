@@ -1,8 +1,11 @@
 package at.jtphysio;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.util.List;
 
@@ -72,7 +75,18 @@ class RbacMatrixTest {
         new Case("Benutzer anlegen fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/admin/users",
             "{\"username\":\"matrix-benutzer-y\",\"displayName\":\"Matrix\",\"role\":\"MITARBEITER\",\"password\":\"mindestens-8-zeichen\"}", 403),
         new Case("Admin-Prompt-Versionen", "admin", "GET", "/api/admin/prompts", null, 200),
-        new Case("Admin-AI-Provider", "admin", "GET", "/api/admin/providers", null, 200),
+        new Case("Prompt anlegen fuer THERAPIST gesperrt", "therapeut", "POST", "/api/admin/prompts",
+            "{\"name\":\"X\",\"content\":\"Y\"}", 403),
+        new Case("Prompt aendern fuer THERAPIST gesperrt", "therapeut", "PUT", "/api/admin/prompts/1",
+            "{\"name\":\"X\",\"content\":\"Y\"}", 403),
+        new Case("Prompt-Optimize fuer THERAPIST gesperrt", "therapeut", "POST", "/api/admin/prompts/1/optimize-async",
+            "{}", 403),
+        new Case("Eval-Async fuer THERAPIST gesperrt", "therapeut", "POST", "/api/admin/evaluations/run-async",
+            "{\"promptVersionId\":1}", 403),
+        new Case("Eval-Adhoc fuer THERAPIST gesperrt", "therapeut", "POST", "/api/admin/evaluations/ad-hoc",
+            "{\"promptVersionId\":1,\"inputNotes\":\"Test\"}", 403),
+        new Case("Eval-History loeschen fuer THERAPIST gesperrt", "therapeut", "DELETE", "/api/admin/evaluations/history",
+            null, 403),        new Case("Admin-AI-Provider", "admin", "GET", "/api/admin/providers", null, 200),
         new Case("Admin fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/users", null, 403),
         new Case("Admin fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/users", null, 403),
 
@@ -110,9 +124,16 @@ class RbacMatrixTest {
     @Test
     void roleBasedAccessControlMatrix() throws Exception {
         for (Case c : cases) {
-            MockHttpServletRequestBuilder builder = "GET".equals(c.method)
-                ? get(c.path)
-                : post(c.path).contentType(MediaType.APPLICATION_JSON).content(c.body);
+            MockHttpServletRequestBuilder builder = switch (c.method) {
+                case "GET" -> get(c.path);
+                case "PUT" -> put(c.path);
+                case "PATCH" -> patch(c.path);
+                case "DELETE" -> delete(c.path);
+                default -> post(c.path);
+            };
+            if (c.body != null) {
+                builder.contentType(MediaType.APPLICATION_JSON).content(c.body);
+            }
             builder.with(principal(c.role));
 
             int actual = mockMvc.perform(builder).andReturn().getResponse().getStatus();

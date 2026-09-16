@@ -32,6 +32,28 @@ public class PromptAdminService {
 
     @Transactional
     @CacheEvict(cacheNames = "prompts", allEntries = true)
+    public PromptVersion create(Long organisationId, String actor, String name, String content) {
+        if (name == null || name.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name darf nicht leer sein");
+        }
+        if (name.trim().length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name zu lang (max. 200 Zeichen)");
+        }
+        if (content == null || content.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inhalt darf nicht leer sein");
+        }
+        int version = promptVersionRepository.findTopByNameOrderByVersionDesc(name.trim())
+            .map(PromptVersion::getVersion).orElse(0) + 1;
+        PromptVersion saved = promptVersionRepository.save(
+            PromptVersion.create(name.trim(), version, content.trim()));
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_CREATED,
+            "PROMPT", saved.getId(), null, null, saved.label(),
+            "Prompt-Version angelegt: " + saved.label()));
+        return saved;
+    }
+
+    @Transactional
+    @CacheEvict(cacheNames = "prompts", allEntries = true)
     public PromptVersion update(Long organisationId, String actor, Long promptVersionId,
                                 String name, String content, Boolean active) {
         PromptVersion version = promptVersionRepository.findById(promptVersionId)

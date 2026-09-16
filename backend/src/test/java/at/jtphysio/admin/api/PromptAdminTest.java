@@ -1,6 +1,7 @@
 package at.jtphysio.admin.api;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -16,6 +17,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import at.jtphysio.audit.domain.AuditLogRepository;
@@ -107,6 +109,7 @@ class PromptAdminTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
     void activatingOneVersionDeactivatesOthersExclusively() throws Exception {
         at.jtphysio.admin.domain.PromptVersion second = newVersion(
             "Dokumentation Physiotherapie", 2, "Inhalt v2", false);
@@ -166,5 +169,52 @@ class PromptAdminTest {
             .andExpect(jsonPath("$.suggestion").isString())
             .andExpect(jsonPath("$.model").value("mock-doc"))
             .andExpect(jsonPath("$.failuresConsidered").isNumber());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void createPromptVersionIncrementsVersion() throws Exception {
+        mockMvc.perform(post("/api/admin/prompts").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Neuer Inhalt v2\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.name").value("Dokumentation Physiotherapie"))
+            .andExpect(jsonPath("$.version").value(2))
+            .andExpect(jsonPath("$.active").value(false));
+
+        mockMvc.perform(post("/api/admin/prompts").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"  \",\"content\":\"Inhalt\"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void adHocTestRunsWithoutSaving() throws Exception {
+        mockMvc.perform(post("/api/admin/evaluations/ad-hoc").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"promptVersionId\":1,\"inputNotes\":\"Schmerzen im Knie beim Treppensteigen.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.output").isString())
+            .andExpect(jsonPath("$.model").value("mock-doc"))
+            .andExpect(jsonPath("$.missingMarkers").isArray());
+
+        mockMvc.perform(post("/api/admin/evaluations/ad-hoc").with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"promptVersionId\":1,\"inputNotes\":\"   \"}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void clearHistoryDeletesAllEvaluations() throws Exception {
+        MvcResult cleared = mockMvc.perform(delete("/api/admin/evaluations/history").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.deleted").isNumber())
+            .andReturn();
+        String body = cleared.getResponse().getContentAsString();
+        org.assertj.core.api.Assertions.assertThat(body).doesNotContain("Fehler");
+
+        mockMvc.perform(get("/api/admin/evaluations").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
     }
 }
