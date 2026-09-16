@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, waitForEvalRun } from '../api'
 import { useToast, Modal, Icon } from '../ui'
 import type { OptimizeSuggestion, PromptDetail, PromptEntry, PromptEvaluation } from '../types'
 
@@ -73,8 +73,16 @@ export default function AdminPrompts() {
     setEditTestBusy(true)
     setError(null)
     try {
-      // Ohne Modellwahl: Backend nutzt das gespeicherte Standard-Modell.
-      const list = await api.evalRun(promptEdit.id)
+      // Asynchron: Antwort kommt sofort (202), Ergebnis per Polling —
+      // synchrone KI-Aufrufe wuerden in Proxy-Timeouts (502) laufen.
+      const ticket = await api.evalRunAsync(promptEdit.id)
+      notify('Regression läuft im Hintergrund …', 'info')
+      const state = await waitForEvalRun(ticket.runId)
+      if (state.status === 'FAILED') {
+        throw new Error(state.error ?? 'Evaluierung fehlgeschlagen')
+      }
+      const all = await api.evalList()
+      const list = all.filter((e) => e.promptVersionId === promptEdit.id)
       setEditTestResults(list)
       const passed = list.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length
       notify(`Regression: ${passed}/${list.length} bestanden`, passed === list.length ? 'success' : 'info')

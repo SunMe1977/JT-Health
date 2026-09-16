@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
+import { api, waitForEvalRun } from '../api'
 import { useToast, Modal, Icon } from '../ui'
 import type { AiModels, EvaluationTestCase, PromptEntry, PromptEvaluation } from '../types'
 
@@ -38,10 +38,16 @@ export default function AdminEvaluations() {
     setEvalBusy(true)
     setError(null)
     try {
-      const list = await api.evalRun(selectedVersionId, selectedModel || undefined)
+      const ticket = await api.evalRunAsync(selectedVersionId, selectedModel || undefined)
+      notify('Regression läuft im Hintergrund …', 'info')
+      const state = await waitForEvalRun(ticket.runId)
+      if (state.status === 'FAILED') {
+        throw new Error(state.error ?? 'Evaluierung fehlgeschlagen')
+      }
+      const list = await api.evalList()
       setEvaluations(list)
       const passed = list.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length
-      notify(`Regression abgeschlossen: ${passed}/${list.length} bestanden`, 'success')
+      notify(`Regression abgeschlossen: ${passed} bestanden`, 'success')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
     } finally {

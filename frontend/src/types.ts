@@ -185,6 +185,20 @@ export interface OptimizeSuggestion {
   failuresConsidered: number
 }
 
+export interface EvalRunTicket {
+  runId: string
+  status: string
+}
+
+export interface EvalRunStatus {
+  runId: string
+  status: 'RUNNING' | 'DONE' | 'FAILED'
+  total: number
+  done: number
+  failed: number
+  error: string | null
+}
+
 export interface ProviderEntry {
   id: number
   name: string

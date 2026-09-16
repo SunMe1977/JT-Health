@@ -9,6 +9,8 @@ import type {
   DashboardSummary,
   Document,
   EvaluationTestCase,
+  EvalRunStatus,
+  EvalRunTicket,
   LoginResponse,
   OpenDocument,
   PageResponse,
@@ -223,6 +225,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(model ? { promptVersionId, model } : { promptVersionId }),
     }),
+  // Asynchroner Lauf (202 + Ticket): KI-Aufrufe dauern laenger als Proxys
+  // Anfragen offen halten — statt 502 kommt der Status per Polling.
+  evalRunAsync: (promptVersionId: number, model?: string) =>
+    request<EvalRunTicket>('/admin/evaluations/run-async', {
+      method: 'POST',
+      body: JSON.stringify(model ? { promptVersionId, model } : { promptVersionId }),
+    }),
+  evalRunStatus: (runId: string) => request<EvalRunStatus>(`/admin/evaluations/runs/${runId}`),
   evalList: () => request<PromptEvaluation[]>('/admin/evaluations'),
   evalScore: (evaluationId: number, manualScore: number, note: string) =>
     request<PromptEvaluation>(`/admin/evaluations/${evaluationId}/score`, {
@@ -253,3 +263,19 @@ export const api = {
 
 export const roleLabel = (role: Role) =>
   role === 'ADMIN' ? 'Admin' : role === 'THERAPIST' ? 'Therapeut' : 'Mitarbeiter'
+
+/**
+ * Wartet auf Abschluss eines asynchronen Regressionslaufs (Polling alle
+ * 3 s, max. 10 Min). Wirft bei FAILED oder Timeout einen Fehler.
+ */
+export async function waitForEvalRun(runId: string, timeoutMs = 600_000): Promise<EvalRunStatus> {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const state = await api.evalRunStatus(runId)
+    if (state.status !== 'RUNNING') return state
+    if (Date.now() > deadline) {
+      throw new Error('Evaluierung dauert zu lange — bitte später in der Liste prüfen')
+    }
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+  }
+}

@@ -3,6 +3,7 @@ package at.jtphysio.admin.api;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,8 +11,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import at.jtphysio.admin.application.EvaluationRunService;
 import at.jtphysio.admin.application.PromptEvaluationService;
 import at.jtphysio.admin.domain.PromptEvaluation;
 import at.jtphysio.admin.domain.PromptTestCase;
@@ -26,13 +29,16 @@ public class AdminEvaluationController {
     private final PromptEvaluationService evaluationService;
     private final SecurityService securityService;
     private final PromptTestCaseRepository testCaseRepository;
+    private final EvaluationRunService runService;
 
     public AdminEvaluationController(PromptEvaluationService evaluationService,
                                      SecurityService securityService,
-                                     PromptTestCaseRepository testCaseRepository) {
+                                     PromptTestCaseRepository testCaseRepository,
+                                     EvaluationRunService runService) {
         this.evaluationService = evaluationService;
         this.securityService = securityService;
         this.testCaseRepository = testCaseRepository;
+        this.runService = runService;
     }
 
     @GetMapping("/test-cases")
@@ -59,6 +65,23 @@ public class AdminEvaluationController {
         return evaluationService.run(securityService.organisationId(),
             request.promptVersionId(), securityService.username(), request.model())
             .stream().map(e -> toEntry(e, cases.get(e.getTestCaseId()))).toList();
+    }
+
+    /**
+     * Startet einen Regressionslauf asynchron (202 + Ticket), weil KI-Aufrufe
+     * laenger dauern koennen als Proxys Anfragen offen halten (502-Gefahr).
+     * Status per {@code GET /runs/{runId}} abfragen.
+     */
+    @PostMapping("/run-async")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public EvaluationRunService.RunTicket runAsync(@RequestBody RunRequest request) {
+        return runService.start(securityService.organisationId(), securityService.username(),
+            request.promptVersionId(), request.model());
+    }
+
+    @GetMapping("/runs/{runId}")
+    public EvaluationRunService.RunState runStatus(@PathVariable String runId) {
+        return runService.status(securityService.organisationId(), runId);
     }
 
     @PostMapping("/run-current")
