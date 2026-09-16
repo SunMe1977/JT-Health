@@ -6,15 +6,11 @@ const isFreeModel = (value: string) => value.endsWith(':free') || value.endsWith
 test.describe('Admin: Kilo-Modell und Regression', () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
-    await page.goto('/admin')
-    await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
-    // Auf vollstaendigen Daten-Load warten, damit waehrend der Interaktion
-    // kein Layout mehr springt (Tabellen oberhalb laden asynchron nach).
-    await expect(page.getByRole('cell', { name: 'therapeut', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Regression gegen alle Testfälle ausführen' })).toBeVisible()
   })
 
   test('Kilo-Modell waehlen, speichern, bleibt nach Reload erhalten', async ({ page }) => {
+    await page.goto('/admin/providers')
+    await expect(page.getByRole('heading', { name: 'AI-Provider' })).toBeVisible()
     const select = page.getByLabel(/Kilo-Modell/)
     await expect(select).toBeVisible()
 
@@ -39,6 +35,8 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
   })
 
   test('Regression zeigt echtes Modell, Meldung und Vorschlag', async ({ page }) => {
+    await page.goto('/admin/evaluations')
+    await expect(page.getByRole('heading', { name: 'Prompt-Evaluierung & Regression' })).toBeVisible()
     // Auf geladene Prompt-Daten warten (Button ist bis dahin deaktiviert),
     // sonst wuerde der Klick ins Leere laufen
     const runButton = page.getByRole('button', { name: 'Regression gegen alle Testfälle ausführen' })
@@ -62,6 +60,8 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
   })
 
   test('Testfall-Marker anpassen und zuruecksetzen (Roundtrip)', async ({ page }) => {
+    await page.goto('/admin/evaluations')
+    await expect(page.getByRole('heading', { name: 'Prompt-Evaluierung & Regression' })).toBeVisible()
     const block = page.locator('details:has(#markers-1)')
     await block.locator('summary').click()
     const area = page.locator('#markers-1')

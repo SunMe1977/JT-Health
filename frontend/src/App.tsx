@@ -12,7 +12,11 @@ import Login from './pages/Login'
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
 // Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
 // bleiben eager (Einstieg bzw. winzig).
-const Admin = lazy(() => import('./pages/Admin'))
+const AdminUsers = lazy(() => import('./pages/AdminUsers'))
+const AdminPrompts = lazy(() => import('./pages/AdminPrompts'))
+const AdminProviders = lazy(() => import('./pages/AdminProviders'))
+const AdminConsent = lazy(() => import('./pages/AdminConsent'))
+const AdminEvaluations = lazy(() => import('./pages/AdminEvaluations'))
 const Appointments = lazy(() => import('./pages/Appointments'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -231,15 +235,15 @@ export default function App() {
   if (canManageAdmin) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
   if (canManageAdmin)
     systemItems.push({
-      to: '/admin',
+      to: '/admin/users',
       label: 'Admin',
       icon: 'shield',
       children: [
-        { to: '/admin#admin-benutzer', label: 'Benutzer' },
-        { to: '/admin#admin-prompts', label: 'Prompt-Versionen' },
-        { to: '/admin#admin-provider', label: 'AI-Provider' },
-        { to: '/admin#admin-consent', label: 'Datenschutz' },
-        { to: '/admin#admin-evaluation', label: 'Regression & Tests' },
+        { to: '/admin/users', label: 'Benutzer' },
+        { to: '/admin/prompts', label: 'Prompt-Versionen' },
+        { to: '/admin/providers', label: 'AI-Provider' },
+        { to: '/admin/consent', label: 'Datenschutz' },
+        { to: '/admin/evaluations', label: 'Regression & Tests' },
       ],
     })
   sections.push({ title: 'System', items: systemItems })
@@ -279,16 +283,8 @@ export default function App() {
                           to={sub.to}
                           title={sub.label}
                           onClick={() => setMobileNavOpen(false)}
-                          aria-current={
-                            location.hash !== '' && sub.to.endsWith(location.hash)
-                              ? 'location'
-                              : undefined
-                          }
-                          className={
-                            location.hash !== '' && sub.to.endsWith(location.hash)
-                              ? 'sub-active'
-                              : undefined
-                          }
+                          aria-current={location.pathname === sub.to ? 'page' : undefined}
+                          className={location.pathname === sub.to ? 'sub-active' : undefined}
                         >
                           {sub.label}
                         </Link>
@@ -412,7 +408,33 @@ export default function App() {
             />
             <Route
               path="/admin"
-              element={canManageAdmin ? <Admin /> : <Forbidden resource="den Admin-Bereich" />}
+              element={
+                canManageAdmin ? (
+                  <Navigate to="/admin/users" replace />
+                ) : (
+                  <Forbidden resource="den Admin-Bereich" />
+                )
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={canManageAdmin ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
+            />
+            <Route
+              path="/admin/prompts"
+              element={canManageAdmin ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />}
+            />
+            <Route
+              path="/admin/providers"
+              element={canManageAdmin ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />}
+            />
+            <Route
+              path="/admin/consent"
+              element={canManageAdmin ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
+            />
+            <Route
+              path="/admin/evaluations"
+              element={canManageAdmin ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />}
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

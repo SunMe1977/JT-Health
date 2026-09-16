@@ -14,8 +14,8 @@ test.describe('Benutzerverwaltung', () => {
   test('Admin legt Benutzer an, der sich anmelden kann', async ({ page }) => {
     const username = uniqueName('e2e-user')
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
-    await page.goto('/admin')
-    await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
+    await page.goto('/admin/users')
+    await expect(page.getByRole('heading', { name: 'Benutzer' })).toBeVisible()
 
     await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
     const dialog = page.getByRole('dialog')
@@ -34,7 +34,7 @@ test.describe('Benutzerverwaltung', () => {
   test('Deaktivierter Benutzer kann sich nicht anmelden', async ({ page }) => {
     const username = uniqueName('e2e-deaktiv')
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
-    await page.goto('/admin')
+    await page.goto('/admin/users')
 
     await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
     const dialog = page.getByRole('dialog')
@@ -60,7 +60,7 @@ test.describe('Benutzerverwaltung', () => {
 
     // Aufraeumen: wieder aktivieren
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
-    await page.goto('/admin')
+    await page.goto('/admin/users')
     await page.locator('tr', { hasText: username }).getByRole('button', { name: 'Aktivieren' }).click()
     await expect(
       page.locator('tr', { hasText: username }).getByText('Aktiv', { exact: true }),
@@ -70,7 +70,7 @@ test.describe('Benutzerverwaltung', () => {
   test('Benutzer aendert eigenes Passwort in den Einstellungen', async ({ page }) => {
     const username = uniqueName('e2e-passwort')
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
-    await page.goto('/admin')
+    await page.goto('/admin/users')
 
     await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
     const dialog = page.getByRole('dialog')

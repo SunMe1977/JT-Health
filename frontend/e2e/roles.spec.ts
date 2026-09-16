@@ -6,14 +6,24 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
 
     await expect(page.getByRole('banner').getByText('Admin', { exact: true })).toBeVisible()
+    // /admin leitet auf die Benutzer-Unterseite um.
     await page.goto('/admin')
-
-    await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
+    await expect(page).toHaveURL(/\/admin\/users$/)
     await expect(page.getByRole('heading', { name: 'Benutzer' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Prompt-Versionen' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'AI-Provider' })).toBeVisible()
+    // Untermenue mit allen Admin-Bereichen.
+    for (const label of ['Benutzer', 'Prompt-Versionen', 'AI-Provider', 'Datenschutz', 'Regression & Tests']) {
+      await expect(page.getByRole('navigation').getByText(label, { exact: true })).toBeVisible()
+    }
+
+    await page.goto('/admin/users')
     await expect(page.getByRole('cell', { name: 'therapeut', exact: true })).toBeVisible()
+
+    await page.goto('/admin/prompts')
+    await expect(page.getByRole('heading', { name: 'Prompt-Versionen' })).toBeVisible()
     await expect(page.locator('tr', { hasText: 'Dokumentation Physiotherapie' })).toBeVisible()
+
+    await page.goto('/admin/providers')
+    await expect(page.getByRole('heading', { name: 'AI-Provider' })).toBeVisible()
   })
 
   test('Mitarbeiter sieht kein Audit und keine KI-Funktionen', async ({ page }) => {
