@@ -65,8 +65,10 @@ public class AuditLogService {
     }
 
     private TherapistAuditEntry toTherapistEntry(AuditLogEntry e) {
-        String patientName = e.getPatient() != null ? e.getPatient().getFirstName() + " " + e.getPatient().getLastName() : null;
-        return new TherapistAuditEntry(e.getAction(), e.getDetail(), patientName, e.getCreatedAt());
+        // Keine vollen Patientennamen im Therapist-Audit.
+        // Nur Aktion, Detail (ohne Interna), Pseudonym-Referenz falls vorhanden, Zeitpunkt.
+        String patientRef = e.getPatient() != null ? "Patient #" + e.getPatient().getId() : null;
+        return new TherapistAuditEntry(e.getAction(), e.getDetail(), patientRef, e.getCreatedAt());
     }
 
     private AuditEntry toEntry(AuditLogEntry e) {

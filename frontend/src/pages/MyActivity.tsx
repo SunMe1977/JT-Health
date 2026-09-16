@@ -65,7 +65,7 @@ export default function MyActivity() {
                     {auditActionLabel(row.action)}
                   </span>
                   <span><b>{row.detail}</b></span>
-                  {row.patientName ? <span className="muted">· {row.patientName}</span> : null}
+                  {row.patientRef ? <span className="muted">· {row.patientRef}</span> : null}
                 </div>
               </li>
             ))}

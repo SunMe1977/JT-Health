@@ -150,7 +150,7 @@ export interface AuditPage {
 export interface TherapistAuditEntry {
   action: string
   detail: string
-  patientName: string | null
+  patientRef: string | null
   createdAt: string
 }
 

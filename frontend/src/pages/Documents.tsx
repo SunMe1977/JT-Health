@@ -32,7 +32,7 @@ export default function Documents() {
       if (status !== 'ALL' && d.status !== status) return false
       if (
         needle &&
-        !`${d.patientName} ${d.aiProvider} ${d.aiModel}`.toLowerCase().includes(needle)
+        !d.patientName.toLowerCase().includes(needle)
       ) {
         return false
       }
@@ -97,7 +97,7 @@ export default function Documents() {
                   <span className="badge draft">{documentStatusLabel(d.status)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-                  {d.aiProvider}/{d.aiModel} · {formatDateTime(d.createdAt)}
+                  {formatDateTime(d.createdAt)}
                 </div>
                 <div className="row">
                   <Link className="link-btn" to={`/patients/${d.patientId}`}>

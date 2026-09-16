@@ -24,9 +24,9 @@ function isToday(value: string): boolean {
 export default function Dashboard() {
   const { user } = useAuth()
   const ability = defineAbilitiesFor(user)
-  const canReadAudit = ability.can('read', 'Audit')
   const canGenerate = ability.can('generate', 'Document')
   const canCreatePatient = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
+  const isAdmin = user != null && user.role === 'ADMIN'
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([])
   const [drafts, setDrafts] = useState<OpenDocument[]>([])
@@ -62,15 +62,14 @@ export default function Dashboard() {
       .dashboardOpenDocuments()
       .then(setDrafts)
       .catch((e: Error) => setDraftsError(e.message))
-    if (canReadAudit) {
+    if (isAdmin) {
       api.audit(8).then(setAudit).catch((e: Error) => setAuditError(e.message))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canReadAudit])
+  }, [isAdmin])
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
   const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
-  const aiPairs = Array.from(new Set(drafts.map((d) => `${d.aiProvider}/${d.aiModel}`))).sort()
 
   return (
     <>
@@ -186,7 +185,7 @@ export default function Dashboard() {
           AI-Status:{' '}
           {drafts.length === 0
             ? 'keine offenen Entwürfe'
-            : `${aiPairs.join(' · ')} · ${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
+            : `${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
         </p>
       )}
 
@@ -235,8 +234,7 @@ export default function Dashboard() {
                 <div className="timeline-body">
                   <span className="badge pending">Freigabe offen</span>
                   <span>
-                    <Link to={`/patients/${d.patientId}`}>{d.patientName}</Link> · {d.aiProvider}/
-                    {d.aiModel}
+                    <Link to={`/patients/${d.patientId}`}>{d.patientName}</Link>
                   </span>
                 </div>
               </li>
@@ -314,9 +312,6 @@ export default function Dashboard() {
                   <b>{d.patientName}</b>
                 </span>
               </Link>
-              <div className="muted" style={{ fontSize: 12 }}>
-                {d.aiProvider}/{d.aiModel}
-              </div>
             </div>
           ))}
           <div className="row" style={{ marginTop: 10 }}>
@@ -327,8 +322,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {canReadAudit && auditError && <ErrorPanel message={auditError} />}
-      {canReadAudit && audit.length > 0 && (
+      {isAdmin && auditError && <ErrorPanel message={auditError} />}
+      {isAdmin && audit.length > 0 && (
         <>
           <h3 className="section-title">Letzte AI-Aktivitäten</h3>
           <div className="table-scroll">
