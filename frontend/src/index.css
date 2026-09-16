@@ -55,6 +55,7 @@
   --nav-link-hover-text: #047857;
   --nav-active-bg: linear-gradient(135deg, #10b981 0%, #059669 100%);
   --nav-active-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  --nav-sub-active: #047857;
   --side-foot-border: #a7f3d0;
   --side-user-sub: #64748b;
   --side-btn-bg: #ffffff;
@@ -140,6 +141,7 @@
   --nav-link-hover-text: #ffffff;
   --nav-active-bg: #0f766e;
   --nav-active-shadow: none;
+  --nav-sub-active: #99f6e4;
   --side-foot-border: rgba(255, 255, 255, 0.1);
   --side-user-sub: #8fa0b8;
   --side-btn-bg: rgba(255, 255, 255, 0.08);
@@ -726,6 +728,34 @@ td {
 
 .sidebar-section a.active .icon {
   opacity: 1;
+}
+
+.sidebar-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px 27px;
+  padding-left: 10px;
+  border-left: 2px solid var(--primary-border);
+}
+
+.sidebar-sub a {
+  display: block;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nav-link);
+}
+
+.sidebar-sub a:hover {
+  background: var(--nav-link-hover-bg);
+  color: var(--nav-link-hover-text);
+}
+
+.sidebar-sub a.sub-active {
+  color: var(--nav-sub-active);
+  font-weight: 700;
 }
 
 .sidebar-footer {

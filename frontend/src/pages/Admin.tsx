@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { api, roleLabel } from '../api'
 import { useToast, Modal, Icon } from '../ui'
 import type {
@@ -44,6 +45,16 @@ export default function Admin() {
   const [resetPassword, setResetPassword] = useState('')
   const [userBusy, setUserBusy] = useState(false)
   const { notify } = useToast()
+  const location = useLocation()
+
+  // Anker aus dem Sidebar-Untermenue (z. B. /admin#admin-prompts) anspringen.
+  // Laeuft erneut nach dem Datenladen, weil sich die Seitenhoehe aendert.
+  useEffect(() => {
+    if (location.hash) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.hash, users.length, prompts.length])
 
   useEffect(() => {
     Promise.all([
@@ -370,7 +381,7 @@ export default function Admin() {
         </div>
       </div>
 
-      <h3 className="section-title">
+      <h3 className="section-title" id="admin-benutzer">
         <Icon name="users" />
         Benutzer
       </h3>
@@ -496,7 +507,7 @@ export default function Admin() {
         </Modal>
       )}
 
-      <h3 className="section-title">
+      <h3 className="section-title" id="admin-prompts">
         <Icon name="doc" />
         Prompt-Versionen
       </h3>
@@ -664,7 +675,7 @@ export default function Admin() {
         </Modal>
       )}
 
-      <h3 className="section-title">
+      <h3 className="section-title" id="admin-provider">
         <Icon name="sparkles" />
         AI-Provider
       </h3>
@@ -762,7 +773,7 @@ export default function Admin() {
         </table>
       </div>
 
-      <h3 className="section-title">
+      <h3 className="section-title" id="admin-consent">
         <Icon name="shield" />
         Datenschutz & KI-Verarbeitung
       </h3>
@@ -786,7 +797,7 @@ export default function Admin() {
         )}
       </div>
 
-      <h3 className="section-title">
+      <h3 className="section-title" id="admin-evaluation">
         <Icon name="approval" />
         Prompt-Evaluierung & Regression
       </h3>

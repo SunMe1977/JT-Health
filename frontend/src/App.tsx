@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { api, roleLabel } from './api'
 import { useAuth } from './auth'
@@ -30,11 +30,17 @@ function RouteFallback() {
   )
 }
 
+interface NavSubItem {
+  to: string
+  label: string
+}
+
 interface NavItem {
   to: string
   label: string
   icon: IconName
   end?: boolean
+  children?: NavSubItem[]
 }
 
 interface NavSection {
@@ -148,6 +154,7 @@ export default function App() {
   const [navCollapsed, setNavCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
+  const location = useLocation()
 
   // Theme pro Benutzer speichern (Light = Standard).
   useEffect(() => {
@@ -222,7 +229,19 @@ export default function App() {
   // dafuer das org-weite Audit Log (Backend laesst ADMIN auf my-activity nicht zu).
   if (canReadActivity && !canManageAdmin) systemItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
   if (canManageAdmin) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
-  if (canManageAdmin) systemItems.push({ to: '/admin', label: 'Admin', icon: 'shield' })
+  if (canManageAdmin)
+    systemItems.push({
+      to: '/admin',
+      label: 'Admin',
+      icon: 'shield',
+      children: [
+        { to: '/admin#admin-benutzer', label: 'Benutzer' },
+        { to: '/admin#admin-prompts', label: 'Prompt-Versionen' },
+        { to: '/admin#admin-provider', label: 'AI-Provider' },
+        { to: '/admin#admin-consent', label: 'Datenschutz' },
+        { to: '/admin#admin-evaluation', label: 'Regression & Tests' },
+      ],
+    })
   sections.push({ title: 'System', items: systemItems })
 
   return (
@@ -242,16 +261,41 @@ export default function App() {
             <div key={section.title} className="sidebar-section">
               <span aria-hidden="true">{section.title}</span>
               {section.items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  title={item.label}
-                  onClick={() => setMobileNavOpen(false)}
-                >
-                  <Icon name={item.icon} size={17} />
-                  <span className="nav-label">{item.label}</span>
-                </NavLink>
+                <Fragment key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end}
+                    title={item.label}
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    <Icon name={item.icon} size={17} />
+                    <span className="nav-label">{item.label}</span>
+                  </NavLink>
+                  {item.children && (
+                    <div className="sidebar-sub nav-label">
+                      {item.children.map((sub) => (
+                        <Link
+                          key={sub.to}
+                          to={sub.to}
+                          title={sub.label}
+                          onClick={() => setMobileNavOpen(false)}
+                          aria-current={
+                            location.hash !== '' && sub.to.endsWith(location.hash)
+                              ? 'location'
+                              : undefined
+                          }
+                          className={
+                            location.hash !== '' && sub.to.endsWith(location.hash)
+                              ? 'sub-active'
+                              : undefined
+                          }
+                        >
+                          {sub.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </Fragment>
               ))}
             </div>
           ))}
