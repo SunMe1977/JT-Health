@@ -65,10 +65,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  if (!mounted) {
-    return <>{children}</>
-  }
-
+  // Provider immer rendern (auch vor Mount): Kinder wie AppInner rufen
+  // useTheme() auf und wuerden ohne Provider mit einem Throw die ganze
+  // App zerstoeren. Der DOM-Effekt oben bleibt weiterhin auf mounted gated.
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
       {children}

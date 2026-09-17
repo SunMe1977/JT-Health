@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { 
   Search, 
@@ -42,7 +42,10 @@ export function CommandPalette() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { setTheme } = useTheme()
-  const ability = user ? defineAbilitiesFor(user) : null
+  // defineAbilitiesFor erzeugt pro Aufruf eine neue Instanz. Ohne Memo
+  // aendert sich `ability` bei jedem Render, das Effect unten liefe nach
+  // jedem setItems erneut -> infinite render loop (leeres Dashboard).
+  const ability = useMemo(() => (user ? defineAbilitiesFor(user) : null), [user])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

@@ -196,6 +196,18 @@ function GlobalSearch() {
   )
 }
 
+// Modulweit stabil: ein Inline-Array wuerde pro Render eine neue Referenz
+// erzeugen und den Shortcut-Listener bei jedem Render neu registrieren.
+const APP_SHORTCUTS = [
+  { key: 'k', meta: true, description: 'Command Palette öffnen', action: () => {}, preventDefault: true },
+  { key: '/', meta: true, description: 'Globale Suche fokussieren', action: () => {}, preventDefault: true },
+  { key: 'd', meta: true, shift: true, description: 'Dashboard', action: () => {}, preventDefault: true },
+  { key: 'p', meta: true, shift: true, description: 'Patienten', action: () => {}, preventDefault: true },
+  { key: 't', meta: true, shift: true, description: 'Termine', action: () => {}, preventDefault: true },
+  { key: 'a', meta: true, shift: true, description: 'AI Dokumentation', action: () => {}, preventDefault: true },
+  { key: 's', meta: true, shift: true, description: 'Einstellungen', action: () => {}, preventDefault: true },
+]
+
 function AppInner() {
   const { user, loggingOut, logoutError, logout } = useAuth()
   const [navCollapsed, setNavCollapsed] = useState(false)
@@ -205,15 +217,7 @@ function AppInner() {
   const { toasts, dismiss } = useEnhancedToast()
 
   // Keyboard shortcuts
-  useKeyboardShortcuts([
-    { key: 'k', meta: true, description: 'Command Palette öffnen', action: () => {}, preventDefault: true },
-    { key: '/', meta: true, description: 'Globale Suche fokussieren', action: () => {}, preventDefault: true },
-    { key: 'd', meta: true, shift: true, description: 'Dashboard', action: () => {}, preventDefault: true },
-    { key: 'p', meta: true, shift: true, description: 'Patienten', action: () => {}, preventDefault: true },
-    { key: 't', meta: true, shift: true, description: 'Termine', action: () => {}, preventDefault: true },
-    { key: 'a', meta: true, shift: true, description: 'AI Dokumentation', action: () => {}, preventDefault: true },
-    { key: 's', meta: true, shift: true, description: 'Einstellungen', action: () => {}, preventDefault: true },
-  ])
+  useKeyboardShortcuts(APP_SHORTCUTS)
 
   const u = user!
   const ability = defineAbilitiesFor(u)
