@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useState, useEffect, useRef } from 'react'
+import React, { Fragment, Suspense, lazy, useState, useEffect, useRef } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { api, roleLabel } from './api'
@@ -44,9 +44,37 @@ const Settings = lazy(() => import('./pages/Settings'))
 function RouteFallback() {
   return (
     <div className="card" role="status" aria-label="Bereich wird geladen">
-      Bereich wird geladen …
+      <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '24px'}}>
+        <div className="skeleton" style={{width: '40px', height: '40px', borderRadius: '50%'}} />
+        <p style={{margin: 0, color: 'var(--muted)'}}>Bereich wird geladen …</p>
+      </div>
     </div>
   )
+}
+
+class RouteErrorBoundary extends React.Component<
+  { children: React.ReactNode; fallback: React.ReactNode },
+  { hasError: boolean; error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode; fallback: React.ReactNode }) {
+    super(props)
+    this.state = { hasError: false, error: null }
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, error }
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('Route error:', error, errorInfo)
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback
+    }
+    return this.props.children
+  }
 }
 
 interface NavSubItem {
@@ -363,6 +391,7 @@ function AppInner() {
           />
         )}
         <div className="layout">
+            <RouteErrorBoundary fallback={<div className="card error" role="alert">Fehler beim Laden der Seite. <button className="secondary" style={{marginLeft: '12px'}} onClick={() => window.location.reload()}>Neu laden</button></div>}>
             <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -422,6 +451,7 @@ function AppInner() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </Suspense>
+            </RouteErrorBoundary>
         </div>
       </div>
       <CommandPalette />
