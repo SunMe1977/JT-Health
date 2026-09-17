@@ -11,8 +11,11 @@ import Login from './pages/Login'
 import { 
   ThemeProvider, useTheme 
 } from './hooks/useTheme'
-import { 
-  useKeyboardShortcuts 
+import {
+  PageTransition
+} from './hooks/useTransitions'
+import {
+  useKeyboardShortcuts
 } from './hooks/useKeyboardShortcuts'
 import { 
   CommandPalette 
@@ -397,6 +400,7 @@ function AppInner() {
         <div className="layout">
             <RouteErrorBoundary fallback={<div className="card error" role="alert">Fehler beim Laden der Seite. <button className="secondary" style={{marginLeft: '12px'}} onClick={() => window.location.reload()}>Neu laden</button></div>}>
             <Suspense fallback={<RouteFallback />}>
+            <PageTransition>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/patients" element={<Patients />} />
@@ -454,6 +458,7 @@ function AppInner() {
               />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </PageTransition>
             </Suspense>
             </RouteErrorBoundary>
         </div>

@@ -1,22 +1,25 @@
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState } from 'react'
+import { motion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const location = useLocation()
 
+  // Absichtlich NUR Enter-Animation, kein AnimatePresence/Exit:
+  // Exit-Animationen um Suspense herum hielten alte Routen zurueck und
+  // liessen den Lade-Fallback haengen. Wird INNERHALB von Suspense um
+  // <Routes> gelegt: Fallback erscheint sofort beim Laden, der Inhalt
+  // fadet danach ein. Kann nicht suspendieren und nicht haengen.
   return (
-    <AnimatePresence mode="popLayout">
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
-        style={{ width: '100%' }}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={location.pathname}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: 'easeOut' }}
+      style={{ width: '100%' }}
+    >
+      {children}
+    </motion.div>
   )
 }
 
@@ -150,5 +153,3 @@ export function Ripple({ children }: { children: React.ReactNode }) {
     </button>
   )
 }
-
-import { useState } from 'react'
