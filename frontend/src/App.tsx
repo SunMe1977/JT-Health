@@ -12,9 +12,6 @@ import {
   ThemeProvider, useTheme 
 } from './hooks/useTheme'
 import { 
-  PageTransition 
-} from './hooks/useTransitions'
-import { 
   useKeyboardShortcuts 
 } from './hooks/useKeyboardShortcuts'
 import { 
@@ -366,7 +363,6 @@ function AppInner() {
           />
         )}
         <div className="layout">
-          <PageTransition>
             <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -426,7 +422,6 @@ function AppInner() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </Suspense>
-          </PageTransition>
         </div>
       </div>
       <CommandPalette />
