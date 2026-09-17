@@ -1461,6 +1461,17 @@ td {
   gap: 10px;
   z-index: 120;
   max-width: min(360px, 90vw);
+  /* Benachrichtigungen duerfen niemals Klicks schlucken (z. B. Dialog-
+     Buttons darunter, mobil). Nur der Schliessen-Button ist klickbar. */
+  pointer-events: none;
+}
+
+.toasts .toast {
+  pointer-events: none;
+}
+
+.toasts .toast .toast-close {
+  pointer-events: auto;
 }
 
 .toast {

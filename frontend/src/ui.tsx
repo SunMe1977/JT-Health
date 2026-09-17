@@ -204,6 +204,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const notify = useCallback((message: string, kind: Toast['kind'] = 'info') => {
     const id = toastSeq++
     setToasts((list) => [...list.slice(-3), { id, kind, message, createdAt: Date.now() }])
+    // Auto-Dismiss passend zur 4.5s-Progress-Animation: permanente Toasts
+    // wuerden sonst Buttons ueberlagern und Klicks blockieren (E2E/mobile).
+    window.setTimeout(() => {
+      setToasts((list) => list.filter((t) => t.id !== id))
+    }, 4500)
   }, [])
 
 return (
