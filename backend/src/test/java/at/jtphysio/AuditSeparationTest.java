@@ -89,7 +89,7 @@ class AuditSeparationTest {
             .andExpect(status().isOk())
             .andReturn();
         String body = result.getResponse().getContentAsString();
-        // DTO enthaelt nur: action, detail, patientName, createdAt
+        // DTO enthaelt nur: action, detail, patientRef, createdAt
         org.assertj.core.api.Assertions.assertThat(body)
             .doesNotContain("\"model\"")
             .doesNotContain("\"promptVersion\"")

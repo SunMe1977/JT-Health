@@ -200,27 +200,41 @@ export default function AdminUsers() {
                 </span>
               </td>
               <td>
-                <button
-                  className="secondary"
-                  onClick={() => void toggleUserEnabled(u)}
-                >
-                  {u.enabled ? 'Deaktivieren' : 'Aktivieren'}
-                </button>{' '}
-                <button
-                  className="secondary"
-                  onClick={() => setEditUser({ ...u })}
-                >
-                  Bearbeiten
-                </button>{' '}
-                <button
-                  className="secondary"
-                  onClick={() => {
-                    setResetPassword('')
-                    setUserDialog({ type: 'reset', id: u.id, username: u.username })
+                <details
+                  className="actions-menu"
+                  onClick={(e) => {
+                    // Menü nach Aktionswahl schließen (nativ bleibt <details> sonst offen).
+                    const target = e.target as HTMLElement
+                    if (target.closest('button')) {
+                      e.currentTarget.removeAttribute('open')
+                    }
                   }}
                 >
-                  Passwort
-                </button>
+                  <summary aria-label={`Aktionen für ${u.username}`}>Aktionen</summary>
+                  <div className="actions-menu-items">
+                    <button
+                      className="secondary"
+                      onClick={() => void toggleUserEnabled(u)}
+                    >
+                      {u.enabled ? 'Deaktivieren' : 'Aktivieren'}
+                    </button>
+                    <button
+                      className="secondary"
+                      onClick={() => setEditUser({ ...u })}
+                    >
+                      Bearbeiten
+                    </button>
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        setResetPassword('')
+                        setUserDialog({ type: 'reset', id: u.id, username: u.username })
+                      }}
+                    >
+                      Passwort
+                    </button>
+                  </div>
+                </details>
               </td>
             </tr>
           ))}

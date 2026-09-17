@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { normalizeLineBreaks } from './format'
 
 /* ---------- Icons (inline SVG, dekorativ) ---------- */
 
@@ -371,7 +372,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 const CHECK_SECTIONS = ['Befund', 'Behandlung', 'Verlauf', 'Empfehlung']
 
 export function MarkerChecklist({ text }: { text: string | null | undefined }) {
-  const hay = text ?? ''
+  const hay = normalizeLineBreaks(text ?? '')
   return (
     <div className="marker-check">
       <b>Struktur-Check</b>
@@ -393,6 +394,8 @@ export function MarkerChecklist({ text }: { text: string | null | undefined }) {
 
 export function DocCompare({ draft, source }: { draft: string; source: string }) {
   const [mode, setMode] = useState<'draft' | 'source' | 'split'>('draft')
+  const cleanDraft = normalizeLineBreaks(draft)
+  const cleanSource = normalizeLineBreaks(source)
   return (
     <div>
       <div className="view-toggle" role="tablist" aria-label="Ansicht" style={{ margin: '10px 0' }}>
@@ -424,22 +427,22 @@ export function DocCompare({ draft, source }: { draft: string; source: string })
           Vergleich
         </button>
       </div>
-      {mode === 'draft' && <pre className="draft">{draft}</pre>}
+      {mode === 'draft' && <pre className="draft">{cleanDraft}</pre>}
       {mode === 'source' && (
         <>
           <b>Eingabe</b>
-          <pre className="draft">{source}</pre>
+          <pre className="draft">{cleanSource}</pre>
         </>
       )}
       {mode === 'split' && (
         <div className="split">
           <div>
             <b>Eingabe</b>
-            <pre className="draft">{source}</pre>
+            <pre className="draft">{cleanSource}</pre>
           </div>
           <div>
             <b>Entwurf</b>
-            <pre className="draft">{draft}</pre>
+            <pre className="draft">{cleanDraft}</pre>
           </div>
         </div>
       )}

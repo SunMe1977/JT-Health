@@ -92,7 +92,7 @@ export default function Settings() {
           </div>
           <div>
             <dt>Rolle</dt>
-            <dd>{user ? `Rolle: ${roleLabel(user.role)}` : '–'}</dd>
+            <dd>{user ? roleLabel(user.role) : '–'}</dd>
           </div>
           <div>
             <dt>Organisation</dt>
@@ -100,8 +100,7 @@ export default function Settings() {
           </div>
         </dl>
         <p className="muted" style={{ marginBottom: 0 }}>
-          Die Sitzung läuft über HttpOnly-Cookies und wird serverseitig geprüft. Bei
-          Rollenwechsel wende dich an einen Admin.
+          Bei Rollenwechsel wende dich an einen Admin.
         </p>
       </div>
 

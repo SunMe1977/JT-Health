@@ -10,6 +10,12 @@ async function logout(page: Page) {
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible()
 }
 
+async function openRowMenu(page: Page, username: string) {
+  const row = page.locator('tr', { hasText: username })
+  await row.getByText('Aktionen', { exact: true }).click()
+  return row
+}
+
 test.describe('Benutzerverwaltung', () => {
   test('Admin legt Benutzer an, der sich anmelden kann', async ({ page }) => {
     const username = uniqueName('e2e-user')
@@ -33,7 +39,8 @@ test.describe('Benutzerverwaltung', () => {
     await expect(page.locator('tr', { hasText: username })).toContainText('Linz')
 
     // Stammdaten nachtraglich bearbeiten.
-    await page.locator('tr', { hasText: username }).getByRole('button', { name: 'Bearbeiten' }).click()
+    const userRow = await openRowMenu(page, username)
+    await userRow.getByRole('button', { name: 'Bearbeiten' }).click()
     const editDialog = page.getByRole('dialog')
     await editDialog.getByLabel('Telefon').fill('+43 660 000111')
     await editDialog.getByLabel('Straße und Hausnummer').fill('Testgasse 7')
@@ -60,6 +67,7 @@ test.describe('Benutzerverwaltung', () => {
     const row = page.locator('tr', { hasText: username })
     await expect(row).toBeVisible()
 
+    await row.getByText('Aktionen', { exact: true }).click()
     await row.getByRole('button', { name: 'Deaktivieren' }).click()
     // Exakter Badge-Text: wartet den PATCH-Roundtrip ab (Button-Label
     // "Deaktivieren" wuerde als Substring sofort matchen).
@@ -75,7 +83,9 @@ test.describe('Benutzerverwaltung', () => {
     // Aufraeumen: wieder aktivieren
     await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
     await page.goto('/admin/users')
-    await page.locator('tr', { hasText: username }).getByRole('button', { name: 'Aktivieren' }).click()
+    const activeRow = page.locator('tr', { hasText: username })
+    await activeRow.getByText('Aktionen', { exact: true }).click()
+    await activeRow.getByRole('button', { name: 'Aktivieren' }).click()
     await expect(
       page.locator('tr', { hasText: username }).getByText('Aktiv', { exact: true }),
     ).toBeVisible()

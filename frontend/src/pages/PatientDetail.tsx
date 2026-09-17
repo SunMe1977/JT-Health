@@ -4,7 +4,7 @@ import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton } from '../ui'
-import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
+import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import type { Communication, Document, PatientContact, PatientDetail } from '../types'
 
 function isAbort(e: unknown): boolean {
@@ -1004,7 +1004,7 @@ export default function PatientDetail() {
               Dokumentation #{letterDoc.id} · {documentStatusLabel(letterDoc.status)}
               {letterDoc.approvedBy ? ` · freigegeben von ${letterDoc.approvedBy}` : ''}
             </div>
-            <pre className="draft">{letterDoc.content ?? letterDoc.aiDraft}</pre>
+            <pre className="draft">{normalizeLineBreaks(letterDoc.content ?? letterDoc.aiDraft) || '–'}</pre>
             <div className="letter-sign">
               <div>Unterschrift Praxis</div>
               <div>Freigegeben von {letterDoc.approvedBy ?? letterDoc.createdBy ?? '–'}</div>

@@ -106,7 +106,7 @@ export default function Patients() {
         {canCreate && (
           <button onClick={() => setShowNew((v) => !v)} disabled={creating}>
             <Icon name="plus" size={15} />
-            + Neuer Patient
+            Neuer Patient
           </button>
         )}
       </div>

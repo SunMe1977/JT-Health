@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auditActionClass, auditActionLabel, formatDate, formatDateTime } from './format'
+import { auditActionClass, auditActionLabel, formatDate, formatDateTime, normalizeLineBreaks } from './format'
 
 describe('formatDateTime', () => {
   it('formatiert ISO deutsch mit Uhrzeit', () => {
@@ -35,5 +35,21 @@ describe('auditActionClass', () => {
     expect(auditActionClass('DOCUMENT_REJECTED')).toBe('rejected')
     expect(auditActionClass('DOCUMENT_APPROVED')).toBe('approved')
     expect(auditActionClass('LOGIN')).toBe('action')
+  })
+})
+
+describe('normalizeLineBreaks', () => {
+  it('wandelt maskierte Umbrüche in echte um', () => {
+    expect(normalizeLineBreaks('a\\nb\\nc')).toBe('a\nb\nc')
+  })
+
+  it('lässt normale Texte unverändert', () => {
+    expect(normalizeLineBreaks('a\nb')).toBe('a\nb')
+    expect(normalizeLineBreaks('plain')).toBe('plain')
+  })
+
+  it('gibt Leerstring bei null zurück', () => {
+    expect(normalizeLineBreaks(null)).toBe('')
+    expect(normalizeLineBreaks(undefined)).toBe('')
   })
 })

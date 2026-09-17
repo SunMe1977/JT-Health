@@ -63,3 +63,13 @@ const DOCUMENT_STATUS_LABELS: Record<string, string> = {
 export function documentStatusLabel(status: string): string {
   return DOCUMENT_STATUS_LABELS[status] ?? status
 }
+
+/**
+ * Wandelt maskierte Zeilenumbrüche (Backslash + n, wie sie z. B. aus
+ * SQL-Seeds in Backend-Texten landen können) in echte Umbrüche um.
+ * Texte ohne solche Sequenzen bleiben unverändert.
+ */
+export function normalizeLineBreaks(value: string | null | undefined): string {
+  if (value == null) return ''
+  return value.replace(/\\n/g, '\n')
+}

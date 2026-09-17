@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 public record TherapistAuditEntry(
     String action,
     String detail,
-    String patientName,
+    String patientRef,
     LocalDateTime createdAt
 ) {
 }

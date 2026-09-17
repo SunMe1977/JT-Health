@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, waitForEvalRun } from '../api'
+import { normalizeLineBreaks } from '../format'
 import { useToast, Modal, Icon } from '../ui'
 import type { OptimizeSuggestion, PromptDetail, PromptEntry, PromptEvaluation } from '../types'
 
@@ -157,7 +158,7 @@ export default function AdminPrompts() {
             {promptView.active ? 'Aktiv' : 'Inaktiv'} · Erstellt:{' '}
             {promptView.createdAt}
           </p>
-          <pre className="draft">{promptView.content}</pre>
+          <pre className="draft">{normalizeLineBreaks(promptView.content)}</pre>
           <div className="row" style={{ marginTop: 12 }}>
             <button
               className="secondary"
@@ -261,7 +262,7 @@ export default function AdminPrompts() {
                 Modell: {editSuggestion.model ?? '–'} · Berücksichtigte Fehler:{' '}
                 {editSuggestion.failuresConsidered} · Noch nichts gespeichert.
               </p>
-              <pre className="draft">{editSuggestion.suggestion}</pre>
+              <pre className="draft">{normalizeLineBreaks(editSuggestion.suggestion)}</pre>
               <div className="row" style={{ marginTop: 8 }}>
                 <button
                   className="secondary"

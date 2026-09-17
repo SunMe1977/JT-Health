@@ -57,7 +57,7 @@ class AcceptanceAuditTest {
                 .content("{\"username\":\"therapeut\",\"password\":\"fz=yyXBVTQgikjfBE=\"}"))
             .andExpect(status().isOk());
 
-        // LOGIN-Event existiert in my-activity (DTF: action, detail, patientName, createdAt)
+        // LOGIN-Event existiert in my-activity (DTF: action, detail, patientRef, createdAt)
         mockMvc.perform(get("/api/audit/my-activity").with(as("therapeut")))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[?(@.action=='LOGIN')]").exists());

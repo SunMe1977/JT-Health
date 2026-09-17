@@ -122,7 +122,7 @@ class TenantIsolationTest {
         // Jeder Therapeut sieht nur seine eigenen Aktivitten.
         String activityA = mockMvc.perform(get("/api/audit/my-activity").with(as("therapeut")))
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        // DTO enthaelt nur action/detail/patientName/createdAt - kein actor, kein model.
+        // DTO enthaelt nur action/detail/patientRef/createdAt - kein actor, kein model.
         org.assertj.core.api.Assertions.assertThat(activityA).doesNotContain("\"actor\"");
         org.assertj.core.api.Assertions.assertThat(activityA).doesNotContain("\"model\"");
         org.assertj.core.api.Assertions.assertThat(activityA).doesNotContain("therapeutB");

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, waitForEvalRun } from '../api'
+import { normalizeLineBreaks } from '../format'
 import { useToast, Modal, Icon } from '../ui'
 import type { AiModels, EvaluationTestCase, PromptEntry, PromptEvaluation } from '../types'
 
@@ -164,11 +165,11 @@ export default function AdminEvaluations() {
                 </summary>
                 <div>
                   <strong>Meldung (Eingabe):</strong>
-                  <pre className="draft">{t.inputNotes ?? '–'}</pre>
+                  <pre className="draft">{normalizeLineBreaks(t.inputNotes) || '–'}</pre>
                 </div>
                 <div>
                   <strong>Erwartet (Struktur-Marker, Semikolon-separiert):</strong>
-                  <pre className="draft">{t.expectedOutput ?? '–'}</pre>
+                  <pre className="draft">{normalizeLineBreaks(t.expectedOutput) || '–'}</pre>
                 </div>
                 <div>
                   <label htmlFor={`markers-${t.id}`}>
@@ -253,15 +254,15 @@ export default function AdminEvaluations() {
                     )}
                     <div>
                       <strong>Meldung (Eingabe):</strong>
-                      <pre className="draft">{e.inputNotes ?? '–'}</pre>
+                      <pre className="draft">{normalizeLineBreaks(e.inputNotes) || '–'}</pre>
                     </div>
                     <div>
                       <strong>Erwartet (Struktur-Marker):</strong>
-                      <pre className="draft">{e.expectedOutput ?? '–'}</pre>
+                      <pre className="draft">{normalizeLineBreaks(e.expectedOutput) || '–'}</pre>
                     </div>
                     <div>
                       <strong>Vorschlag (KI-Output):</strong>
-                      <pre className="draft">{e.generatedOutput ?? '–'}</pre>
+                      <pre className="draft">{normalizeLineBreaks(e.generatedOutput) || '–'}</pre>
                     </div>
                     {e.note && (
                       <div>

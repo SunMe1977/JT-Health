@@ -34,9 +34,9 @@ test.describe('Demo-Workflow', () => {
     const timeline = page.locator('.timeline')
     await expect(timeline.getByText('KI-Entwurf erstellt').first()).toBeVisible()
     await expect(timeline.getByText('Freigegeben').first()).toBeVisible()
-    // Eigene Aktivitaeten zeigen den Patientennamen (keine ID-Referenz wie im
-    // org-weiten Audit Log). Eigene Eintraege sind die neuesten und damit
-    // immer auf der ersten Seite.
-    await expect(timeline.getByText('Lukas Berger').first()).toBeVisible()
+    // Eigene Aktivitaeten zeigen aus Datenschutzgruenden nur eine
+    // pseudonymisierte Patientenreferenz (keine Klarnamen).
+    // Eigene Eintraege sind die neuesten und damit immer auf der ersten Seite.
+    await expect(timeline.getByText(/Patient #\d+/).first()).toBeVisible()
   })
 })

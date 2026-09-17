@@ -38,7 +38,7 @@ test.describe('Demo-Seiten: Dashboard, Termine, AI-Dokumentation', () => {
     await page.getByPlaceholder(/Patienten suchen/).fill('')
     await expect(page.locator('.patient-card', { hasText: 'Lukas Berger' })).toBeVisible()
 
-    await page.getByRole('button', { name: '+ Neuer Patient' }).click()
+    await page.getByRole('button', { name: 'Neuer Patient', exact: true }).click()
     await page.getByPlaceholder('Vorname').fill('E2E')
     await page.getByPlaceholder('Nachname').fill('Testling')
     await page.getByPlaceholder('Ort', { exact: true }).fill('Graz')
