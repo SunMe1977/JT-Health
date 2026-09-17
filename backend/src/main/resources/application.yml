@@ -44,6 +44,10 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:false}
 
 app:
+  flyway:
+    # Einmaliger Repair-Modus (Checksummen-Mismatch nach Seed-Umbau),
+    # siehe FlywayRepairConfig. Einmalig via ./start.sh --repair-flyway.
+    repair: ${FLYWAY_REPAIR:false}
   ai:
     provider: ${AI_PROVIDER:mock}
     fallback-to-mock: ${AI_FALLBACK_TO_MOCK:false}
