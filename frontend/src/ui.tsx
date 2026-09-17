@@ -27,6 +27,7 @@ export type IconName =
   | 'play'
   | 'sun'
   | 'moon'
+  | 'monitor'
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   home: (
@@ -148,6 +149,13 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />,
+  monitor: (
+    <>
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </>
+  ),
 }
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
@@ -176,6 +184,8 @@ interface Toast {
   id: number
   kind: 'success' | 'error' | 'info'
   message: string
+  createdAt: number
+  paused?: boolean
 }
 
 const ToastContext = createContext<{ notify: (message: string, kind?: Toast['kind']) => void }>({
@@ -193,30 +203,41 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const notify = useCallback((message: string, kind: Toast['kind'] = 'info') => {
     const id = toastSeq++
-    setToasts((list) => [...list.slice(-3), { id, kind, message }])
-    window.setTimeout(() => {
-      setToasts((list) => list.filter((t) => t.id !== id))
-    }, 4500)
+    setToasts((list) => [...list.slice(-3), { id, kind, message, createdAt: Date.now() }])
   }, [])
 
-  return (
+return (
     <ToastContext.Provider value={{ notify }}>
       {children}
       <div className="toasts" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast toast-${t.kind}`} role="status">
-            {t.message}
-            <button
-              className="toast-close"
-              aria-label="Mitteilung schließen"
-              onClick={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
-            >
-              ×
-            </button>
-          </div>
-        ))}
+        {toasts.map((toast) => {
+          const age = Date.now() - toast.createdAt
+          const progress = Math.min(100, (age / 4500) * 100)
+          return (
+            <div
+              key={toast.id}
+              className={`toast toast-${toast.kind}`}
+              role="status"
+              onMouseEnter={() => setToasts((list) => list.map((x) => (x.id === toast.id ? { ...x, paused: true } : x)))}
+              onMouseLeave={() =>
+                setToasts((list) =>
+                  list.map((x) => (x.paused ? { ...x, paused: false } : x))
+                )}
+              >
+                <div className="toast-progress" style={{ width: `${100 - progress}%` }} />
+                <div className="toast-content">{toast.message}</div>
+                <button
+                  className="toast-close"
+                  aria-label="Mitteilung schließen"
+                  onClick={() => setToasts((list) => list.filter((x) => x.id !== toast.id))}
+                >
+                  ×
+                </button>
+              </div>
+            )
+        })}
       </div>
-    </ToastContext.Provider>
+</ToastContext.Provider>
   )
 }
 

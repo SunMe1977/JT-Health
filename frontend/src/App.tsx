@@ -1,4 +1,4 @@
-import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Fragment, Suspense, lazy, useState, useEffect, useRef } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { api, roleLabel } from './api'
@@ -8,6 +8,24 @@ import type { PatientSummary } from './types'
 import Forbidden from './pages/Forbidden'
 import { Datenschutz, Impressum, LegalLayout } from './pages/Legal'
 import Login from './pages/Login'
+import { 
+  ThemeProvider, useTheme 
+} from './hooks/useTheme'
+import { 
+  PageTransition 
+} from './hooks/useTransitions'
+import { 
+  useKeyboardShortcuts 
+} from './hooks/useKeyboardShortcuts'
+import { 
+  CommandPalette 
+} from './components/CommandPalette'
+import { 
+  OnboardingTour, DEFAULT_ONBOARDING_STEPS 
+} from './components/OnboardingTour'
+import { 
+  useEnhancedToast, ToastContainer 
+} from './components/EnhancedToast'
 
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
 // Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
@@ -153,64 +171,27 @@ function GlobalSearch() {
   )
 }
 
-export default function App() {
-  const { user, checking, loggingOut, logoutError, logout } = useAuth()
+function AppInner() {
+  const { user, loggingOut, logoutError, logout } = useAuth()
   const [navCollapsed, setNavCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [theme, setTheme] = useState<'light' | 'dark'>('light')
   const location = useLocation()
+  const { theme, setTheme } = useTheme()
+  const { toasts, dismiss } = useEnhancedToast()
 
-  // Theme pro Benutzer speichern (Light = Standard).
-  useEffect(() => {
-    if (!user) return
-    let saved: string | null = null
-    try {
-      saved = localStorage.getItem(`jt-health-theme:${user.username}`)
-    } catch {
-      saved = null
-    }
-    const next = saved === 'dark' ? 'dark' : 'light'
-    setTheme(next)
-    document.documentElement.dataset.theme = next
-  }, [user])
+  // Keyboard shortcuts
+  useKeyboardShortcuts([
+    { key: 'k', meta: true, description: 'Command Palette öffnen', action: () => {}, preventDefault: true },
+    { key: '/', meta: true, description: 'Globale Suche fokussieren', action: () => {}, preventDefault: true },
+    { key: 'd', meta: true, shift: true, description: 'Dashboard', action: () => {}, preventDefault: true },
+    { key: 'p', meta: true, shift: true, description: 'Patienten', action: () => {}, preventDefault: true },
+    { key: 't', meta: true, shift: true, description: 'Termine', action: () => {}, preventDefault: true },
+    { key: 'a', meta: true, shift: true, description: 'AI Dokumentation', action: () => {}, preventDefault: true },
+    { key: 's', meta: true, shift: true, description: 'Einstellungen', action: () => {}, preventDefault: true },
+  ])
 
-  const toggleTheme = () => {
-    if (!user) return
-    setTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark'
-      document.documentElement.dataset.theme = next
-      try {
-        localStorage.setItem(`jt-health-theme:${user.username}`, next)
-      } catch {
-        /* Storage nicht verfuegbar: Theme gilt nur fuer die Sitzung */
-      }
-      return next
-    })
-  }
-
-  if (checking) {
-    return (
-      <div className="login-wrap">
-        <div className="card">
-          <h1>JT Health – Demo</h1>
-          <p className="muted">Sitzung wird geladen …</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/impressum" element={<LegalLayout><Impressum /></LegalLayout>} />
-        <Route path="/datenschutz" element={<LegalLayout><Datenschutz /></LegalLayout>} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    )
-  }
-
-  const ability = defineAbilitiesFor(user)
+  const u = user!
+  const ability = defineAbilitiesFor(u)
   const canReadActivity = ability.can('read', 'Activity')
   const canManageAdmin = ability.can('manage', 'Admin')
 
@@ -251,7 +232,7 @@ export default function App() {
 
   return (
     <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
-      <aside className="sidebar">
+      <aside className="sidebar" data-tour="sidebar">
         <div className="sidebar-brand">
           <span className="brand-mark" aria-hidden="true">
             JT
@@ -299,43 +280,47 @@ export default function App() {
         </nav>
         <div className="sidebar-footer">
           <div className="sidebar-user">
-            <Avatar name={user.displayName} size={32} />
+            <Avatar name={u.displayName} size={32} />
             <div className="sidebar-user-text">
-              <b>{user.displayName}</b>
+              <b>{u.displayName}</b>
               <span>
-                {roleLabel(user.role)} · {user.organisation}
+                {roleLabel(u.role)} · {u.organisation}
               </span>
             </div>
           </div>
-          <details className="profile-menu">
+          <details className="profile-menu" data-tour="user-menu">
             <summary>Profil & Konto</summary>
             <div className="muted" style={{ padding: '4px 8px' }}>
-              Angemeldet als {user.username} (Rolle: {roleLabel(user.role)})
+              Angemeldet als {u.username} (Rolle: {roleLabel(u.role)})
             </div>
             <Link to="/settings">
               <Icon name="gear" size={13} />
               Einstellungen
             </Link>
           </details>
-          <button
-            className="secondary"
-            aria-label={theme === 'dark' ? 'Zum hellen Design wechseln' : 'Zum dunklen Design wechseln'}
-            aria-pressed={theme === 'dark'}
-            onClick={toggleTheme}
-            title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-          >
-            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
-            <span className="nav-label">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
-          </button>
-          <button
-            className="secondary"
-            aria-label="Abmelden"
-            onClick={() => void logout()}
-            disabled={loggingOut}
-          >
-            <Icon name="logout" size={15} />
-            <span className="nav-label">{loggingOut ? 'Abmelden …' : 'Abmelden'}</span>
-          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <button
+              className="secondary"
+              aria-label={`Aktuell: ${theme === 'system' ? 'System' : theme === 'dark' ? 'Dark' : 'Light'}. Klicken zum Wechseln.`}
+              onClick={() => setTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light')}
+              title={`Theme: ${theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'}`}
+              data-tour="theme-toggle"
+            >
+              <Icon name={theme === 'dark' ? 'sun' : theme === 'light' ? 'moon' : 'monitor'} size={15} />
+              <span className="nav-label">
+                {theme === 'light' ? 'Dark Mode' : theme === 'dark' ? 'System Theme' : 'Light Mode'}
+              </span>
+            </button>
+            <button
+              className="secondary"
+              aria-label="Abmelden"
+              onClick={() => void logout()}
+              disabled={loggingOut}
+            >
+              <Icon name="logout" size={15} />
+              <span className="nav-label">{loggingOut ? 'Abmelden …' : 'Abmelden'}</span>
+            </button>
+          </div>
           <div className="muted" style={{ fontSize: 12, padding: '4px 8px' }}>
             <Link to="/impressum">Impressum</Link> · <Link to="/datenschutz">Datenschutz</Link>
           </div>
@@ -367,10 +352,10 @@ export default function App() {
             <Icon name="menu" size={20} />
           </button>
           <span className="brand">JT Health – Demo</span>
-          <GlobalSearch />
+          <GlobalSearch data-tour="search" />
           <div className="userbox">
-            <span className="role">{roleLabel(user.role)}</span>
-            <span className="muted">{user.displayName}</span>
+            <span className="role">{roleLabel(u.role)}</span>
+            <span className="muted">{u.displayName}</span>
           </div>
         </header>
         {mobileNavOpen && (
@@ -381,67 +366,104 @@ export default function App() {
           />
         )}
         <div className="layout">
-          <Suspense fallback={<RouteFallback />}>
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/patients" element={<Patients />} />
-            <Route path="/patients/:id" element={<PatientDetail />} />
-            <Route path="/appointments" element={<Appointments />} />
-            <Route path="/documents" element={<Documents />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/impressum" element={<Impressum />} />
-            <Route path="/datenschutz" element={<Datenschutz />} />
-            <Route
-              path="/audit"
-              element={canManageAdmin ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
-            />
-            <Route
-              path="/activity"
-              element={
-                canManageAdmin ? (
-                  <Navigate to="/audit" replace />
-                ) : canReadActivity ? (
-                  <MyActivity />
-                ) : (
-                  <Forbidden resource="die Aktivitäten" />
-                )
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                canManageAdmin ? (
-                  <Navigate to="/admin/users" replace />
-                ) : (
-                  <Forbidden resource="den Admin-Bereich" />
-                )
-              }
-            />
-            <Route
-              path="/admin/users"
-              element={canManageAdmin ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
-            />
-            <Route
-              path="/admin/prompts"
-              element={canManageAdmin ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />}
-            />
-            <Route
-              path="/admin/providers"
-              element={canManageAdmin ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />}
-            />
-            <Route
-              path="/admin/consent"
-              element={canManageAdmin ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
-            />
-            <Route
-              path="/admin/evaluations"
-              element={canManageAdmin ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />}
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-          </Suspense>
+          <PageTransition>
+            <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/patients" element={<Patients />} />
+              <Route path="/patients/:id" element={<PatientDetail />} />
+              <Route path="/appointments" element={<Appointments />} />
+              <Route path="/documents" element={<Documents />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/impressum" element={<Impressum />} />
+              <Route path="/datenschutz" element={<Datenschutz />} />
+              <Route
+                path="/audit"
+                element={canManageAdmin ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
+              />
+              <Route
+                path="/activity"
+                element={
+                  canManageAdmin ? (
+                    <Navigate to="/audit" replace />
+                  ) : canReadActivity ? (
+                    <MyActivity />
+                  ) : (
+                    <Forbidden resource="die Aktivitäten" />
+                  )
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  canManageAdmin ? (
+                    <Navigate to="/admin/users" replace />
+                  ) : (
+                    <Forbidden resource="den Admin-Bereich" />
+                  )
+                }
+              />
+              <Route
+                path="/admin/users"
+                element={canManageAdmin ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
+              />
+              <Route
+                path="/admin/prompts"
+                element={canManageAdmin ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />}
+              />
+              <Route
+                path="/admin/providers"
+                element={canManageAdmin ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />}
+              />
+              <Route
+                path="/admin/consent"
+                element={canManageAdmin ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
+              />
+              <Route
+                path="/admin/evaluations"
+                element={canManageAdmin ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />}
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            </Suspense>
+          </PageTransition>
         </div>
       </div>
+      <CommandPalette />
+      <OnboardingTour steps={DEFAULT_ONBOARDING_STEPS} autoStart={false} />
+      <ToastContainer toasts={toasts} onDismiss={dismiss} />
     </div>
+  )
+}
+
+export default function App() {
+  const { user, checking } = useAuth()
+
+  if (checking) {
+    return (
+      <div className="login-wrap">
+        <div className="card">
+          <h1>JT Health – Demo</h1>
+          <p className="muted">Sitzung wird geladen …</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/impressum" element={<LegalLayout><Impressum /></LegalLayout>} />
+        <Route path="/datenschutz" element={<LegalLayout><Datenschutz /></LegalLayout>} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <ThemeProvider>
+      <AppInner />
+    </ThemeProvider>
   )
 }
