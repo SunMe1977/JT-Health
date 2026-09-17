@@ -439,31 +439,25 @@ function AppInner() {
 export default function App() {
   const { user, checking } = useAuth()
 
-  if (checking) {
-    return (
-      <div className="login-wrap">
-        <div className="card">
-          <h1>JT Health – Demo</h1>
-          <p className="muted">Sitzung wird geladen …</p>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/impressum" element={<LegalLayout><Impressum /></LegalLayout>} />
-        <Route path="/datenschutz" element={<LegalLayout><Datenschutz /></LegalLayout>} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    )
-  }
-
   return (
     <ThemeProvider>
-      <AppInner />
+      {checking ? (
+        <div className="login-wrap">
+          <div className="card">
+            <h1>JT Health – Demo</h1>
+            <p className="muted">Sitzung wird geladen …</p>
+          </div>
+        </div>
+      ) : !user ? (
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/impressum" element={<LegalLayout><Impressum /></LegalLayout>} />
+          <Route path="/datenschutz" element={<LegalLayout><Datenschutz /></LegalLayout>} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      ) : (
+        <AppInner />
+      )}
     </ThemeProvider>
   )
 }
