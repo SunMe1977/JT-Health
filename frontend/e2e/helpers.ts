@@ -12,6 +12,7 @@ export async function loginAs(
   await page.waitForURL(/\/$/, { timeout: 30000 })
   // Dashboard-Titel ist fuer alle Rollen und Viewports (Desktop/Mobil) sichtbar
   // (Sidebar-Brand ist mobil per CSS ausgeblendet und daher kein Ready-Signal).
+  await page.waitForSelector('#dashboard-title', { state: 'visible', timeout: 15000 })
   await expect(page.locator('#dashboard-title')).toBeVisible({ timeout: 10000 })
 }
 

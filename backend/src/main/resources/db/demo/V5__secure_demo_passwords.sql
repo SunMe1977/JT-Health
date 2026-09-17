@@ -1,7 +1,7 @@
 -- Nur mit Spring-Profil "demo" aktiv (db/demo).
 
 UPDATE app_user
-SET password_hash = '$2a$10$YpFdoX3SGZc1n8m/0SHQFO0z.ECeS8.KsJuCItSDIpmuEfag91zW.'
+SET password_hash = '$2a$10$w935DkKStvI.Nakbvg.PxuDSFphYzpOshVYiGg803yJ/uaDisw2OK'
 WHERE username = 'admin';
 
 UPDATE app_user
