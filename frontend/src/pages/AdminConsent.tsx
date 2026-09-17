@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Icon } from '../ui'
+import { Icon, Avatar } from '../ui'
 import type { AiConsent } from '../types'
 
 export default function AdminConsent() {
@@ -31,23 +31,36 @@ export default function AdminConsent() {
       </h2>
       <p className="muted">Einwilligung des Mandanten zur Verarbeitung durch externe KI-Provider.</p>
       {error && <div className="error">{error}</div>}
-      <div className="card">
-        {consent && (
+      <div className="card" style={{ maxWidth: 600 }}>
+        {consent ? (
           <>
-            <label>
-              <input
-                type="checkbox"
-                checked={consent.externalAiConsent}
-                onChange={toggleConsent}
-                style={{ width: 'auto', marginRight: 8 }}
-              />
-              Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
-            </label>
-            <p className="muted">
-              Pseudonymisierungs-Modus: {consent.pseudonymizationMode}
-            </p>
-            <p className="muted">Hinweis Datenresidenz: {consent.dataResidencyNote}</p>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
+              <Avatar name="Datenschutz" size={40} />
+              <div style={{ flex: 1 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15 }}>
+                  <input
+                    type="checkbox"
+                    checked={consent.externalAiConsent}
+                    onChange={toggleConsent}
+                    style={{ width: 20, height: 20, accentColor: 'var(--primary)' }}
+                  />
+                  Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
+                </label>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gap: 8, marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+              <div className="field">
+                <label className="field-label">Pseudonymisierungs-Modus</label>
+                <span style={{ color: 'var(--text)', fontWeight: 500 }}>{consent.pseudonymizationMode}</span>
+              </div>
+              <div className="field">
+                <label className="field-label">Hinweis Datenresidenz</label>
+                <span style={{ color: 'var(--text)', fontWeight: 500 }}>{consent.dataResidencyNote}</span>
+              </div>
+            </div>
           </>
+        ) : (
+          <div className="muted">Keine Einstellungsdaten geladen.</div>
         )}
       </div>
     </>

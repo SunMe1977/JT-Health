@@ -6,7 +6,7 @@ import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import DemoPlayer from '../DemoPlayer'
-import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument } from '../types'
+import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument, TherapistAuditEntry } from '../types'
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -30,10 +30,9 @@ export default function Dashboard() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([])
   const [drafts, setDrafts] = useState<OpenDocument[]>([])
-  const [audit, setAudit] = useState<AuditEntry[]>([])
+  const [recentActivity, setRecentActivity] = useState<(AuditEntry | TherapistAuditEntry)[]>([])
+  const [activityError, setActivityError] = useState<string | null>(null)
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null)
-  const [draftsError, setDraftsError] = useState<string | null>(null)
-  const [auditError, setAuditError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
   const [showOnboarding, setShowOnboarding] = useState(
@@ -61,9 +60,12 @@ export default function Dashboard() {
     api
       .dashboardOpenDocuments()
       .then(setDrafts)
-      .catch((e: Error) => setDraftsError(e.message))
+      .catch((e: Error) => setError(e.message))
+    // Recent activity: myActivity for therapists, audit for admins
     if (isAdmin) {
-      api.audit(8).then(setAudit).catch((e: Error) => setAuditError(e.message))
+      api.audit(6).then(setRecentActivity).catch((e: Error) => setActivityError(e.message))
+    } else {
+      api.myActivity(6).then(setRecentActivity).catch((e: Error) => setActivityError(e.message))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin])
@@ -296,66 +298,39 @@ export default function Dashboard() {
         </div>
         <div className="card">
           <b>
-            <span className="dot" aria-hidden="true" />
-            <Icon name="sparkles" />
-            AI Documentation
+            <Icon name="audit" />
+            Aktuelle Aktivitäten
           </b>
-          {draftsError && <ErrorPanel message={draftsError} />}
-          <p className="muted">
-            {summary ? `${summary.openDocuments} Entwürfe warten auf fachliche Prüfung` : 'Entwürfe werden geladen …'}
-          </p>
-          {drafts.slice(0, 3).map((d) => (
-            <div key={d.id} style={{ borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
-              <Link to={`/patients/${d.patientId}`}>
-                <span className="avatar-row">
-                  <Avatar name={d.patientName} size={28} />
-                  <b>{d.patientName}</b>
-                </span>
-              </Link>
-            </div>
-          ))}
+          {activityError && <ErrorPanel message={activityError} />}
+          {recentActivity.length === 0 && <p className="muted">Keine aktuellen Aktivitäten.</p>}
+          {recentActivity.length > 0 && (
+            <ul className="timeline">
+              {recentActivity.map((entry, i) => {
+                const isTherapist = 'patientRef' in entry
+                const patientRef = isTherapist ? entry.patientRef : entry.patientId ? `Patient #${entry.patientId}` : null
+                return (
+                  <li key={isTherapist ? i : entry.id}>
+                    <span className="timeline-time">{formatDateTime(entry.createdAt)}</span>
+                    <div className="timeline-body">
+                      <span className={`badge ${auditActionClass(entry.action)}`}>
+                        {auditActionLabel(entry.action)}
+                      </span>
+                      <span><b>{entry.detail}</b></span>
+                      {patientRef && <span className="muted">· {patientRef}</span>}
+                      {!isTherapist && entry.actor && <span className="muted">· {entry.actor}</span>}
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
           <div className="row" style={{ marginTop: 10 }}>
-            <Link className="link-btn" to="/documents">
-              Entwürfe ansehen →
+            <Link className="link-btn" to={isAdmin ? '/audit' : '/activity'}>
+              {isAdmin ? 'Audit Log ansehen →' : 'Alle Aktivitäten →'}
             </Link>
           </div>
         </div>
       </div>
-
-      {isAdmin && auditError && <ErrorPanel message={auditError} />}
-      {isAdmin && audit.length > 0 && (
-        <>
-          <h3 className="section-title">Letzte AI-Aktivitäten</h3>
-          <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Zeitpunkt</th>
-                <th>Wer</th>
-                <th>Aktion</th>
-                <th>Modell</th>
-                <th>Prompt</th>
-                <th>Patient-ID</th>
-              </tr>
-            </thead>
-            <tbody>
-              {audit.map((entry) => (
-                <tr key={entry.id}>
-                  <td>{formatDateTime(entry.createdAt)}</td>
-                  <td>{entry.actor}</td>
-                  <td>
-                    <span className={`badge ${auditActionClass(entry.action)}`}>{auditActionLabel(entry.action)}</span>
-                  </td>
-                  <td>{entry.model ?? '–'}</td>
-                  <td>{entry.promptVersion ?? '–'}</td>
-                  <td>{entry.patientId ? `Patient #${entry.patientId}` : '–'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </>
-      )}
     </>
   )
 }

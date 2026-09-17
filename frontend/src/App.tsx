@@ -215,38 +215,39 @@ export default function App() {
   const canManageAdmin = ability.can('manage', 'Admin')
 
   const sections: NavSection[] = [
-    { title: 'Dashboard', items: [{ to: '/', label: 'Dashboard', icon: 'home', end: true }] },
     {
-      title: 'Patienten',
+      title: 'Workspace',
       items: [
+        { to: '/', label: 'Dashboard', icon: 'home', end: true },
         { to: '/patients', label: 'Patienten', icon: 'users' },
         { to: '/appointments', label: 'Termine', icon: 'calendar' },
+        { to: '/documents', label: 'AI Dokumentation', icon: 'doc' },
       ],
-    },
-    {
-      title: 'Dokumentation',
-      items: [{ to: '/documents', label: 'AI Dokumentation', icon: 'doc' }],
     },
   ]
-  const systemItems: NavItem[] = [{ to: '/settings', label: 'Einstellungen', icon: 'gear' }]
-  // Eigene Aktivitaeten gibt es nur fuer THERAPIST/MITARBEITER — ADMIN nutzt
-  // dafuer das org-weite Audit Log (Backend laesst ADMIN auf my-activity nicht zu).
-  if (canReadActivity && !canManageAdmin) systemItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
-  if (canManageAdmin) systemItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
-  if (canManageAdmin)
-    systemItems.push({
-      to: '/admin/users',
-      label: 'Admin',
-      icon: 'shield',
-      children: [
-        { to: '/admin/users', label: 'Benutzer' },
-        { to: '/admin/prompts', label: 'Prompt-Versionen' },
-        { to: '/admin/providers', label: 'AI-Provider' },
-        { to: '/admin/consent', label: 'Datenschutz' },
-        { to: '/admin/evaluations', label: 'Regression & Tests' },
-      ],
-    })
-  sections.push({ title: 'System', items: systemItems })
+  const adminItems: NavItem[] = []
+  if (canManageAdmin) {
+    adminItems.push(
+      { to: '/audit', label: 'Audit Log', icon: 'audit' },
+      {
+        to: '/admin/users',
+        label: 'Admin',
+        icon: 'shield',
+        children: [
+          { to: '/admin/users', label: 'Benutzer' },
+          { to: '/admin/prompts', label: 'Prompt-Versionen' },
+          { to: '/admin/providers', label: 'AI-Provider' },
+          { to: '/admin/consent', label: 'Datenschutz' },
+          { to: '/admin/evaluations', label: 'Regression & Tests' },
+        ],
+      }
+    )
+  }
+  if (canReadActivity && !canManageAdmin) {
+    adminItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
+  }
+  adminItems.push({ to: '/settings', label: 'Einstellungen', icon: 'gear' })
+  sections.push({ title: 'Administration', items: adminItems })
 
   return (
     <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>

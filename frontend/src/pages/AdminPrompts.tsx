@@ -177,20 +177,26 @@ export default function AdminPrompts() {
           title={`${promptEdit.name} v${promptEdit.version} bearbeiten`}
           onClose={() => setPromptEdit(null)}
         >
-          <label htmlFor="prompt-name">Name</label>
-          <input
-            id="prompt-name"
-            value={promptEdit.name}
-            maxLength={200}
-            onChange={(e) => setPromptEdit({ ...promptEdit, name: e.target.value })}
-          />
-          <label htmlFor="prompt-content">Inhalt (System-Prompt)</label>
-          <textarea
-            id="prompt-content"
-            rows={12}
-            value={promptEdit.content}
-            onChange={(e) => setPromptEdit({ ...promptEdit, content: e.target.value })}
-          />
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="prompt-name">Name</label>
+              <input
+                id="prompt-name"
+                value={promptEdit.name}
+                maxLength={200}
+                onChange={(e) => setPromptEdit({ ...promptEdit, name: e.target.value })}
+              />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="prompt-content">Inhalt (System-Prompt)</label>
+              <textarea
+                id="prompt-content"
+                rows={12}
+                value={promptEdit.content}
+                onChange={(e) => setPromptEdit({ ...promptEdit, content: e.target.value })}
+              />
+            </div>
+          </div>
           <label>
             <input
               type="checkbox"

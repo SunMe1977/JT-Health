@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, roleLabel } from '../api'
-import { useToast, Modal, Icon } from '../ui'
+import { useToast, Modal, Icon, Avatar } from '../ui'
 import type { AdminUser, UserContact } from '../types'
 
 export default function AdminUsers() {
@@ -161,6 +161,7 @@ export default function AdminUsers() {
         <table>
         <thead>
           <tr>
+            <th></th>
             <th>Benutzername</th>
             <th>Anzeigename</th>
             <th>E-Mail</th>
@@ -175,6 +176,7 @@ export default function AdminUsers() {
         <tbody>
           {users.map((u) => (
             <tr key={u.id}>
+              <td><Avatar name={u.displayName} size={28} /></td>
               <td>{u.username}</td>
               <td>{u.displayName}</td>
               <td>{u.email ?? '–'}</td>
@@ -227,15 +229,17 @@ export default function AdminUsers() {
       </div>
       {userDialog?.type === 'create' && (
         <Modal title="Neuer Benutzer" onClose={() => setUserDialog(null)}>
-          <label htmlFor="new-username">Benutzername</label>
-          <input
-            id="new-username"
-            value={newUsername}
-            onChange={(e) => setNewUsername(e.target.value)}
-            autoComplete="off"
-          />
-          <div className="row">
-            <div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="new-username">Benutzername</label>
+              <input
+                id="new-username"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                autoComplete="off"
+              />
+            </div>
+            <div className="field">
               <label htmlFor="new-firstname">Vorname</label>
               <input
                 id="new-firstname"
@@ -248,7 +252,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="new-lastname">Nachname</label>
               <input
                 id="new-lastname"
@@ -261,20 +265,19 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-          </div>
-          <label htmlFor="new-displayname">Anzeigename</label>
-          <input
-            id="new-displayname"
-            value={newDisplayName}
-            onChange={(e) => {
-              setNewDisplayName(e.target.value)
-              setNewDisplayTouched(true)
-            }}
-            autoComplete="off"
-          />
-          <p className="muted" style={{ marginTop: 4 }}>Wird aus Vor-/Nachname vorgeschlagen, bleibt änderbar.</p>
-          <div className="row">
-            <div>
+            <div className="field">
+              <label htmlFor="new-displayname">Anzeigename</label>
+              <input
+                id="new-displayname"
+                value={newDisplayName}
+                onChange={(e) => {
+                  setNewDisplayName(e.target.value)
+                  setNewDisplayTouched(true)
+                }}
+                autoComplete="off"
+              />
+            </div>
+            <div className="field">
               <label htmlFor="new-email">E-Mail</label>
               <input
                 id="new-email"
@@ -286,7 +289,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="new-phone">Telefon</label>
               <input
                 id="new-phone"
@@ -297,9 +300,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-          </div>
-          <div className="row">
-            <div>
+            <div className="field">
               <label htmlFor="new-street">Straße und Hausnummer</label>
               <input
                 id="new-street"
@@ -310,7 +311,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="new-zip">PLZ</label>
               <input
                 id="new-zip"
@@ -321,7 +322,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="new-city">Ort</label>
               <input
                 id="new-city"
@@ -332,7 +333,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="new-country">Land</label>
               <input
                 id="new-country"
@@ -343,21 +344,26 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
+            <div className="field">
+              <label htmlFor="new-role">Rolle</label>
+              <select id="new-role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
+                <option value="ADMIN">Admin</option>
+                <option value="THERAPIST">Therapeut</option>
+                <option value="MITARBEITER">Mitarbeiter</option>
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="new-password">Passwort</label>
+              <input
+                id="new-password"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                autoComplete="new-password"
+              />
+            </div>
           </div>
-          <label htmlFor="new-role">Rolle</label>
-          <select id="new-role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
-            <option value="ADMIN">Admin</option>
-            <option value="THERAPIST">Therapeut</option>
-            <option value="MITARBEITER">Mitarbeiter</option>
-          </select>
-          <label htmlFor="new-password">Passwort</label>
-          <input
-            id="new-password"
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            autoComplete="new-password"
-          />
+          <p className="muted" style={{ marginTop: 4 }}>Wird aus Vor-/Nachname vorgeschlagen, bleibt änderbar.</p>
           <p className="muted">Mindestens 8 Zeichen. Der Benutzer kann es später selbst ändern.</p>
           <button disabled={userBusy} onClick={() => void createUser()}>
             {userBusy ? 'Wird angelegt …' : 'Benutzer anlegen'}
@@ -366,15 +372,17 @@ export default function AdminUsers() {
       )}
       {editUser && (
         <Modal title={`Benutzer bearbeiten (${editUser.username})`} onClose={() => setEditUser(null)}>
-          <label htmlFor="edit-displayname">Anzeigename</label>
-          <input
-            id="edit-displayname"
-            value={editUser.displayName}
-            onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })}
-            autoComplete="off"
-          />
-          <div className="row">
-            <div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="edit-displayname">Anzeigename</label>
+              <input
+                id="edit-displayname"
+                value={editUser.displayName}
+                onChange={(e) => setEditUser({ ...editUser, displayName: e.target.value })}
+                autoComplete="off"
+              />
+            </div>
+            <div className="field">
               <label htmlFor="edit-firstname">Vorname</label>
               <input
                 id="edit-firstname"
@@ -385,7 +393,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="edit-lastname">Nachname</label>
               <input
                 id="edit-lastname"
@@ -396,9 +404,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-          </div>
-          <div className="row">
-            <div>
+            <div className="field">
               <label htmlFor="edit-email">E-Mail</label>
               <input
                 id="edit-email"
@@ -410,7 +416,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="edit-phone">Telefon</label>
               <input
                 id="edit-phone"
@@ -421,9 +427,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-          </div>
-          <div className="row">
-            <div>
+            <div className="field">
               <label htmlFor="edit-street">Straße und Hausnummer</label>
               <input
                 id="edit-street"
@@ -434,7 +438,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="edit-zip">PLZ</label>
               <input
                 id="edit-zip"
@@ -445,7 +449,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="edit-city">Ort</label>
               <input
                 id="edit-city"
@@ -456,7 +460,7 @@ export default function AdminUsers() {
                 autoComplete="off"
               />
             </div>
-            <div>
+            <div className="field">
               <label htmlFor="edit-country">Land</label>
               <input
                 id="edit-country"

@@ -19,6 +19,10 @@ const emptyContact = (): PatientContact => ({
   emergencyContactPhone: null,
 })
 
+function hasContact(p: PatientSummary): boolean {
+  return !!(p.city || p.phone)
+}
+
 export default function Patients() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -132,112 +136,112 @@ export default function Patients() {
       {showNew && (
         <div className="card" style={{ marginBottom: 16 }}>
           <b>Neuer Patient</b>
-          <div className="row" style={{ marginTop: 8 }}>
-            <label htmlFor="new-first" className="sr-only">
-              Vorname
-            </label>
-            <input
-              id="new-first"
-              placeholder="Vorname"
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-            />
-            <label htmlFor="new-last" className="sr-only">
-              Nachname
-            </label>
-            <input
-              id="new-last"
-              placeholder="Nachname"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-            />
+          <div className="form-grid" style={{ marginTop: 12 }}>
+            <div className="field">
+              <label htmlFor="new-first">Vorname <span className="required">*</span></label>
+              <input
+                id="new-first"
+                placeholder="Vorname"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="new-last">Nachname <span className="required">*</span></label>
+              <input
+                id="new-last"
+                placeholder="Nachname"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
+            </div>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <label htmlFor="new-street" className="sr-only">
-              Straße und Hausnummer
-            </label>
-            <input
-              id="new-street"
-              placeholder="Straße und Hausnummer"
-              value={contact.street ?? ''}
-              onChange={(e) => setContactField('street', e.target.value)}
-            />
-            <label htmlFor="new-zip" className="sr-only">
-              PLZ
-            </label>
-            <input
-              id="new-zip"
-              placeholder="PLZ"
-              value={contact.zipCode ?? ''}
-              onChange={(e) => setContactField('zipCode', e.target.value)}
-              style={{ maxWidth: 120 }}
-            />
-            <label htmlFor="new-city" className="sr-only">
-              Ort
-            </label>
-            <input
-              id="new-city"
-              placeholder="Ort"
-              value={contact.city ?? ''}
-              onChange={(e) => setContactField('city', e.target.value)}
-            />
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="field">
+              <label htmlFor="new-street">Straße und Hausnummer</label>
+              <input
+                id="new-street"
+                placeholder="Straße und Hausnummer"
+                value={contact.street ?? ''}
+                onChange={(e) => setContactField('street', e.target.value)}
+              />
+            </div>
+            <div className="field" style={{ maxWidth: 140 }}>
+              <label htmlFor="new-zip">PLZ</label>
+              <input
+                id="new-zip"
+                placeholder="PLZ"
+                value={contact.zipCode ?? ''}
+                onChange={(e) => setContactField('zipCode', e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="new-city">Ort</label>
+              <input
+                id="new-city"
+                placeholder="Ort"
+                value={contact.city ?? ''}
+                onChange={(e) => setContactField('city', e.target.value)}
+              />
+            </div>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <label htmlFor="new-phone" className="sr-only">
-              Telefon
-            </label>
-            <input
-              id="new-phone"
-              placeholder="Telefon"
-              value={contact.phone ?? ''}
-              onChange={(e) => setContactField('phone', e.target.value)}
-            />
-            <label htmlFor="new-email" className="sr-only">
-              E-Mail
-            </label>
-            <input
-              id="new-email"
-              placeholder="E-Mail"
-              type="email"
-              value={contact.email ?? ''}
-              onChange={(e) => setContactField('email', e.target.value)}
-            />
-            <label htmlFor="new-birthdate" className="sr-only">
-              Geburtsdatum
-            </label>
-            <input
-              id="new-birthdate"
-              type="date"
-              aria-label="Geburtsdatum"
-              value={contact.birthDate ?? ''}
-              onChange={(e) => setContactField('birthDate', e.target.value)}
-            />
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="field">
+              <label htmlFor="new-phone">Telefon</label>
+              <input
+                id="new-phone"
+                placeholder="Telefon"
+                value={contact.phone ?? ''}
+                onChange={(e) => setContactField('phone', e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="new-email">E-Mail</label>
+              <input
+                id="new-email"
+                type="email"
+                placeholder="E-Mail"
+                value={contact.email ?? ''}
+                onChange={(e) => setContactField('email', e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="new-birthdate">Geburtsdatum</label>
+              <input
+                id="new-birthdate"
+                type="date"
+                value={contact.birthDate ?? ''}
+                onChange={(e) => setContactField('birthDate', e.target.value)}
+              />
+            </div>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
-            <label htmlFor="new-emergency-name" className="sr-only">
-              Notfallkontakt Name
-            </label>
-            <input
-              id="new-emergency-name"
-              placeholder="Notfallkontakt (Name)"
-              value={contact.emergencyContactName ?? ''}
-              onChange={(e) => setContactField('emergencyContactName', e.target.value)}
-            />
-            <label htmlFor="new-emergency-phone" className="sr-only">
-              Notfallkontakt Telefon
-            </label>
-            <input
-              id="new-emergency-phone"
-              placeholder="Notfallkontakt (Telefon)"
-              value={contact.emergencyContactPhone ?? ''}
-              onChange={(e) => setContactField('emergencyContactPhone', e.target.value)}
-            />
+          <div className="form-grid" style={{ marginTop: 8 }}>
+            <div className="field">
+              <label htmlFor="new-emergency-name">Notfallkontakt (Name)</label>
+              <input
+                id="new-emergency-name"
+                placeholder="Notfallkontakt (Name)"
+                value={contact.emergencyContactName ?? ''}
+                onChange={(e) => setContactField('emergencyContactName', e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="new-emergency-phone">Notfallkontakt (Telefon)</label>
+              <input
+                id="new-emergency-phone"
+                placeholder="Notfallkontakt (Telefon)"
+                value={contact.emergencyContactPhone ?? ''}
+                onChange={(e) => setContactField('emergencyContactPhone', e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="form-actions" style={{ marginTop: 12 }}>
             <button onClick={create} disabled={creating || !firstName.trim() || !lastName.trim()}>
               <Icon name="plus" size={15} />
               {creating ? 'Wird angelegt …' : 'Anlegen'}
             </button>
           </div>
-          <p className="muted" style={{ marginBottom: 0 }}>
+          <p className="muted" style={{ marginBottom: 0, marginTop: 8 }}>
             Alle Kontaktfelder sind optional und können später ergänzt werden.
           </p>
         </div>
@@ -246,15 +250,18 @@ export default function Patients() {
         <label htmlFor="patient-search" className="sr-only">
           Patienten suchen
         </label>
-        <input
-          id="patient-search"
-          placeholder="🔍 Patienten suchen …"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            load(0, e.target.value)
-          }}
-        />
+        <div className="search-field">
+          <Icon name="search" size={16} />
+          <input
+            id="patient-search"
+            placeholder="Patienten suchen …"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              load(0, e.target.value)
+            }}
+          />
+        </div>
       </div>
       {!loading && rows.length > 0 && (
         <div className="patient-cards">
@@ -266,16 +273,13 @@ export default function Patients() {
                   {p.firstName} {p.lastName}
                 </b>
               </span>
-              <span className="muted" style={{ fontSize: 13 }}>
-                Patient-ID: {p.id}
-              </span>
               {(p.city || p.phone) && (
                 <span className="muted" style={{ fontSize: 13 }}>
                   {[p.city, p.phone].filter(Boolean).join(' · ')}
                 </span>
               )}
-              <span className="muted" style={{ fontSize: 13 }}>
-                Organisation: {p.organisation}
+              <span className={`badge ${hasContact(p) ? 'approved' : 'pending'}`}>
+                {hasContact(p) ? 'Kontakt vorhanden' : 'Kontakt ergänzen'}
               </span>
               <div className="card-foot">
                 <Link className="link-btn" to={`/patients/${p.id}`}>

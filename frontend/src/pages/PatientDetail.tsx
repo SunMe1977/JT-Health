@@ -3,9 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { Avatar, DocCompare, Icon, MarkerChecklist, Modal } from '../ui'
+import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, todayLocal } from '../format'
-import type { AiModels, Communication, Document, PatientContact, PatientDetail } from '../types'
+import type { Communication, Document, PatientContact, PatientDetail } from '../types'
 
 function isAbort(e: unknown): boolean {
   return typeof e === 'object' && e !== null && (e as { name?: string }).name === 'AbortError'
@@ -35,7 +35,6 @@ export default function PatientDetail() {
   const [newNote, setNewNote] = useState('')
 
   const [generating, setGenerating] = useState(false)
-  const [aiModels, setAiModels] = useState<AiModels | null>(null)
   const [selectedModel, setSelectedModel] = useState('')
   const [tab, setTab] = useState<'overview' | 'docs' | 'appointments' | 'comm' | 'history'>('overview')
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
@@ -67,11 +66,11 @@ export default function PatientDetail() {
         if (!isAbort(e)) setLoadError(messageOf(e, 'Patient konnte nicht geladen werden'))
       })
     api.communications(patientId, signal).then(setComms).catch(() => undefined)
-    if (ability.can('generate', 'Document')) {
+    // Only admins need model selection; therapists use default provider
+    if (ability.can('manage', 'Admin')) {
       api
         .aiModels()
         .then((m) => {
-          setAiModels(m)
           setSelectedModel(m.defaultModel)
         })
         .catch(() => undefined)
@@ -91,6 +90,7 @@ export default function PatientDetail() {
     setAppointmentReason('')
     setNewNote('')
     setGenerating(false)
+    setSelectedModel('')
     setActiveDoc(null)
     setEditable(false)
     setDocBusy(false)
@@ -128,7 +128,7 @@ export default function PatientDetail() {
         </div>
       )
     }
-    return <p className="muted">Lade Patient …</p>
+    return <Skeleton lines={6} label="Patient wird geladen" />
   }
 
   const generate = async () => {
@@ -136,10 +136,12 @@ export default function PatientDetail() {
     setGenerating(true)
     setActionError(null)
     try {
+      const isAdmin = user?.role === 'ADMIN'
+      const model = isAdmin ? selectedModel : undefined
       const doc = await api.generateDocument(
         patientId,
         notesInput.trim(),
-        selectedModel || undefined,
+        model,
       )
       setActiveDoc(doc)
       setEditable(false)
@@ -338,15 +340,19 @@ export default function PatientDetail() {
       <Link className="back-link" to="/patients">
         ← Patienten
       </Link>
-      <span className="avatar-row">
-        <Avatar name={`${detail.firstName} ${detail.lastName}`} size={44} />
-        <h2 style={{ margin: 0 }}>
-          {detail.firstName} {detail.lastName}
-        </h2>
-      </span>
-      <p className="muted" style={{ marginTop: -8 }}>
-        Patient-ID: {detail.id} · Organisation: {detail.organisation}
-      </p>
+      <div className="card patient-header" style={{ marginBottom: 16 }}>
+        <span className="avatar-row">
+          <Avatar name={`${detail.firstName} ${detail.lastName}`} size={48} />
+          <div>
+            <h2 style={{ margin: 0 }}>
+              {detail.firstName} {detail.lastName}
+            </h2>
+            <p className="muted" style={{ margin: 4, fontSize: 14 }}>
+              {detail.organisation}
+            </p>
+          </div>
+        </span>
+      </div>
 
       {actionError && (
         <div className="error" role="alert">
@@ -490,10 +496,6 @@ export default function PatientDetail() {
                     {detail.emergencyContactName ?? '–'}
                     {detail.emergencyContactPhone ? ` · ${detail.emergencyContactPhone}` : ''}
                   </dd>
-                </div>
-                <div>
-                  <dt>Organisation</dt>
-                  <dd>{detail.organisation} · ID: {detail.id}</dd>
                 </div>
               </dl>
             ) : (
@@ -643,7 +645,7 @@ export default function PatientDetail() {
             <div className="card ai-gen-card">
               <b>
                 <span className="dot" aria-hidden="true" />
-                AI-Dokumentation <span className="muted">● Ready</span>
+                KI-Dokumentation
               </b>
               <label htmlFor="notes-input">Behandlungsnotizen (Eingabe)</label>
               <textarea
@@ -652,30 +654,6 @@ export default function PatientDetail() {
                 value={notesInput}
                 onChange={(e) => setNotesInput(e.target.value)}
               />
-              {aiModels && aiModels.activeProvider === 'kilo' && aiModels.models.length > 0 && (
-                <>
-                  <label htmlFor="kilo-model-select">KI-Modell (Kilo)</label>
-                  <select
-                    id="kilo-model-select"
-                    value={selectedModel}
-                    onChange={(e) => setSelectedModel(e.target.value)}
-                    style={{ maxWidth: 480 }}
-                  >
-                    {aiModels.models.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                        {m === aiModels.defaultModel ? ' (gespeichert)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  {selectedModel.startsWith('nvidia/') && (
-                    <p className="muted" style={{ margin: '4px 0 0' }}>
-                      Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert
-                      übertragen, keine Klarnamen.
-                    </p>
-                  )}
-                </>
-              )}
               <div className="row" style={{ marginTop: 10 }}>
                 <button onClick={generate} disabled={generating || !notesInput.trim()}>
                   <Icon name="sparkles" size={15} />
@@ -697,27 +675,14 @@ export default function PatientDetail() {
 
           {activeDoc && canGenerate && (
             <div className="card" style={{ marginTop: 16, borderColor: 'var(--primary)' }}>
-              <b>Strukturierter Entwurf</b>{' '}
-              <span className="badge action">✓ Generiert – AI</span>
-              <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                Herkunft: {activeDoc.aiProvider}/{activeDoc.aiModel} · Prompt{' '}
-                {activeDoc.promptVersion ?? '–'}
+              <div className="patient-row">
+                <b>Strukturierter Entwurf</b>
+                <span className="badge action">KI-generiert</span>
               </div>
               <MarkerChecklist text={activeDoc.content ?? activeDoc.aiDraft} />
-              <dl className="meta-grid">
-                <div>
-                  <dt>Provider</dt>
-                  <dd>{activeDoc.aiProvider}</dd>
-                </div>
-                <div>
-                  <dt>Modell</dt>
-                  <dd>{activeDoc.aiModel}</dd>
-                </div>
-                <div>
-                  <dt>Prompt</dt>
-                  <dd>{activeDoc.promptVersion ?? '–'}</dd>
-                </div>
-              </dl>
+              <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+                Erstellt: {formatDateTime(activeDoc.createdAt)} · von {activeDoc.createdBy ?? '–'}
+              </div>
               <textarea
                 aria-label="Entwurfstext"
                 readOnly={!editable}
@@ -760,7 +725,6 @@ export default function PatientDetail() {
                   <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-                  Herkunft: {doc.aiProvider}/{doc.aiModel} · {doc.promptVersion ?? 'ohne Version'} ·{' '}
                   {formatDateTime(doc.createdAt)} · von {doc.createdBy}
                   {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''}
                 </div>
@@ -889,7 +853,7 @@ export default function PatientDetail() {
                   <div className="row" style={{ marginTop: 10 }}>
                     <button onClick={() => sendComm()} disabled={commBusy}>
                       <Icon name="check" size={15} />
-                      Versenden (MOCK)
+                      Versenden (Demo)
                     </button>
                   </div>
                 )}
@@ -924,7 +888,7 @@ export default function PatientDetail() {
                     {c.status === 'APPROVED' && (
                       <button disabled={commBusy} onClick={() => sendComm(c)}>
                         <Icon name="check" size={15} />
-                        Versenden (MOCK)
+                        Versenden (Demo)
                       </button>
                     )}
                   </div>
@@ -949,7 +913,7 @@ export default function PatientDetail() {
                   label: 'Termin',
                   text: `${a.reason ?? 'Termin'} · von ${a.createdBy ?? '–'}`,
                 })),
-                ...detail.documents.map((d) => ({
+...detail.documents.map((d) => ({
                   at: d.createdAt,
                   badge:
                     d.status === 'APPROVED'
@@ -957,8 +921,8 @@ export default function PatientDetail() {
                       : d.status === 'REJECTED'
                         ? ('rejected' as const)
                         : ('pending' as const),
-                  label: `Dokumentation #${d.id} (${documentStatusLabel(d.status)})`,
-                  text: `${d.aiProvider}/${d.aiModel} · von ${d.createdBy ?? '–'}`,
+                  label: `Dokumentation (${documentStatusLabel(d.status)})`,
+                  text: `von ${d.createdBy ?? '–'}`,
                 })),
                 ...detail.notes.map((n) => ({
                   at: n.createdAt,

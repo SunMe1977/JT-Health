@@ -5,6 +5,15 @@ import { documentStatusLabel, formatDateTime } from '../format'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { OpenDocument } from '../types'
 
+function statusBadge(status: string): string {
+  switch (status) {
+    case 'DRAFT': return 'pending'
+    case 'APPROVED': return 'approved'
+    case 'REJECTED': return 'rejected'
+    default: return 'pending'
+  }
+}
+
 export default function Documents() {
   const [rows, setRows] = useState<OpenDocument[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -88,13 +97,13 @@ export default function Documents() {
           )}
           <div className="grid">
             {visible.map((d) => (
-              <div className="card" key={d.id}>
+              <div className="card document-card" key={d.id}>
                 <div className="patient-row">
                   <span className="avatar-row">
                     <Avatar name={d.patientName} size={32} />
                     <b>{d.patientName}</b>
                   </span>
-                  <span className="badge draft">{documentStatusLabel(d.status)}</span>
+                  <span className={statusBadge(d.status)}>{documentStatusLabel(d.status)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
                   {formatDateTime(d.createdAt)}

@@ -111,8 +111,8 @@ export default function AdminEvaluations() {
       <p className="muted">Regression gegen Testfälle ausführen, Marker pflegen, Ergebnisse reviewen.</p>
       {error && <div className="error">{error}</div>}
       <div className="card">
-        <div className="row">
-          <div>
+        <div className="form-grid" style={{ alignItems: 'end' }}>
+          <div className="field">
             <label htmlFor="eval-version">Prompt-Version</label>
             <select
               id="eval-version"
@@ -128,7 +128,7 @@ export default function AdminEvaluations() {
             </select>
           </div>
           {aiModels && aiModels.models.length > 0 && (
-            <div>
+            <div className="field">
               <label htmlFor="eval-model">Modell</label>
               <select
                 id="eval-model"
@@ -145,14 +145,14 @@ export default function AdminEvaluations() {
               </select>
             </div>
           )}
-          <div style={{ alignSelf: 'end' }}>
+          <div className="field">
             <button onClick={() => void runEvaluations()} disabled={evalBusy || selectedVersionId === ''}>
               <Icon name="play" size={14} />
               {evalBusy ? 'Läuft …' : 'Regression gegen alle Testfälle ausführen'}
             </button>
           </div>
         </div>
-        <p className="muted" style={{ marginBottom: 0 }}>
+        <p className="muted" style={{ marginBottom: 0, marginTop: 12 }}>
           Testfälle: {testCases.map((t) => t.title).join(' · ')}
         </p>
         {testCases.length > 0 && (
@@ -310,28 +310,30 @@ export default function AdminEvaluations() {
             }
           }}
         >
-          {dialog.type === 'accept' ? (
-            <>
-              <label htmlFor="eval-note">Begründung (wird mit Reviewer gespeichert)</label>
-              <textarea
-                id="eval-note"
-                value={dialogText}
-                onChange={(e) => setDialogText(e.target.value)}
-                placeholder="Warum ist dieser Output fachlich in Ordnung?"
-              />
-            </>
-          ) : (
-            <>
-              <label htmlFor="eval-score">Qualitätsbewertung (1–5)</label>
-              <input
-                id="eval-score"
-                inputMode="numeric"
-                value={dialogText}
-                onChange={(e) => setDialogText(e.target.value)}
-                placeholder="z. B. 4"
-              />
-            </>
-          )}
+          <div className="form-grid">
+            {dialog.type === 'accept' ? (
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="eval-note">Begründung (wird mit Reviewer gespeichert)</label>
+                <textarea
+                  id="eval-note"
+                  value={dialogText}
+                  onChange={(e) => setDialogText(e.target.value)}
+                  placeholder="Warum ist dieser Output fachlich in Ordnung?"
+                />
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor="eval-score">Qualitätsbewertung (1–5)</label>
+                <input
+                  id="eval-score"
+                  inputMode="numeric"
+                  value={dialogText}
+                  onChange={(e) => setDialogText(e.target.value)}
+                  placeholder="z. B. 4"
+                />
+              </div>
+            )}
+          </div>
           <div className="row" style={{ marginTop: 12 }}>
             <button onClick={confirmDialog} disabled={dialogBusy}>
               <Icon name="check" size={15} />
