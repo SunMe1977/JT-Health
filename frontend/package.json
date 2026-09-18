@@ -14,12 +14,20 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "prepare": "cd .. && node frontend/node_modules/husky/bin.js",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint . --max-warnings 0 && npm run format:check",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{mjs,ts}\" \"e2e/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{mjs,ts}\" \"e2e/**/*.ts\"",
     "bundle:report": "ANALYZE=1 vite build"
+  },
+  "lint-staged": {
+    "src/**/*.{ts,tsx}": ["prettier --write"],
+    "src/**/*.css": ["prettier --write"],
+    "e2e/**/*.ts": ["prettier --write"],
+    "*.ts": ["prettier --write"],
+    "*.{mjs,js,cjs}": ["eslint --max-warnings 0", "prettier --write"]
   },
   "dependencies": {
     "@casl/ability": "^7.0.1",
@@ -62,6 +70,8 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^9.39.5",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.5.1",
     "prettier": "^3.9.8",
     "rollup-plugin-visualizer": "^7.1.1",
     "typescript": "^7.0.2",
