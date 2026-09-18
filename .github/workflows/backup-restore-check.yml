@@ -1,0 +1,56 @@
+name: Backup-Restore-Check
+
+# Wöchentlicher Nachweis, dass Backup UND Restore funktionieren
+# (Quartalsnachweis für Zulassung: Releases dieser Workflow-Runs archivieren).
+# Manuell auslösbar für Ad-hoc-Checks nach Backup-Script-Änderungen.
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+env:
+  DB_PASSWORD: jthealth-ci
+  DB_HOST_PORT: 5432
+  JWT_SECRET: ci-secret-jt-health-2026-bitte-nicht-in-prod-nutzen-abcdef123456
+  SPRING_PROFILES_ACTIVE: postgres,demo
+  AI_PROVIDER: mock
+
+jobs:
+  backup-restore:
+    name: Backup + Prüf-Restore (Scratch-DB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Stack starten
+        run: docker compose up -d --build db backend
+
+      - name: Auf Backend warten
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8095/actuator/health | grep -q '"status":"UP"'; then
+              echo "Backend bereit"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Backend nicht erreichbar"
+          docker compose logs backend
+          exit 1
+
+      - name: Backup erzeugen
+        run: |
+          chmod +x scripts/backup.sh scripts/restore.sh
+          ./scripts/backup.sh /tmp/jt-health-backups
+          ls -la /tmp/jt-health-backups
+
+      - name: Prüf-Restore in Scratch-DB (kein Prod-Eingriff)
+        run: |
+          DUMP=$(ls -t /tmp/jt-health-backups/jthealth-*.dump | head -1)
+          echo "Prüfe Dump: $DUMP"
+          ./scripts/restore.sh "$DUMP"
+
+      - name: Compose-Logs sichern (immer)
+        if: always()
+        run: docker compose logs --no-color backend db | tail -n 50

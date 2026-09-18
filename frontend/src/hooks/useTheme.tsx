@@ -30,7 +30,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!mounted) return
     const root = document.documentElement
-    
+
     const updateTheme = () => {
       let resolved: 'light' | 'dark'
       if (theme === 'system') {
@@ -58,7 +58,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const toggleTheme = useCallback(() => {
-    setThemeState(prev => {
+    setThemeState((prev) => {
       if (prev === 'light') return 'dark'
       if (prev === 'dark') return 'system'
       return 'light'

@@ -25,10 +25,7 @@ export function defineAbilitiesFor(user: LoginResponse | null): AppAbility {
   }
 
   if (user.role === 'ADMIN') {
-    return createMongoAbility<AppAbility>(
-      [{ action: 'manage', subject: 'all' }],
-      { detectSubjectType },
-    )
+    return createMongoAbility<AppAbility>([{ action: 'manage', subject: 'all' }], { detectSubjectType })
   }
 
   const rules: RawRuleOf<AppAbility>[] = [
@@ -39,9 +36,9 @@ export function defineAbilitiesFor(user: LoginResponse | null): AppAbility {
   ]
 
   if (user.role === 'THERAPIST') {
-     rules.push(
-       { action: 'read', subject: 'Activity' },
-       { action: 'create', subject: 'Note' },
+    rules.push(
+      { action: 'read', subject: 'Activity' },
+      { action: 'create', subject: 'Note' },
       { action: 'generate', subject: 'Document' },
       {
         action: ['approve', 'reject'],

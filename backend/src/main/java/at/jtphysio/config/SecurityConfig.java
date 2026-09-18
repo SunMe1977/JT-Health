@@ -21,6 +21,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import at.jtphysio.security.HttpSecurityHeadersFilter;
 import at.jtphysio.security.JwtAuthFilter;
+import at.jtphysio.security.AiCostRateLimitFilter;
 import at.jtphysio.security.AuthRateLimitFilter;
 import at.jtphysio.security.OriginValidationFilter;
 import at.jtphysio.security.RequestIdMdcFilter;
@@ -33,6 +34,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final AuthRateLimitFilter authRateLimitFilter;
+    private final AiCostRateLimitFilter aiCostRateLimitFilter;
     private final RequestIdMdcFilter requestIdMdcFilter;
     private final TenantContextMdcFilter tenantContextMdcFilter;
     private final HttpSecurityHeadersFilter httpSecurityHeadersFilter;
@@ -41,6 +43,7 @@ public class SecurityConfig {
 
     public SecurityConfig(JwtAuthFilter jwtAuthFilter,
                           AuthRateLimitFilter authRateLimitFilter,
+                          AiCostRateLimitFilter aiCostRateLimitFilter,
                           RequestIdMdcFilter requestIdMdcFilter,
                           TenantContextMdcFilter tenantContextMdcFilter,
                           HttpSecurityHeadersFilter httpSecurityHeadersFilter,
@@ -48,6 +51,7 @@ public class SecurityConfig {
                           @Value("${app.cors.allowed-origins}") String allowedOrigins) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.authRateLimitFilter = authRateLimitFilter;
+        this.aiCostRateLimitFilter = aiCostRateLimitFilter;
         this.requestIdMdcFilter = requestIdMdcFilter;
         this.tenantContextMdcFilter = tenantContextMdcFilter;
         this.httpSecurityHeadersFilter = httpSecurityHeadersFilter;
@@ -93,6 +97,9 @@ public class SecurityConfig {
             .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(originValidationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            // Kosten-Limit NACH der Authentifizierung: Key ist der Benutzer,
+            // nicht die (ggf. geteilte) IP. Method-Security greift danach.
+            .addFilterAfter(aiCostRateLimitFilter, JwtAuthFilter.class)
             .addFilterAfter(tenantContextMdcFilter, JwtAuthFilter.class);
         return http.build();
     }
@@ -109,7 +116,7 @@ public class SecurityConfig {
             .map(String::trim).filter(s -> !s.isEmpty()).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Content-Type", "Accept", "X-Requested-With", "X-Request-Id"));
-        config.setExposedHeaders(List.of("X-Request-Id", "X-RateLimit-Remaining", "Retry-After"));
+        config.setExposedHeaders(List.of("X-Request-Id", "X-RateLimit-Remaining", "Retry-After", "X-API-Version"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

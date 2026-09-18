@@ -52,64 +52,78 @@ export function FileUpload({
     return null
   }
 
-  const addFiles = useCallback((newFiles: FileList | File[]) => {
-    const fileArray = Array.from(newFiles)
-    const validFiles: UploadedFile[] = []
+  const addFiles = useCallback(
+    (newFiles: FileList | File[]) => {
+      const fileArray = Array.from(newFiles)
+      const validFiles: UploadedFile[] = []
 
-    for (const file of fileArray) {
-      if (files.length + validFiles.length >= maxFiles) break
+      for (const file of fileArray) {
+        if (files.length + validFiles.length >= maxFiles) break
 
-      const error = validateFile(file)
-      if (error) {
-        // Could add to error state
-        continue
-      }
-
-      const uploadedFile: UploadedFile = {
-        id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        file,
-        progress: 0,
-        status: 'pending',
-      }
-
-      if (showPreviews && file.type.startsWith('image/')) {
-        const reader = new FileReader()
-        reader.onload = e => {
-          setFiles(prev => prev.map(f => f.id === uploadedFile.id ? { ...f, preview: e.target?.result as string } : f))
+        const error = validateFile(file)
+        if (error) {
+          // Could add to error state
+          continue
         }
-        reader.readAsDataURL(file)
+
+        const uploadedFile: UploadedFile = {
+          id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          file,
+          progress: 0,
+          status: 'pending',
+        }
+
+        if (showPreviews && file.type.startsWith('image/')) {
+          const reader = new FileReader()
+          reader.onload = (e) => {
+            setFiles((prev) =>
+              prev.map((f) => (f.id === uploadedFile.id ? { ...f, preview: e.target?.result as string } : f)),
+            )
+          }
+          reader.readAsDataURL(file)
+        }
+
+        validFiles.push(uploadedFile)
       }
 
-      validFiles.push(uploadedFile)
-    }
+      if (validFiles.length > 0) {
+        setFiles((prev) => [...prev, ...validFiles])
+      }
+    },
+    [files.length, maxFiles, maxSize, showPreviews],
+  )
 
-    if (validFiles.length > 0) {
-      setFiles(prev => [...prev, ...validFiles])
-    }
-  }, [files.length, maxFiles, maxSize, showPreviews])
+  const removeFile = useCallback(
+    (id: string) => {
+      const file = files.find((f) => f.id === id)
+      setFiles((prev) => prev.filter((f) => f.id !== id))
+      onRemove?.(file!)
+    },
+    [files, onRemove],
+  )
 
-  const removeFile = useCallback((id: string) => {
-    const file = files.find(f => f.id === id)
-    setFiles(prev => prev.filter(f => f.id !== id))
-    onRemove?.(file!)
-  }, [files, onRemove])
+  const handleDrop = useCallback(
+    (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      setIsDragging(false)
 
-  const handleDrop = useCallback((e: DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setIsDragging(false)
+      if (disabled) return
+      if (e.dataTransfer.files.length > 0) {
+        addFiles(e.dataTransfer.files)
+      }
+    },
+    [addFiles, disabled],
+  )
 
-    if (disabled) return
-    if (e.dataTransfer.files.length > 0) {
-      addFiles(e.dataTransfer.files)
-    }
-  }, [addFiles, disabled])
-
-  const handleDragOver = useCallback((e: DragEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!disabled) setIsDragging(true)
-  }, [disabled])
+  const handleDragOver = useCallback(
+    (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!disabled) setIsDragging(true)
+    },
+    [disabled],
+  )
 
   const handleDragLeave = useCallback((e: DragEvent) => {
     e.preventDefault()
@@ -117,34 +131,45 @@ export function FileUpload({
     setIsDragging(false)
   }, [])
 
-  const handleInputChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      addFiles(e.target.files)
-    }
-    e.target.value = ''
-  }, [addFiles])
+  const handleInputChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      if (e.target.files && e.target.files.length > 0) {
+        addFiles(e.target.files)
+      }
+      e.target.value = ''
+    },
+    [addFiles],
+  )
 
   const handleUpload = useCallback(async () => {
     if (!onUpload || uploading) return
-    const pendingFiles = files.filter(f => f.status === 'pending' || f.status === 'error')
+    const pendingFiles = files.filter((f) => f.status === 'pending' || f.status === 'error')
     if (pendingFiles.length === 0) return
 
     setUploading(true)
     for (const file of pendingFiles) {
-      setFiles(prev => prev.map(f => f.id === file.id ? { ...f, status: 'uploading', progress: 0 } : f))
+      setFiles((prev) => prev.map((f) => (f.id === file.id ? { ...f, status: 'uploading', progress: 0 } : f)))
     }
 
     try {
       await onUpload(pendingFiles)
-      setFiles(prev => prev.map(f => 
-        pendingFiles.some(p => p.id === f.id) ? { ...f, status: 'completed', progress: 100 } : f
-      ))
+      setFiles((prev) =>
+        prev.map((f) =>
+          pendingFiles.some((p) => p.id === f.id) ? { ...f, status: 'completed', progress: 100 } : f,
+        ),
+      )
     } catch (error) {
-      setFiles(prev => prev.map(f => 
-        pendingFiles.some(p => p.id === f.id) 
-          ? { ...f, status: 'error', error: error instanceof Error ? error.message : 'Upload fehlgeschlagen' } 
-          : f
-      ))
+      setFiles((prev) =>
+        prev.map((f) =>
+          pendingFiles.some((p) => p.id === f.id)
+            ? {
+                ...f,
+                status: 'error',
+                error: error instanceof Error ? error.message : 'Upload fehlgeschlagen',
+              }
+            : f,
+        ),
+      )
     } finally {
       setUploading(false)
     }
@@ -187,12 +212,14 @@ export function FileUpload({
           <Upload size={24} />
           <span>Dateien hierher ziehen oder klicken</span>
           {files.length > 0 && (
-            <span className="file-count">{files.length} Datei{files.length !== 1 ? 'en' : ''}</span>
+            <span className="file-count">
+              {files.length} Datei{files.length !== 1 ? 'en' : ''}
+            </span>
           )}
         </div>
         {files.length > 0 && (
           <div className="file-list">
-            {files.map(file => (
+            {files.map((file) => (
               <div key={file.id} className="file-item">
                 {getFileIcon(file.file)}
                 <span>{file.file.name}</span>
@@ -250,7 +277,7 @@ export function FileUpload({
             exit={{ opacity: 0, height: 0 }}
             className="file-list"
           >
-            {files.map(file => (
+            {files.map((file) => (
               <motion.div
                 key={file.id}
                 initial={{ opacity: 0, x: -20 }}
@@ -262,14 +289,14 @@ export function FileUpload({
                   {file.preview ? (
                     <img src={file.preview} alt={file.file.name} />
                   ) : (
-                    <div className="file-icon">
-                      {getFileIcon(file.file)}
-                    </div>
+                    <div className="file-icon">{getFileIcon(file.file)}</div>
                   )}
                 </div>
-                
+
                 <div className="file-info">
-                  <div className="file-name" title={file.file.name}>{file.file.name}</div>
+                  <div className="file-name" title={file.file.name}>
+                    {file.file.name}
+                  </div>
                   <div className="file-meta">
                     <span>{formatFileSize(file.file.size)}</span>
                     {file.status === 'uploading' && (
@@ -298,7 +325,7 @@ export function FileUpload({
                       </>
                     )}
                   </div>
-                  
+
                   {file.status === 'uploading' && (
                     <div className="progress-bar">
                       <motion.div
@@ -313,9 +340,14 @@ export function FileUpload({
 
                 <div className="file-actions">
                   {file.status === 'error' && (
-                    <button 
-                      className="retry-btn" 
-                      onClick={() => { setFiles(prev => prev.map(f => f.id === file.id ? { ...f, status: 'pending' } : f)); handleUpload() }}
+                    <button
+                      className="retry-btn"
+                      onClick={() => {
+                        setFiles((prev) =>
+                          prev.map((f) => (f.id === file.id ? { ...f, status: 'pending' } : f)),
+                        )
+                        handleUpload()
+                      }}
                     >
                       Erneut versuchen
                     </button>
@@ -335,12 +367,12 @@ export function FileUpload({
         </AnimatePresence>
       )}
 
-      {(files.some(f => f.status === 'pending' || f.status === 'error') || uploading) && (
+      {(files.some((f) => f.status === 'pending' || f.status === 'error') || uploading) && (
         <div className="upload-actions">
-          <button 
-            className="btn-primary" 
-            onClick={handleUpload} 
-            disabled={uploading || !files.some(f => f.status === 'pending' || f.status === 'error')}
+          <button
+            className="btn-primary"
+            onClick={handleUpload}
+            disabled={uploading || !files.some((f) => f.status === 'pending' || f.status === 'error')}
           >
             {uploading ? (
               <>
@@ -351,11 +383,7 @@ export function FileUpload({
               'Hochladen'
             )}
           </button>
-          <button 
-            className="btn-secondary" 
-            onClick={() => setFiles([])}
-            disabled={uploading}
-          >
+          <button className="btn-secondary" onClick={() => setFiles([])} disabled={uploading}>
             Alle entfernen
           </button>
         </div>

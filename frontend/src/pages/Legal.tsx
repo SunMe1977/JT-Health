@@ -76,47 +76,47 @@ export function Datenschutz() {
         Datenschutzerklärung (Kurzfassung für die Testphase)
       </h2>
       <p className="muted">
-        Diese Kurzfassung beschreibt die Datenverarbeitung des JT-Health-Prototyps. Sie ersetzt
-        keine Rechtsberatung und ist vor Pilotbetrieb zu finalisieren.
+        Diese Kurzfassung beschreibt die Datenverarbeitung des JT-Health-Prototyps. Sie ersetzt keine
+        Rechtsberatung und ist vor Pilotbetrieb zu finalisieren.
       </p>
       <div className="card">
         <h3>1. Verantwortliche Stelle</h3>
         <p>
-          {LEGAL.praxisName}, {LEGAL.strasse}, {LEGAL.plzOrt} – Kontakt: {LEGAL.email}.
-          Datenschutz: {LEGAL.datenschutzKontakt}
+          {LEGAL.praxisName}, {LEGAL.strasse}, {LEGAL.plzOrt} – Kontakt: {LEGAL.email}. Datenschutz:{' '}
+          {LEGAL.datenschutzKontakt}
         </p>
         <h3>2. Wozu dieses System dient</h3>
         <p>
           Dokumentationsunterstützung für Therapiepraxen: Patienten- und Termindaten verwalten,
-          Behandlungsnotizen erfassen, KI-gestützte Dokumentationsentwürfe erstellen und
-          fachlich freigeben. Jeder Entwurf braucht eine menschliche Freigabe.
+          Behandlungsnotizen erfassen, KI-gestützte Dokumentationsentwürfe erstellen und fachlich freigeben.
+          Jeder Entwurf braucht eine menschliche Freigabe.
         </p>
         <h3>3. Welche Daten verarbeitet werden</h3>
         <ul>
           <li>Patientenstammdaten, Termine, Notizen, Dokumente (Freigabestatus inkl. Prüfer).</li>
           <li>Benutzerkonten (Name, Rolle) und Anmelde-Sitzungen (HttpOnly-Cookies).</li>
           <li>
-            Audit-Log: Wer hat wann was getan (z. B. Login, Entwurf, Freigabe). Einträge sind
-            unveränderbar (append-only) und dienen der Nachvollziehbarkeit.
+            Audit-Log: Wer hat wann was getan (z. B. Login, Entwurf, Freigabe). Einträge sind unveränderbar
+            (append-only) und dienen der Nachvollziehbarkeit.
           </li>
         </ul>
         <h3>4. KI-Verarbeitung und Einwilligung</h3>
         <p>
-          Entwürfe können über externe KI-Provider (z. B. DeepSeek, Kilo) erzeugt werden. Eingaben
-          werden dabei pseudonymisiert (keine Klarnamen). Die Verarbeitung durch externe KI ist
-          pro Mandant einwilligungspflichtig (Einstellungen → KI-Verarbeitung) und im System
-          protokolliert. Ohne Einwilligung steht der Mock-Provider für Tests bereit.
+          Entwürfe können über externe KI-Provider (z. B. DeepSeek, Kilo) erzeugt werden. Eingaben werden
+          dabei pseudonymisiert (keine Klarnamen). Die Verarbeitung durch externe KI ist pro Mandant
+          einwilligungspflichtig (Einstellungen → KI-Verarbeitung) und im System protokolliert. Ohne
+          Einwilligung steht der Mock-Provider für Tests bereit.
         </p>
         <h3>5. Speicherung und Aufbewahrung</h3>
         <p>
           Speicherung in der Praxis-Datenbank (PostgreSQL). Patientenbezogene Inhalte können per
-          Purge-Funktion (DSGVO-Löschkonzept) entfernt werden. Audit-Einträge bleiben aus
-          Nachweisgründen erhalten.
+          Purge-Funktion (DSGVO-Löschkonzept) entfernt werden. Audit-Einträge bleiben aus Nachweisgründen
+          erhalten.
         </p>
         <h3>6. Ihre Rechte</h3>
         <p>
-          Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch
-          sowie Beschwerde bei der Aufsichtsbehörde ({LEGAL.aufsichtsbehoerde}).
+          Auskunft, Berichtigung, Löschung, Einschränkung, Datenübertragbarkeit und Widerspruch sowie
+          Beschwerde bei der Aufsichtsbehörde ({LEGAL.aufsichtsbehoerde}).
         </p>
       </div>
       <PlaceholderNote />

@@ -85,13 +85,13 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
   }
   if (!response.ok) {
     const retryCount = (options as Record<string, unknown>).retryCount as number | undefined
-    const shouldRetry =
-      (response.status === 429 || response.status >= 500) &&
-      (retryCount ?? 0) < 3
+    const shouldRetry = (response.status === 429 || response.status >= 500) && (retryCount ?? 0) < 3
     if (shouldRetry) {
       const retryAfter = response.headers.get('Retry-After')
-      const delayMs = retryAfter ? Math.min(Number(retryAfter) * 1000, 10_000) : 500 * Math.pow(2, retryCount ?? 0)
-      await new Promise(r => setTimeout(r, delayMs))
+      const delayMs = retryAfter
+        ? Math.min(Number(retryAfter) * 1000, 10_000)
+        : 500 * Math.pow(2, retryCount ?? 0)
+      await new Promise((r) => setTimeout(r, delayMs))
       response = await fetch(`/api${path}`, {
         ...options,
         headers,
@@ -136,8 +136,7 @@ export const api = {
     if (q != null && q.trim() !== '') params.set('q', q.trim())
     return request<PageResponse<PatientSummary>>(`/patients?${params.toString()}`)
   },
-  patient: (id: number, signal?: AbortSignal) =>
-    request<PatientDetail>(`/patients/${id}`, { signal }),
+  patient: (id: number, signal?: AbortSignal) => request<PatientDetail>(`/patients/${id}`, { signal }),
   createPatient: (firstName: string, lastName: string, contact?: PatientContact) =>
     request<PatientSummary>('/patients', {
       method: 'POST',
@@ -150,7 +149,10 @@ export const api = {
     }),
 
   addAppointment: (patientId: number, occursAt: string, reason: string) =>
-    request(`/patients/${patientId}/appointments`, { method: 'POST', body: JSON.stringify({ occursAt, reason }) }),
+    request(`/patients/${patientId}/appointments`, {
+      method: 'POST',
+      body: JSON.stringify({ occursAt, reason }),
+    }),
   addNote: (patientId: number, body: string) =>
     request(`/patients/${patientId}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
 
@@ -178,16 +180,25 @@ export const api = {
     if (action != null && action !== '' && action !== 'ALL') params.set('action', action)
     return request<AuditPage>(`/audit?${params.toString()}`)
   },
-  myActivity: (limit?: number) => request<TherapistAuditEntry[]>(`/audit/my-activity${limit != null ? `?limit=${limit}` : ''}`),
+  myActivity: (limit?: number) =>
+    request<TherapistAuditEntry[]>(`/audit/my-activity${limit != null ? `?limit=${limit}` : ''}`),
 
   adminUsers: () => request<AdminUser[]>('/admin/users'),
-  adminCreateUser: (username: string, displayName: string, role: string, password: string, contact?: UserContact) =>
+  adminCreateUser: (
+    username: string,
+    displayName: string,
+    role: string,
+    password: string,
+    contact?: UserContact,
+  ) =>
     request<AdminUser>('/admin/users', {
       method: 'POST',
       body: JSON.stringify({ username, displayName, role, password, contact: contact ?? null }),
     }),
-  adminUpdateUser: (id: number, update: { displayName?: string; role?: string; enabled?: boolean; contact?: UserContact }) =>
-    request<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(update) }),
+  adminUpdateUser: (
+    id: number,
+    update: { displayName?: string; role?: string; enabled?: boolean; contact?: UserContact },
+  ) => request<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(update) }),
   adminResetUserPassword: (id: number, password: string) =>
     request<void>(`/admin/users/${id}/password`, { method: 'POST', body: JSON.stringify({ password }) }),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
@@ -258,7 +269,9 @@ export const api = {
       body: JSON.stringify({ subject, body }),
     }),
   sendCommunication: (patientId: number, communicationId: number) =>
-    request<Communication>(`/patients/${patientId}/communications/${communicationId}/send`, { method: 'POST' }),
+    request<Communication>(`/patients/${patientId}/communications/${communicationId}/send`, {
+      method: 'POST',
+    }),
 }
 
 export const roleLabel = (role: Role) =>

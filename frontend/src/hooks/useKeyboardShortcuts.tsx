@@ -13,20 +13,23 @@ interface Shortcut {
 }
 
 export function useKeyboardShortcuts(shortcuts: Shortcut[], deps: React.DependencyList = []) {
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    for (const shortcut of shortcuts) {
-      const keyMatch = e.key.toLowerCase() === shortcut.key.toLowerCase()
-      const ctrlMatch = !!shortcut.ctrl === (e.ctrlKey || e.metaKey)
-      const shiftMatch = !!shortcut.shift === e.shiftKey
-      const altMatch = !!shortcut.alt === e.altKey
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      for (const shortcut of shortcuts) {
+        const keyMatch = e.key.toLowerCase() === shortcut.key.toLowerCase()
+        const ctrlMatch = !!shortcut.ctrl === (e.ctrlKey || e.metaKey)
+        const shiftMatch = !!shortcut.shift === e.shiftKey
+        const altMatch = !!shortcut.alt === e.altKey
 
-      if (keyMatch && ctrlMatch && shiftMatch && altMatch) {
-        if (shortcut.preventDefault !== false) e.preventDefault()
-        shortcut.action()
-        break
+        if (keyMatch && ctrlMatch && shiftMatch && altMatch) {
+          if (shortcut.preventDefault !== false) e.preventDefault()
+          shortcut.action()
+          break
+        }
       }
-    }
-  }, [shortcuts])
+    },
+    [shortcuts],
+  )
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown)
@@ -35,9 +38,9 @@ export function useKeyboardShortcuts(shortcuts: Shortcut[], deps: React.Dependen
 }
 
 export function useGlobalShortcut(
-  key: string, 
-  callback: () => void, 
-  options: { ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean } = {}
+  key: string,
+  callback: () => void,
+  options: { ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean } = {},
 ) {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -68,14 +71,20 @@ export const DEFAULT_SHORTCUTS = [
   { key: 'Escape', description: 'Dialog schließen / Suche abbrechen', action: () => {} },
 ] as const
 
-export function formatShortcut(shortcut: { key: string; ctrl?: boolean; meta?: boolean; shift?: boolean; alt?: boolean }) {
+export function formatShortcut(shortcut: {
+  key: string
+  ctrl?: boolean
+  meta?: boolean
+  shift?: boolean
+  alt?: boolean
+}) {
   const parts: string[] = []
   const isMac = typeof navigator !== 'undefined' && navigator.platform.includes('Mac')
-  
+
   if (shortcut.ctrl || shortcut.meta) parts.push(isMac ? '⌘' : 'Ctrl')
   if (shortcut.shift) parts.push(isMac ? '⇧' : 'Shift')
   if (shortcut.alt) parts.push(isMac ? '⌥' : 'Alt')
   parts.push(shortcut.key.length === 1 ? shortcut.key.toUpperCase() : shortcut.key)
-  
+
   return parts.join(isMac ? '' : '+')
 }

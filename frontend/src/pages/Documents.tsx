@@ -7,10 +7,14 @@ import type { OpenDocument } from '../types'
 
 function statusBadge(status: string): string {
   switch (status) {
-    case 'DRAFT': return 'pending'
-    case 'APPROVED': return 'approved'
-    case 'REJECTED': return 'rejected'
-    default: return 'pending'
+    case 'DRAFT':
+      return 'pending'
+    case 'APPROVED':
+      return 'approved'
+    case 'REJECTED':
+      return 'rejected'
+    default:
+      return 'pending'
   }
 }
 
@@ -39,10 +43,7 @@ export default function Documents() {
     const needle = query.trim().toLowerCase()
     return rows.filter((d) => {
       if (status !== 'ALL' && d.status !== status) return false
-      if (
-        needle &&
-        !d.patientName.toLowerCase().includes(needle)
-      ) {
+      if (needle && !d.patientName.toLowerCase().includes(needle)) {
         return false
       }
       return true
@@ -92,9 +93,7 @@ export default function Documents() {
               </select>
             </div>
           </div>
-          {visible.length === 0 && (
-            <div className="card muted">Keine Treffer für diese Filter.</div>
-          )}
+          {visible.length === 0 && <div className="card muted">Keine Treffer für diese Filter.</div>}
           <div className="grid">
             {visible.map((d) => (
               <div className="card document-card" key={d.id}>

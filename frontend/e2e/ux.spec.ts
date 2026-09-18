@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { loginAs, openMobileNavIfNeeded } from './helpers'
+import { loginAsRole, openMobileNavIfNeeded } from './helpers'
 
 test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   test('Onboarding ist sichtbar und ausblendbar', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     const onboarding = page.locator('.onboarding')
     await expect(onboarding.getByText('Erste Schritte in der Praxis')).toBeVisible()
     // Auf vollstaendig geladenes Dashboard warten, damit beim Klick
@@ -14,7 +14,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Schnellsuche findet Patienten', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.getByPlaceholder('Schnellsuche …').fill('Lukas')
     const hit = page.locator('.search-results').getByRole('link', { name: 'Lukas Berger' })
     await expect(hit).toBeVisible()
@@ -23,7 +23,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Termine Wochenansicht und zurück zur Liste', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/appointments')
     await expect(page.getByRole('heading', { name: 'Termine' })).toBeVisible()
     await page.getByRole('tab', { name: 'Woche' }).click()
@@ -33,9 +33,12 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Patienten-Verlauf zeigt Timeline', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/patients')
-    await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()
+    await page
+      .locator('.patient-card', { hasText: 'Lukas Berger' })
+      .getByRole('link', { name: 'Details →' })
+      .click()
     await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
     await page.getByRole('tab', { name: 'Verlauf' }).click()
     await expect(page.getByRole('heading', { name: 'Verlauf' })).toBeVisible()
@@ -44,7 +47,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
 
   test('Audit-Filter und CSV-Export', async ({ page }) => {
     // Org-weites Audit Log ist ADMIN-sache (THERAPIST/MITARBEITER nutzen /activity).
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
     await page.goto('/audit')
     await expect(page.getByRole('heading', { name: 'Audit Log' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'CSV exportieren' })).toBeVisible()
@@ -65,7 +68,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Dokumentations-Filter', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/documents')
     await expect(page.getByRole('heading', { name: 'AI Dokumentation' })).toBeVisible()
     await page.getByPlaceholder('Entwürfe durchsuchen …').fill('Lukas Berger')
@@ -75,7 +78,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Einstellungen zeigen Profil und KI-Verarbeitung', async ({ page }) => {
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
     await openMobileNavIfNeeded(page)
     await page.getByRole('link', { name: 'Einstellungen' }).first().click()
     await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
@@ -84,13 +87,13 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('403 für Therapeut im Admin-Bereich', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/admin')
     await expect(page.getByRole('heading', { name: 'Kein Zugriff' })).toBeVisible()
   })
 
   test('KPI-Cards führen in die Bereiche', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.getByRole('link', { name: 'Zu den Patienten' }).click()
     await expect(page).toHaveURL(/\/patients$/)
     await page.goto('/')
@@ -105,19 +108,19 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Patienten-Cards zeigen Avatare', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/patients')
     await expect(page.locator('.patient-card .avatar').first()).toBeVisible()
   })
 
   test('Tagesablauf zeigt den Praxistag', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await expect(page.getByText('Tagesablauf')).toBeVisible()
   })
 
   test('Demo-Fall spielt den Ablauf ab', async ({ page }) => {
     test.setTimeout(120_000)
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.getByRole('button', { name: 'Demo-Fall abspielen' }).click()
     await expect(page.getByText('Demo-Fall abgeschlossen').first()).toBeVisible({ timeout: 60_000 })
     await page.getByRole('link', { name: /Zum Demo-Patienten/ }).click()
@@ -125,7 +128,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Eingabe und Entwurf im Vergleich mit Struktur-Check', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/patients/1')
     await expect(page.getByRole('heading', { name: 'Anna Mayer' })).toBeVisible()
     await page.getByRole('tab', { name: 'Dokumentation' }).click()
@@ -136,7 +139,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Arztbrief lässt sich öffnen und schließen', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await page.goto('/patients/1')
     await page.getByRole('tab', { name: 'Dokumentation' }).click()
     const cards = page.locator('.card', { hasText: 'Dokumentation #' })
@@ -148,7 +151,7 @@ test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
   })
 
   test('Logout beendet die Sitzung', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await openMobileNavIfNeeded(page)
     await page.getByRole('button', { name: 'Abmelden', exact: true }).click()
     await expect(page).toHaveURL(/\/login$/)

@@ -1,32 +1,23 @@
-import React, { Fragment, Suspense, lazy, useState, useEffect, useRef } from 'react'
+import { Fragment, Suspense, lazy, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
-import { api, roleLabel } from './api'
+import { roleLabel } from './api'
 import { useAuth } from './auth'
-import { Avatar, Icon, type IconName } from './ui'
-import type { PatientSummary } from './types'
+import { Avatar, Icon } from './ui'
 import Forbidden from './pages/Forbidden'
 import { Datenschutz, Impressum, LegalLayout } from './pages/Legal'
 import Login from './pages/Login'
-import { 
-  ThemeProvider, useTheme 
-} from './hooks/useTheme'
-import {
-  PageTransition
-} from './hooks/useTransitions'
-import {
-  useKeyboardShortcuts
-} from './hooks/useKeyboardShortcuts'
-import { 
-  CommandPalette 
-} from './components/CommandPalette'
-import { 
-  OnboardingTour, DEFAULT_ONBOARDING_STEPS 
-} from './components/OnboardingTour'
-import {
-  useEnhancedToast, ToastContainer
-} from './components/EnhancedToast'
+import { ThemeProvider, useTheme } from './hooks/useTheme'
+import { PageTransition } from './hooks/useTransitions'
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { CommandPalette } from './components/CommandPalette'
+import { OnboardingTour, DEFAULT_ONBOARDING_STEPS } from './components/OnboardingTour'
+import { useEnhancedToast, ToastContainer } from './components/EnhancedToast'
 import { AppSplash, RouteLoader } from './components/PageLoader'
+import { RouteErrorBoundary } from './components/RouteErrorBoundary'
+import { GlobalSearch } from './components/GlobalSearch'
+import { APP_SHORTCUTS, buildNavSections } from './appNav'
+import { reportError } from './observability'
 
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
 // Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
@@ -49,162 +40,6 @@ function RouteFallback() {
   return <RouteLoader />
 }
 
-class RouteErrorBoundary extends React.Component<
-  { children: React.ReactNode; fallback: React.ReactNode },
-  { hasError: boolean; error: Error | null }
-> {
-  constructor(props: { children: React.ReactNode; fallback: React.ReactNode }) {
-    super(props)
-    this.state = { hasError: false, error: null }
-  }
-
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error }
-  }
-
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('Route error:', error, errorInfo)
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return this.props.fallback
-    }
-    return this.props.children
-  }
-}
-
-interface NavSubItem {
-  to: string
-  label: string
-}
-
-interface NavItem {
-  to: string
-  label: string
-  icon: IconName
-  end?: boolean
-  children?: NavSubItem[]
-}
-
-interface NavSection {
-  title: string
-  items: NavItem[]
-}
-
-function GlobalSearch() {
-  const [query, setQuery] = useState('')
-  const [open, setOpen] = useState(false)
-  const [hits, setHits] = useState<PatientSummary[]>([])
-  const [searching, setSearching] = useState(false)
-  const boxRef = useRef<HTMLDivElement>(null)
-  const seqRef = useRef(0)
-
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => {
-      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [open ])
-
-  // Serverseitige Suche (paginiert, max. 6 Treffer); Sequenznummer
-  // verwirft ueberholte Antworten bei schneller Eingabe.
-  useEffect(() => {
-    const needle = query.trim()
-    if (needle.length < 2) {
-      setHits([])
-      setSearching(false)
-      return
-    }
-    const seq = ++seqRef.current
-    setSearching(true)
-    api
-      .patientsPage(0, 6, needle)
-      .then((r) => {
-        if (seqRef.current === seq) {
-          setHits(r.content)
-          setSearching(false)
-        }
-      })
-      .catch(() => {
-        if (seqRef.current === seq) {
-          setHits([])
-          setSearching(false)
-        }
-      })
-  }, [query ])
-
-  const needle = query.trim()
-
-  return (
-    <div className="topbar-search" ref={boxRef}>
-      <label htmlFor="global-search" className="sr-only">
-        Schnellsuche
-      </label>
-      <input
-        id="global-search"
-        placeholder="Schnellsuche …"
-        value={query}
-        autoComplete="off"
-        onFocus={() => {
-          setOpen(true)
-        }}
-        onChange={(e) => {
-          setQuery(e.target.value)
-          setOpen(true)
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') setOpen(false)
-        }}
-      />
-      {open && needle.length >= 2 && (
-        <div className="search-results">
-          {searching && <span className="search-foot">Suche …</span>}
-          {!searching && hits.length === 0 && (
-            <span className="search-foot">Keine Treffer</span>
-          )}
-          {hits.map((p) => (
-            <Link
-              key={p.id}
-              to={`/patients/${p.id}`}
-              onClick={() => {
-                setOpen(false)
-                setQuery('')
-              }}
-            >
-              {p.firstName} {p.lastName}
-            </Link>
-          ))}
-          <Link
-            className="search-foot"
-            to="/patients"
-            onClick={() => {
-              setOpen(false)
-              setQuery('')
-            }}
-          >
-            Alle Patienten →
-          </Link>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// Modulweit stabil: ein Inline-Array wuerde pro Render eine neue Referenz
-// erzeugen und den Shortcut-Listener bei jedem Render neu registrieren.
-const APP_SHORTCUTS = [
-  { key: 'k', meta: true, description: 'Command Palette öffnen', action: () => {}, preventDefault: true },
-  { key: '/', meta: true, description: 'Globale Suche fokussieren', action: () => {}, preventDefault: true },
-  { key: 'd', meta: true, shift: true, description: 'Dashboard', action: () => {}, preventDefault: true },
-  { key: 'p', meta: true, shift: true, description: 'Patienten', action: () => {}, preventDefault: true },
-  { key: 't', meta: true, shift: true, description: 'Termine', action: () => {}, preventDefault: true },
-  { key: 'a', meta: true, shift: true, description: 'AI Dokumentation', action: () => {}, preventDefault: true },
-  { key: 's', meta: true, shift: true, description: 'Einstellungen', action: () => {}, preventDefault: true },
-]
-
 function AppInner() {
   const { user, loggingOut, logoutError, logout } = useAuth()
   const [navCollapsed, setNavCollapsed] = useState(false)
@@ -221,43 +56,13 @@ function AppInner() {
   const canReadActivity = ability.can('read', 'Activity')
   const canManageAdmin = ability.can('manage', 'Admin')
 
-  const sections: NavSection[] = [
-    {
-      title: 'Workspace',
-      items: [
-        { to: '/', label: 'Dashboard', icon: 'home', end: true },
-        { to: '/patients', label: 'Patienten', icon: 'users' },
-        { to: '/appointments', label: 'Termine', icon: 'calendar' },
-        { to: '/documents', label: 'AI Dokumentation', icon: 'doc' },
-      ],
-    },
-  ]
-  const adminItems: NavItem[] = []
-  if (canManageAdmin) {
-    adminItems.push(
-      { to: '/audit', label: 'Audit Log', icon: 'audit' },
-      {
-        to: '/admin/users',
-        label: 'Admin',
-        icon: 'shield',
-        children: [
-          { to: '/admin/users', label: 'Benutzer' },
-          { to: '/admin/prompts', label: 'Prompt-Versionen' },
-          { to: '/admin/providers', label: 'AI-Provider' },
-          { to: '/admin/consent', label: 'Datenschutz' },
-          { to: '/admin/evaluations', label: 'Regression & Tests' },
-        ],
-      }
-    )
-  }
-  if (canReadActivity && !canManageAdmin) {
-    adminItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
-  }
-  adminItems.push({ to: '/settings', label: 'Einstellungen', icon: 'gear' })
-  sections.push({ title: 'Administration', items: adminItems })
+  const sections = buildNavSections(canManageAdmin, canReadActivity)
 
   return (
     <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
+      <a className="skip-link" href="#main-content">
+        Zum Inhalt springen
+      </a>
       <aside className="sidebar" data-tour="sidebar">
         <div className="sidebar-brand">
           <span className="brand-mark" aria-hidden="true">
@@ -361,7 +166,7 @@ function AppInner() {
         </div>
       </aside>
       <div className="main">
-        <header className="topbar">
+        <header className="topbar" role="banner">
           <button
             className="icon-btn desktop-nav-toggle"
             aria-label={navCollapsed ? 'Navigation einblenden' : 'Navigation ausblenden'}
@@ -378,7 +183,9 @@ function AppInner() {
             <Icon name="menu" size={20} />
           </button>
           <span className="brand">JT Health – Demo</span>
-          <GlobalSearch data-tour="search" />
+          <div data-tour="search" style={{ display: 'contents' }}>
+            <GlobalSearch />
+          </div>
           <div className="userbox">
             <span className="role">{roleLabel(u.role)}</span>
             <span className="muted">{u.displayName}</span>
@@ -391,71 +198,87 @@ function AppInner() {
             onClick={() => setMobileNavOpen(false)}
           />
         )}
-        <div className="layout">
-            <RouteErrorBoundary fallback={<div className="card error" role="alert">Fehler beim Laden der Seite. <button className="secondary" style={{marginLeft: '12px'}} onClick={() => window.location.reload()}>Neu laden</button></div>}>
+        <main className="layout" id="main-content" tabIndex={-1}>
+          <RouteErrorBoundary
+            onError={(error, info) => reportError(error, { componentStack: info.componentStack })}
+            fallback={
+              <div className="card error" role="alert">
+                Fehler beim Laden der Seite.{' '}
+                <button
+                  className="secondary"
+                  style={{ marginLeft: '12px' }}
+                  onClick={() => window.location.reload()}
+                >
+                  Neu laden
+                </button>
+              </div>
+            }
+          >
             <Suspense fallback={<RouteFallback />}>
-            <PageTransition>
-            <Routes>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/patients" element={<Patients />} />
-              <Route path="/patients/:id" element={<PatientDetail />} />
-              <Route path="/appointments" element={<Appointments />} />
-              <Route path="/documents" element={<Documents />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/impressum" element={<Impressum />} />
-              <Route path="/datenschutz" element={<Datenschutz />} />
-              <Route
-                path="/audit"
-                element={canManageAdmin ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
-              />
-              <Route
-                path="/activity"
-                element={
-                  canManageAdmin ? (
-                    <Navigate to="/audit" replace />
-                  ) : canReadActivity ? (
-                    <MyActivity />
-                  ) : (
-                    <Forbidden resource="die Aktivitäten" />
-                  )
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  canManageAdmin ? (
-                    <Navigate to="/admin/users" replace />
-                  ) : (
-                    <Forbidden resource="den Admin-Bereich" />
-                  )
-                }
-              />
-              <Route
-                path="/admin/users"
-                element={canManageAdmin ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
-              />
-              <Route
-                path="/admin/prompts"
-                element={canManageAdmin ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />}
-              />
-              <Route
-                path="/admin/providers"
-                element={canManageAdmin ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />}
-              />
-              <Route
-                path="/admin/consent"
-                element={canManageAdmin ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
-              />
-              <Route
-                path="/admin/evaluations"
-                element={canManageAdmin ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />}
-              />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            </PageTransition>
+              <PageTransition>
+                <Routes>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/patients" element={<Patients />} />
+                  <Route path="/patients/:id" element={<PatientDetail />} />
+                  <Route path="/appointments" element={<Appointments />} />
+                  <Route path="/documents" element={<Documents />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/impressum" element={<Impressum />} />
+                  <Route path="/datenschutz" element={<Datenschutz />} />
+                  <Route
+                    path="/audit"
+                    element={canManageAdmin ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
+                  />
+                  <Route
+                    path="/activity"
+                    element={
+                      canManageAdmin ? (
+                        <Navigate to="/audit" replace />
+                      ) : canReadActivity ? (
+                        <MyActivity />
+                      ) : (
+                        <Forbidden resource="die Aktivitäten" />
+                      )
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      canManageAdmin ? (
+                        <Navigate to="/admin/users" replace />
+                      ) : (
+                        <Forbidden resource="den Admin-Bereich" />
+                      )
+                    }
+                  />
+                  <Route
+                    path="/admin/users"
+                    element={canManageAdmin ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
+                    path="/admin/prompts"
+                    element={canManageAdmin ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
+                    path="/admin/providers"
+                    element={canManageAdmin ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
+                    path="/admin/consent"
+                    element={canManageAdmin ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
+                    path="/admin/evaluations"
+                    element={
+                      canManageAdmin ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />
+                    }
+                  />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </PageTransition>
             </Suspense>
-            </RouteErrorBoundary>
-        </div>
+          </RouteErrorBoundary>
+        </main>
       </div>
       <CommandPalette />
       <OnboardingTour steps={DEFAULT_ONBOARDING_STEPS} autoStart={false} />
@@ -474,8 +297,22 @@ export default function App() {
       ) : !user ? (
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/impressum" element={<LegalLayout><Impressum /></LegalLayout>} />
-          <Route path="/datenschutz" element={<LegalLayout><Datenschutz /></LegalLayout>} />
+          <Route
+            path="/impressum"
+            element={
+              <LegalLayout>
+                <Impressum />
+              </LegalLayout>
+            }
+          />
+          <Route
+            path="/datenschutz"
+            element={
+              <LegalLayout>
+                <Datenschutz />
+              </LegalLayout>
+            }
+          />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       ) : (

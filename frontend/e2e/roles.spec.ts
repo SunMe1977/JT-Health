@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAsRole } from './helpers'
 
 test.describe('Rollen & Zugriff (Frontend)', () => {
   test('Admin sieht Admin-Bereich mit Benutzern, Prompts und Providern', async ({ page }) => {
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
 
     await expect(page.getByRole('banner').getByText('Admin', { exact: true })).toBeVisible()
     // /admin leitet auf die Benutzer-Unterseite um.
@@ -11,7 +11,13 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await expect(page).toHaveURL(/\/admin\/users$/)
     await expect(page.getByRole('heading', { name: 'Benutzer' })).toBeVisible()
     // Untermenue mit allen Admin-Bereichen.
-    for (const label of ['Benutzer', 'Prompt-Versionen', 'AI-Provider', 'Datenschutz', 'Regression & Tests']) {
+    for (const label of [
+      'Benutzer',
+      'Prompt-Versionen',
+      'AI-Provider',
+      'Datenschutz',
+      'Regression & Tests',
+    ]) {
       await expect(page.getByRole('navigation').getByText(label, { exact: true })).toBeVisible()
     }
 
@@ -27,7 +33,7 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
   })
 
   test('Mitarbeiter sieht kein Audit und keine KI-Funktionen', async ({ page }) => {
-    await loginAs(page, 'mitarbeiter', 'PULpCoHMu=a9hnYo8y')
+    await loginAsRole(page, 'mitarbeiter')
 
     await expect(page.getByText('Mitarbeiter', { exact: true })).toBeVisible()
     await expect(page.getByRole('navigation').getByText('Audit Log')).toHaveCount(0)
@@ -38,7 +44,10 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await expect(page.getByText('Login').first()).toBeVisible()
 
     await page.goto('/patients')
-    await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()
+    await page
+      .locator('.patient-card', { hasText: 'Lukas Berger' })
+      .getByRole('link', { name: 'Details →' })
+      .click()
     await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
 
     await expect(page.getByText('AI-Dokumentation')).toHaveCount(0)
@@ -49,7 +58,7 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
   })
 
   test('Therapeut sieht keine Admin-Navigation', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
 
     await expect(page.getByRole('navigation').getByText('Admin', { exact: true })).toHaveCount(0)
   })

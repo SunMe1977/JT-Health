@@ -114,15 +114,15 @@ export default function Patients() {
       {loading && <Skeleton lines={4} label="Patienten werden geladen" />}
       {!loading && (
         <p className="muted" aria-live="polite">
-          {totalElements === 1
-            ? '1 Patient'
-            : `${totalElements} Patienten`}
+          {totalElements === 1 ? '1 Patient' : `${totalElements} Patienten`}
           {searching ? ` für „${needle}“` : ' insgesamt'}
         </p>
       )}
       {!loading && rows.length === 0 && (
         <EmptyState
-          title={totalElements === 0 && !searching ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'}
+          title={
+            totalElements === 0 && !searching ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'
+          }
           hint={
             totalElements === 0 && !searching && canCreate
               ? 'Lege den ersten Patienten an, um zu starten.'
@@ -138,7 +138,9 @@ export default function Patients() {
           <b>Neuer Patient</b>
           <div className="form-grid" style={{ marginTop: 12 }}>
             <div className="field">
-              <label htmlFor="new-first">Vorname <span className="required">*</span></label>
+              <label htmlFor="new-first">
+                Vorname <span className="required">*</span>
+              </label>
               <input
                 id="new-first"
                 placeholder="Vorname"
@@ -147,7 +149,9 @@ export default function Patients() {
               />
             </div>
             <div className="field">
-              <label htmlFor="new-last">Nachname <span className="required">*</span></label>
+              <label htmlFor="new-last">
+                Nachname <span className="required">*</span>
+              </label>
               <input
                 id="new-last"
                 placeholder="Nachname"

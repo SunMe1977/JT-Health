@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { loginAs, openMobileNavIfNeeded } from './helpers'
+import { loginAs, loginAsRole, openMobileNavIfNeeded } from './helpers'
 
 const uniqueName = (prefix: string) =>
   `${prefix}-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
@@ -19,7 +19,7 @@ async function openRowMenu(page: Page, username: string) {
 test.describe('Benutzerverwaltung', () => {
   test('Admin legt Benutzer an, der sich anmelden kann', async ({ page }) => {
     const username = uniqueName('e2e-user')
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
     await page.goto('/admin/users')
     await expect(page.getByRole('heading', { name: 'Benutzer' })).toBeVisible()
 
@@ -54,7 +54,7 @@ test.describe('Benutzerverwaltung', () => {
 
   test('Deaktivierter Benutzer kann sich nicht anmelden', async ({ page }) => {
     const username = uniqueName('e2e-deaktiv')
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
     await page.goto('/admin/users')
 
     await page.getByRole('button', { name: 'Neuer Benutzer' }).click()
@@ -81,19 +81,17 @@ test.describe('Benutzerverwaltung', () => {
     await expect(page.getByRole('alert')).toContainText('Ungueltige Anmeldedaten')
 
     // Aufraeumen: wieder aktivieren
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
     await page.goto('/admin/users')
     const activeRow = page.locator('tr', { hasText: username })
     await activeRow.getByText('Aktionen', { exact: true }).click()
     await activeRow.getByRole('button', { name: 'Aktivieren' }).click()
-    await expect(
-      page.locator('tr', { hasText: username }).getByText('Aktiv', { exact: true }),
-    ).toBeVisible()
+    await expect(page.locator('tr', { hasText: username }).getByText('Aktiv', { exact: true })).toBeVisible()
   })
 
   test('Benutzer aendert eigenes Passwort in den Einstellungen', async ({ page }) => {
     const username = uniqueName('e2e-passwort')
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
     await page.goto('/admin/users')
 
     await page.getByRole('button', { name: 'Neuer Benutzer' }).click()

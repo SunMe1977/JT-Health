@@ -8,7 +8,7 @@ keine Konformitätsaussage (kein „MDR-/DSGVO-konform“).
 Modularer Monolith (keine Microservices):
 
 ```
-Browser (React/Vite/TS, nginx) ──same-origin /api──▶ Spring Boot 3.5 (Java 25)
+Browser (React/Vite/TS, nginx) ──same-origin /api──▶ Spring Boot 3.5 (Java 21)
                                                             │ Flyway
                                                             ▼
                                                       PostgreSQL 17
@@ -19,7 +19,7 @@ Externe KI (Kilo Gateway / DeepSeek, OpenAI-kompatibel) ◀──┘ nur via Bac
 | Bereich | Technik |
 |---|---|
 | Frontend | React + Vite + TypeScript (`frontend/`), nginx-Proxy `/api → backend:8080` |
-| Backend | Java 25, Spring Boot 3.5, Spring Security, JPA/Hibernate (`backend/`) |
+| Backend | Java 21, Spring Boot 3.5, Spring Security, JPA/Hibernate (`backend/`) |
 | DB | PostgreSQL 17, Flyway (`db/migration` = Schema+Referenz; `db/demo` = nur Profil `demo`) |
 | KI | Provider-Abstraktion `DocumentAiClient`: `mock` / `deepseek` / `kilo` |
 | API-Doku | springdoc OpenAPI (Default **aus**: `SWAGGER_ENABLED=false`) |

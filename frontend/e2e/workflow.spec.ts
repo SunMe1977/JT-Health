@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAsRole } from './helpers'
 
 test.describe('Demo-Workflow', () => {
   test('Therapeut: Login -> Dashboard -> Patient -> AI-Entwurf -> Freigabe -> Audit', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
     await expect(page.getByText('Therapeut', { exact: true })).toBeVisible()
     await expect(page.locator('.stat .value').first()).toBeVisible()
 
@@ -15,9 +15,11 @@ test.describe('Demo-Workflow', () => {
     await expect(page.getByRole('heading', { name: 'Lukas Berger' })).toBeVisible()
     await page.getByRole('tab', { name: 'Dokumentation' }).click()
 
-    await page.getByPlaceholder(/z\. B\.: Patient klagt/).fill(
-      'Patient klagt über Schmerzen im unteren Rücken beim Heben. Heute Mobilisation der LWS und Kräftigung der Rumpfmuskulatur durchgeführt. Verträgt Übungen gut.',
-    )
+    await page
+      .getByPlaceholder(/z\. B\.: Patient klagt/)
+      .fill(
+        'Patient klagt über Schmerzen im unteren Rücken beim Heben. Heute Mobilisation der LWS und Kräftigung der Rumpfmuskulatur durchgeführt. Verträgt Übungen gut.',
+      )
     await page.getByRole('button', { name: 'Dokumentationsentwurf erstellen' }).click()
 
     const draftPanel = page.locator('.card', { hasText: 'Strukturierter Entwurf' })

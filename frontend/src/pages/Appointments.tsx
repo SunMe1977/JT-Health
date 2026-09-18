@@ -122,9 +122,7 @@ export default function Appointments() {
                     </td>
                     <td className="muted">{a.reason ?? '–'}</td>
                     <td>
-                      <span className={`badge ${past ? 'approved' : 'pending'}`}>
-                        {past ? '✓' : 'Offen'}
-                      </span>
+                      <span className={`badge ${past ? 'approved' : 'pending'}`}>{past ? '✓' : 'Offen'}</span>
                     </td>
                   </tr>
                 )

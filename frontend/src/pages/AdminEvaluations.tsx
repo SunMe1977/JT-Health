@@ -47,7 +47,9 @@ export default function AdminEvaluations() {
       }
       const list = await api.evalList()
       setEvaluations(list)
-      const passed = list.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length
+      const passed = list.filter(
+        (e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED',
+      ).length
       notify(`Regression abgeschlossen: ${passed} bestanden`, 'success')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
@@ -123,7 +125,8 @@ export default function AdminEvaluations() {
             >
               {prompts.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} v{p.version}{p.active ? ' (aktiv)' : ''}
+                  {p.name} v{p.version}
+                  {p.active ? ' (aktiv)' : ''}
                 </option>
               ))}
             </select>
@@ -180,12 +183,10 @@ export default function AdminEvaluations() {
                     rows={2}
                     style={{ minHeight: 48 }}
                     value={markerDrafts[t.id] ?? t.expectedOutput ?? ''}
-                    onChange={(e) =>
-                      setMarkerDrafts((d) => ({ ...d, [t.id]: e.target.value }))
-                    }
+                    onChange={(e) => setMarkerDrafts((d) => ({ ...d, [t.id]: e.target.value }))}
                   />
                   <div className="row" style={{ marginTop: 8 }}>
-                      <button
+                    <button
                       className="secondary"
                       disabled={markerSaving === t.id}
                       onClick={() => saveTestCaseMarkers(t.id)}
@@ -204,100 +205,100 @@ export default function AdminEvaluations() {
       {evaluations.length > 0 && (
         <div className="table-scroll">
           <table data-testid="evaluations-table">
-          <thead>
-            <tr>
-              <th>Testfall</th>
-              <th>Modell</th>
-              <th>Regression</th>
-              <th>Score</th>
-              <th>Reviewer</th>
-              <th>Meldung / Vorschlag</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {evaluations.map((e) => (
-              <tr key={e.id}>
-                <td>
-                  {e.testKey ?? `#${e.testCaseId}`}
-                  {e.title ? ` – ${e.title}` : ''}
-                </td>
-                <td>{e.model ?? '–'}</td>
-                <td>
-                  <span
-                    className={`badge ${e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED' ? 'approved' : 'rejected'}`}
-                  >
-                    {e.regressionStatus ?? '–'}
-                  </span>
-                  {e.regressionStatus === 'FAIL' && e.missingMarkers && e.missingMarkers.length > 0 && (
-                    <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
-                      Fehlt: {e.missingMarkers.join(' · ')}
-                    </div>
-                  )}
-                </td>
-                <td>{e.manualScore ?? '–'}</td>
-                <td>{e.reviewer ?? '–'}</td>
-                <td>
-                  <details open={e.regressionStatus === 'FAIL'}>
-                    <summary>Anzeigen</summary>
+            <thead>
+              <tr>
+                <th>Testfall</th>
+                <th>Modell</th>
+                <th>Regression</th>
+                <th>Score</th>
+                <th>Reviewer</th>
+                <th>Meldung / Vorschlag</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {evaluations.map((e) => (
+                <tr key={e.id}>
+                  <td>
+                    {e.testKey ?? `#${e.testCaseId}`}
+                    {e.title ? ` – ${e.title}` : ''}
+                  </td>
+                  <td>{e.model ?? '–'}</td>
+                  <td>
+                    <span
+                      className={`badge ${e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED' ? 'approved' : 'rejected'}`}
+                    >
+                      {e.regressionStatus ?? '–'}
+                    </span>
+                    {e.regressionStatus === 'FAIL' && e.missingMarkers && e.missingMarkers.length > 0 && (
+                      <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
+                        Fehlt: {e.missingMarkers.join(' · ')}
+                      </div>
+                    )}
+                  </td>
+                  <td>{e.manualScore ?? '–'}</td>
+                  <td>{e.reviewer ?? '–'}</td>
+                  <td>
+                    <details open={e.regressionStatus === 'FAIL'}>
+                      <summary>Anzeigen</summary>
+                      {e.regressionStatus === 'FAIL' && (
+                        <div>
+                          <strong>Fehlende Struktur-Marker:</strong>
+                          <pre className="draft">
+                            {(e.missingMarkers && e.missingMarkers.length > 0
+                              ? e.missingMarkers.join('\n')
+                              : '–') +
+                              '\n\nDer KI-Output enthaelt nicht alle erwarteten Abschnitte. ' +
+                              'Tipp: Prompt schaerfen oder Testfall-Marker anpassen.'}
+                          </pre>
+                        </div>
+                      )}
+                      <div>
+                        <strong>Meldung (Eingabe):</strong>
+                        <pre className="draft">{normalizeLineBreaks(e.inputNotes) || '–'}</pre>
+                      </div>
+                      <div>
+                        <strong>Erwartet (Struktur-Marker):</strong>
+                        <pre className="draft">{normalizeLineBreaks(e.expectedOutput) || '–'}</pre>
+                      </div>
+                      <div>
+                        <strong>Vorschlag (KI-Output):</strong>
+                        <pre className="draft">{normalizeLineBreaks(e.generatedOutput) || '–'}</pre>
+                      </div>
+                      {e.note && (
+                        <div>
+                          <strong>Notiz:</strong> {e.note}
+                        </div>
+                      )}
+                    </details>
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
                     {e.regressionStatus === 'FAIL' && (
-                      <div>
-                        <strong>Fehlende Struktur-Marker:</strong>
-                        <pre className="draft">
-                          {(e.missingMarkers && e.missingMarkers.length > 0
-                            ? e.missingMarkers.join('\n')
-                            : '–') +
-                            '\n\nDer KI-Output enthaelt nicht alle erwarteten Abschnitte. ' +
-                            'Tipp: Prompt schaerfen oder Testfall-Marker anpassen.'}
-                        </pre>
-                      </div>
-                    )}
-                    <div>
-                      <strong>Meldung (Eingabe):</strong>
-                      <pre className="draft">{normalizeLineBreaks(e.inputNotes) || '–'}</pre>
-                    </div>
-                    <div>
-                      <strong>Erwartet (Struktur-Marker):</strong>
-                      <pre className="draft">{normalizeLineBreaks(e.expectedOutput) || '–'}</pre>
-                    </div>
-                    <div>
-                      <strong>Vorschlag (KI-Output):</strong>
-                      <pre className="draft">{normalizeLineBreaks(e.generatedOutput) || '–'}</pre>
-                    </div>
-                    {e.note && (
-                      <div>
-                        <strong>Notiz:</strong> {e.note}
-                      </div>
-                    )}
-                  </details>
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  {e.regressionStatus === 'FAIL' && (
+                      <button
+                        className="secondary"
+                        onClick={() => {
+                          setDialog({ type: 'accept', id: e.id })
+                          setDialogText('')
+                        }}
+                      >
+                        <Icon name="approval" size={14} />
+                        Als gültig übernehmen
+                      </button>
+                    )}{' '}
                     <button
                       className="secondary"
                       onClick={() => {
-                        setDialog({ type: 'accept', id: e.id })
+                        setDialog({ type: 'score', id: e.id })
                         setDialogText('')
                       }}
                     >
-                      <Icon name="approval" size={14} />
-                      Als gültig übernehmen
+                      <Icon name="edit" size={14} />
+                      Bewerten
                     </button>
-                  )}{' '}
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      setDialog({ type: 'score', id: e.id })
-                      setDialogText('')
-                    }}
-                  >
-                    <Icon name="edit" size={14} />
-                    Bewerten
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         </div>
       )}

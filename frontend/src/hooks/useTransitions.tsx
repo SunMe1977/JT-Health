@@ -66,10 +66,14 @@ export function StaggerItem({ children, delay = 0 }: { children: React.ReactNode
   )
 }
 
-export function FadeIn({ children, delay = 0, direction = 'up' }: { 
-  children: React.ReactNode; 
-  delay?: number; 
-  direction?: 'up' | 'down' | 'left' | 'right' 
+export function FadeIn({
+  children,
+  delay = 0,
+  direction = 'up',
+}: {
+  children: React.ReactNode
+  delay?: number
+  direction?: 'up' | 'down' | 'left' | 'right'
 }) {
   const directions = {
     up: { y: 20 },
@@ -89,10 +93,14 @@ export function FadeIn({ children, delay = 0, direction = 'up' }: {
   )
 }
 
-export function SlideIn({ children, delay = 0, from = 'left' }: { 
-  children: React.ReactNode; 
-  delay?: number; 
-  from?: 'left' | 'right' | 'top' | 'bottom' 
+export function SlideIn({
+  children,
+  delay = 0,
+  from = 'left',
+}: {
+  children: React.ReactNode
+  delay?: number
+  from?: 'left' | 'right' | 'top' | 'bottom'
 }) {
   const positions = {
     left: { x: -100 },
@@ -126,10 +134,7 @@ export function ScaleIn({ children, delay = 0 }: { children: React.ReactNode; de
 
 export function HoverScale({ children, scale = 1.02 }: { children: React.ReactNode; scale?: number }) {
   return (
-    <motion.div
-      whileHover={{ scale, transition: { duration: 0.2 } }}
-      whileTap={{ scale: 0.98 }}
-    >
+    <motion.div whileHover={{ scale, transition: { duration: 0.2 } }} whileTap={{ scale: 0.98 }}>
       {children}
     </motion.div>
   )
@@ -141,14 +146,14 @@ export function Ripple({ children }: { children: React.ReactNode }) {
   const addRipple = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const id = Date.now()
-    setRipples(prev => [...prev, { x: e.clientX - rect.left, y: e.clientY - rect.top, id }])
-    setTimeout(() => setRipples(prev => prev.filter(r => r.id !== id)), 600)
+    setRipples((prev) => [...prev, { x: e.clientX - rect.left, y: e.clientY - rect.top, id }])
+    setTimeout(() => setRipples((prev) => prev.filter((r) => r.id !== id)), 600)
   }
 
   return (
     <button onClick={addRipple} style={{ position: 'relative', overflow: 'hidden' }}>
       {children}
-      {ripples.map(ripple => (
+      {ripples.map((ripple) => (
         <motion.span
           key={ripple.id}
           style={{

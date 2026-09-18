@@ -111,6 +111,9 @@ jobs:
       - run: npm ci
       - name: npm audit (high und hoeher blockieren)
         run: npm audit --audit-level=high
+      - name: Lint (ESLint) + Format-Check (Prettier)
+        run: npm run lint
+      - run: npm run test:unit
       - run: npm run build
 
   e2e:

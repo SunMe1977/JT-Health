@@ -35,7 +35,12 @@ export default function Login() {
           <label htmlFor="username">Benutzername</label>
           <input id="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
           <label htmlFor="password">Passwort</label>
-          <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
           {error && (
             <div className="error" role="alert">
               {error}

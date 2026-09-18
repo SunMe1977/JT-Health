@@ -17,7 +17,8 @@ export default function AdminPrompts() {
   const { notify } = useToast()
 
   useEffect(() => {
-    api.adminPrompts()
+    api
+      .adminPrompts()
       .then(setPrompts)
       .catch((e: Error) => setError(e.message))
   }, [])
@@ -85,7 +86,9 @@ export default function AdminPrompts() {
       const all = await api.evalList()
       const list = all.filter((e) => e.promptVersionId === promptEdit.id)
       setEditTestResults(list)
-      const passed = list.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length
+      const passed = list.filter(
+        (e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED',
+      ).length
       notify(`Regression: ${passed}/${list.length} bestanden`, passed === list.length ? 'success' : 'info')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Fehler bei Evaluierung')
@@ -116,47 +119,46 @@ export default function AdminPrompts() {
         Prompt-Versionen
       </h2>
       <p className="muted">
-        System-Prompts ansehen, bearbeiten und testen. Die Versionsnummer ist unveränderbar,
-        die Aktivierung exklusiv — jede Änderung steht im Audit-Log.
+        System-Prompts ansehen, bearbeiten und testen. Die Versionsnummer ist unveränderbar, die Aktivierung
+        exklusiv — jede Änderung steht im Audit-Log.
       </p>
       {error && <div className="error">{error}</div>}
       <div className="table-scroll">
         <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Version</th>
-            <th>Aktiv</th>
-            <th>Aktionen</th>
-          </tr>
-        </thead>
-        <tbody>
-          {prompts.map((p) => (
-            <tr key={p.id} className={p.active ? 'row-current' : undefined}>
-              <td>{p.name}</td>
-              <td>v{p.version}</td>
-              <td>{p.active ? 'Ja' : 'Nein'}</td>
-              <td>
-                <div className="row">
-                  <button className="secondary" onClick={() => void viewPrompt(p.id)}>
-                    Ansehen
-                  </button>
-                  <button className="secondary" onClick={() => void editPrompt(p.id)}>
-                    Bearbeiten
-                  </button>
-                </div>
-              </td>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Version</th>
+              <th>Aktiv</th>
+              <th>Aktionen</th>
             </tr>
-          ))}
-        </tbody>
+          </thead>
+          <tbody>
+            {prompts.map((p) => (
+              <tr key={p.id} className={p.active ? 'row-current' : undefined}>
+                <td>{p.name}</td>
+                <td>v{p.version}</td>
+                <td>{p.active ? 'Ja' : 'Nein'}</td>
+                <td>
+                  <div className="row">
+                    <button className="secondary" onClick={() => void viewPrompt(p.id)}>
+                      Ansehen
+                    </button>
+                    <button className="secondary" onClick={() => void editPrompt(p.id)}>
+                      Bearbeiten
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
 
       {promptView && (
         <Modal title={`${promptView.name} v${promptView.version}`} onClose={() => setPromptView(null)}>
           <p className="muted">
-            {promptView.active ? 'Aktiv' : 'Inaktiv'} · Erstellt:{' '}
-            {promptView.createdAt}
+            {promptView.active ? 'Aktiv' : 'Inaktiv'} · Erstellt: {promptView.createdAt}
           </p>
           <pre className="draft">{normalizeLineBreaks(promptView.content)}</pre>
           <div className="row" style={{ marginTop: 12 }}>
@@ -235,7 +237,11 @@ export default function AdminPrompts() {
             <div style={{ marginTop: 10 }}>
               <b>Testergebnis</b>
               <p className="muted" style={{ margin: '4px 0' }}>
-                {editTestResults.filter((e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED').length}
+                {
+                  editTestResults.filter(
+                    (e) => e.regressionStatus === 'PASS' || e.regressionStatus === 'ACCEPTED',
+                  ).length
+                }
                 /{editTestResults.length} bestanden
               </p>
               <ul style={{ margin: '4px 0', paddingLeft: 18 }}>

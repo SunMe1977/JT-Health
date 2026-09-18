@@ -20,39 +20,42 @@ export function useEnhancedToast() {
   const { notify } = useToast()
   const [toasts, setToasts] = useState<Toast[]>([])
 
-  const showToast = useCallback((
-    message: string,
-    kind: Toast['kind'] = 'info',
-    options: {
-      duration?: number
-      action?: Toast['action']
-      onClose?: () => void
-    } = {}
-  ) => {
-    const id = Date.now()
-    const toast: Toast = {
-      id,
-      kind,
-      message,
-      createdAt: Date.now(),
-      duration: options.duration ?? (kind === 'loading' ? Infinity : 5000),
-      action: options.action,
-    }
-    
-    setToasts(prev => [...prev.slice(-4), toast])
-    notify(message, kind === 'loading' ? 'info' : kind)
+  const showToast = useCallback(
+    (
+      message: string,
+      kind: Toast['kind'] = 'info',
+      options: {
+        duration?: number
+        action?: Toast['action']
+        onClose?: () => void
+      } = {},
+    ) => {
+      const id = Date.now()
+      const toast: Toast = {
+        id,
+        kind,
+        message,
+        createdAt: Date.now(),
+        duration: options.duration ?? (kind === 'loading' ? Infinity : 5000),
+        action: options.action,
+      }
 
-    if (toast.duration && toast.duration !== Infinity) {
-      setTimeout(() => {
-        setToasts(prev => prev.filter(t => t.id !== id))
-      }, toast.duration)
-    }
+      setToasts((prev) => [...prev.slice(-4), toast])
+      notify(message, kind === 'loading' ? 'info' : kind)
 
-    return id
-  }, [notify])
+      if (toast.duration && toast.duration !== Infinity) {
+        setTimeout(() => {
+          setToasts((prev) => prev.filter((t) => t.id !== id))
+        }, toast.duration)
+      }
+
+      return id
+    },
+    [notify],
+  )
 
   const dismiss = useCallback((id: number) => {
-    setToasts(prev => prev.filter(t => t.id !== id))
+    setToasts((prev) => prev.filter((t) => t.id !== id))
   }, [])
 
   const dismissAll = useCallback(() => {
@@ -60,17 +63,26 @@ export function useEnhancedToast() {
   }, [])
 
   const updateToast = useCallback((id: number, updates: Partial<Toast>) => {
-    setToasts(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t))
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)))
   }, [])
 
-  const success = useCallback((message: string, options?: Parameters<typeof showToast>[2]) => 
-    showToast(message, 'success', options), [showToast])
-  const error = useCallback((message: string, options?: Parameters<typeof showToast>[2]) => 
-    showToast(message, 'error', options), [showToast])
-  const info = useCallback((message: string, options?: Parameters<typeof showToast>[2]) => 
-    showToast(message, 'info', options), [showToast])
-  const loading = useCallback((message: string, options?: Parameters<typeof showToast>[2]) => 
-    showToast(message, 'loading', { ...options, duration: Infinity }), [showToast])
+  const success = useCallback(
+    (message: string, options?: Parameters<typeof showToast>[2]) => showToast(message, 'success', options),
+    [showToast],
+  )
+  const error = useCallback(
+    (message: string, options?: Parameters<typeof showToast>[2]) => showToast(message, 'error', options),
+    [showToast],
+  )
+  const info = useCallback(
+    (message: string, options?: Parameters<typeof showToast>[2]) => showToast(message, 'info', options),
+    [showToast],
+  )
+  const loading = useCallback(
+    (message: string, options?: Parameters<typeof showToast>[2]) =>
+      showToast(message, 'loading', { ...options, duration: Infinity }),
+    [showToast],
+  )
 
   return { toasts, showToast, dismiss, dismissAll, updateToast, success, error, info, loading }
 }
@@ -108,13 +120,17 @@ export function ToastContainer({
 
   return (
     <AnimatePresence>
-      <div className={`toast-container ${positionClasses[position]}`} role="region" aria-label="Benachrichtigungen" aria-live="polite">
-        {visibleToasts.map(toast => {
+      <div
+        className={`toast-container ${positionClasses[position]}`}
+        role="region"
+        aria-label="Benachrichtigungen"
+        aria-live="polite"
+      >
+        {visibleToasts.map((toast) => {
           const IconComponent = icons[toast.kind]
           const age = Date.now() - toast.createdAt
-          const progress = toast.duration && toast.duration !== Infinity 
-            ? Math.min(100, (age / toast.duration) * 100) 
-            : 0
+          const progress =
+            toast.duration && toast.duration !== Infinity ? Math.min(100, (age / toast.duration) * 100) : 0
 
           const toastColor = getToastColor(toast.kind)
 
@@ -135,7 +151,7 @@ export function ToastContainer({
                   <IconComponent size={20} />
                 )}
               </div>
-              
+
               <div className="toast-content">
                 <p className="toast-message">{toast.message}</p>
                 {toast.action && (
@@ -153,7 +169,7 @@ export function ToastContainer({
                 <X size={16} />
               </button>
 
-              {(toast.duration && toast.duration !== Infinity) && (
+              {toast.duration && toast.duration !== Infinity && (
                 <motion.div
                   className="toast-progress-bar"
                   initial={{ width: '100%' }}
@@ -172,10 +188,14 @@ export function ToastContainer({
 
 function getToastColor(kind: Toast['kind']): string {
   switch (kind) {
-    case 'success': return '#16794a'
-    case 'error': return '#b42318'
-    case 'loading': return '#0f766e'
-    default: return '#1769aa'
+    case 'success':
+      return '#16794a'
+    case 'error':
+      return '#b42318'
+    case 'loading':
+      return '#0f766e'
+    default:
+      return '#1769aa'
   }
 }
 

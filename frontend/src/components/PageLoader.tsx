@@ -56,12 +56,10 @@ export function AppSplash({ message = 'Sitzung wird geladen …' }: { message?: 
 /** Skeleton-Vorschau beim Lazy-Routenwechsel — sieht wie die Zielseite aus. */
 export function RouteLoader({ message = 'Bereich wird geladen …' }: { message?: string }) {
   const reduceMotion = useReducedMotion()
-  const shimmer = reduceMotion
-    ? {}
-    : { backgroundPosition: ['200% 0', '-200% 0'] as unknown as string }
+  const shimmer = reduceMotion ? {} : { backgroundPosition: ['200% 0', '-200% 0'] as unknown as string }
 
   return (
-    <div className="route-loader" role="status" aria-live="polite" aria-label={message}>
+    <div className="route-loader" role="status" aria-live="polite" aria-busy="true" aria-label={message}>
       <motion.div
         className="route-loader-head"
         initial={{ opacity: 0, y: 8 }}
@@ -70,8 +68,18 @@ export function RouteLoader({ message = 'Bereich wird geladen …' }: { message?
       >
         <BrandMark size={40} />
         <div className="route-loader-title">
-          <motion.div className="skeleton shimmer" style={{ width: '38%', height: 18 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }} />
-          <motion.div className="skeleton shimmer" style={{ width: '24%', height: 12, marginTop: 8 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.15 }} />
+          <motion.div
+            className="skeleton shimmer"
+            style={{ width: '38%', height: 18 }}
+            animate={shimmer}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
+          />
+          <motion.div
+            className="skeleton shimmer"
+            style={{ width: '24%', height: 12, marginTop: 8 }}
+            animate={shimmer}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.15 }}
+          />
         </div>
         <span className="route-loader-pill">
           <span className="route-loader-spinner" aria-hidden="true" />
@@ -88,12 +96,37 @@ export function RouteLoader({ message = 'Bereich wird geladen …' }: { message?
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.06 * i, ease: [0.22, 1, 0.36, 1] }}
           >
-            <motion.div className="skeleton shimmer" style={{ width: '55%', height: 14 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.1 }} />
-            <motion.div className="skeleton shimmer" style={{ width: '85%', height: 12, marginTop: 10 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.1 + i * 0.1 }} />
-            <motion.div className="skeleton shimmer" style={{ width: '70%', height: 12, marginTop: 8 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.2 + i * 0.1 }} />
+            <motion.div
+              className="skeleton shimmer"
+              style={{ width: '55%', height: 14 }}
+              animate={shimmer}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
+            />
+            <motion.div
+              className="skeleton shimmer"
+              style={{ width: '85%', height: 12, marginTop: 10 }}
+              animate={shimmer}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.1 + i * 0.1 }}
+            />
+            <motion.div
+              className="skeleton shimmer"
+              style={{ width: '70%', height: 12, marginTop: 8 }}
+              animate={shimmer}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.2 + i * 0.1 }}
+            />
             <div className="route-loader-card-foot">
-              <motion.div className="skeleton shimmer" style={{ width: 84, height: 28, borderRadius: 999 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }} />
-              <motion.div className="skeleton shimmer" style={{ width: 64, height: 28, borderRadius: 999 }} animate={shimmer} transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.12 }} />
+              <motion.div
+                className="skeleton shimmer"
+                style={{ width: 84, height: 28, borderRadius: 999 }}
+                animate={shimmer}
+                transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
+              />
+              <motion.div
+                className="skeleton shimmer"
+                style={{ width: 64, height: 28, borderRadius: 999 }}
+                animate={shimmer}
+                transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.12 }}
+              />
             </div>
           </motion.div>
         ))}

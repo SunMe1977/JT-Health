@@ -61,7 +61,7 @@ export function OnboardingTour({
 
   const nextStep = useCallback(() => {
     if (currentStep < steps.length - 1) {
-      setCurrentStep(prev => prev + 1)
+      setCurrentStep((prev) => prev + 1)
     } else {
       markCompleted()
       setIsOpen(false)
@@ -70,7 +70,7 @@ export function OnboardingTour({
   }, [currentStep, steps.length, markCompleted, onComplete])
 
   const prevStep = useCallback(() => {
-    setCurrentStep(prev => Math.max(0, prev - 1))
+    setCurrentStep((prev) => Math.max(0, prev - 1))
   }, [])
 
   const skipTour = useCallback(() => {
@@ -103,7 +103,7 @@ export function OnboardingTour({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             className="onboarding-tour-popover"
-            onClick={e => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
             style={{
               position: 'fixed',
               zIndex: 500,
@@ -116,13 +116,19 @@ export function OnboardingTour({
                 <X size={18} />
               </button>
             </div>
-            
+
             <div className="tour-content">
               <p>{step.popover.description}</p>
             </div>
 
             {showProgress && (
-              <div className="tour-progress" role="progressbar" aria-valuenow={currentStep + 1} aria-valuemin={1} aria-valuemax={steps.length}>
+              <div
+                className="tour-progress"
+                role="progressbar"
+                aria-valuenow={currentStep + 1}
+                aria-valuemin={1}
+                aria-valuemax={steps.length}
+              >
                 <div className="tour-progress-bar">
                   <motion.div
                     className="tour-progress-fill"
@@ -144,21 +150,28 @@ export function OnboardingTour({
                   Zurück
                 </button>
               )}
-              
+
               <div className="tour-spacer" />
-              
+
               {currentStep < steps.length - 1 ? (
                 <button className="btn-primary" onClick={nextStep}>
                   Weiter
                   <ChevronRight size={16} />
                 </button>
               ) : (
-                <button className="btn-primary" onClick={() => { markCompleted(); closeTour(); onComplete?.() }}>
+                <button
+                  className="btn-primary"
+                  onClick={() => {
+                    markCompleted()
+                    closeTour()
+                    onComplete?.()
+                  }}
+                >
                   <Check size={16} />
                   Fertig
                 </button>
               )}
-              
+
               <button className="btn-ghost" onClick={skipTour}>
                 <FastForward size={16} />
                 Überspringen
@@ -166,7 +179,7 @@ export function OnboardingTour({
             </div>
           </motion.div>
         )}
-        
+
         {targetElement && (
           <motion.div
             initial={{ opacity: 0 }}

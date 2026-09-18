@@ -27,7 +27,9 @@ export default function MyActivity() {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+  }, [load])
 
   if (loading) return <Skeleton lines={6} label="Aktivitäten werden geladen" />
   // 403 (z. B. nach Rollenwechsel): kein Retry-Loop, sondern klare Absage.
@@ -48,11 +50,14 @@ export default function MyActivity() {
         </h2>
       </div>
       <p className="muted">
-        Deine eigenen Aktionen und Logins – nur deine Ereignisse,
-        keine Organisation-Übersicht.
+        Deine eigenen Aktionen und Logins – nur deine Ereignisse, keine Organisation-Übersicht.
       </p>
       {!loading && rows.length === 0 && (
-        <EmptyState title="Keine Aktivitäten" hint="Noch keine KI-Entwürfe oder Freigaben vorhanden." icon="audit" />
+        <EmptyState
+          title="Keine Aktivitäten"
+          hint="Noch keine KI-Entwürfe oder Freigaben vorhanden."
+          icon="audit"
+        />
       )}
       {rows.length > 0 && (
         <div className="card">
@@ -64,7 +69,9 @@ export default function MyActivity() {
                   <span className={`badge ${auditActionClass(row.action)}`}>
                     {auditActionLabel(row.action)}
                   </span>
-                  <span><b>{row.detail}</b></span>
+                  <span>
+                    <b>{row.detail}</b>
+                  </span>
                   {row.patientRef ? <span className="muted">· {row.patientRef}</span> : null}
                 </div>
               </li>

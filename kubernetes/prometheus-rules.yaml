@@ -1,0 +1,47 @@
+# Prometheus Alert-Regeln für JT-Health (Monitoring-Stack cluster-seitig,
+# z. B. kube-prometheus-stack; NICHT im Demo-Compose enthalten).
+#
+# Erwartet: Backend exponiert /actuator/prometheus (ACTUATOR_EXPOSE um
+# "prometheus" erweitert; Endpunkt erfordert Auth — ServiceMonitor mit
+# BasicAuth/Bearer-Token konfigurieren, kein anonymes Scraping).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: jt-health-alerts
+  labels:
+    app: jt-health
+    prometheus: kube-prometheus
+spec:
+  groups:
+    - name: jt-health
+      interval: 1m
+      rules:
+        - alert: JTHealthBackendDown
+          expr: up{job="jt-health-backend"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'JT-Health Backend meldet sich nicht ({{ $labels.instance }})'
+            runbook: 'Runbook 502: docker compose ps / Backend-Logs / Flyway-Check (README).'
+
+        - alert: JTHealthHighErrorRate
+          expr: |
+            sum(rate(http_server_requests_seconds_count{uri=~"/api/.*", status=~"5.."}[5m]))
+            /
+            sum(rate(http_server_requests_seconds_count{uri=~"/api/.*"}[5m])) > 0.02
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: '5xx-Rate über 2 % auf /api (10 Min)'
+
+        - alert: JTHealthAIRateLimited
+          # Frühwarnung: viele 429 auf KI-Endpunkten = Limit zu eng ODER Missbrauch.
+          expr: |
+            sum(rate(http_server_requests_seconds_count{uri=~".*/documents/generate|.*/evaluations/run.*", status="429"}[5m])) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'KI-Rate-Limit schlägt häufig an — AI_RATELIMIT_* prüfen'

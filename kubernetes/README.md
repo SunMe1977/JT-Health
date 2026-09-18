@@ -12,6 +12,7 @@
 | `ingress-tls.yaml` | TLS via cert-manager, Host anpassen |
 | `networkpolicy.yaml` | Default-Deny + Frontend→Backend→Postgres (+ DNS) |
 | `hpa.yaml` | Backend 1–4 Replikas (min 1 wegen In-Memory-Rate-Limit, s. Warnung in der Datei) |
+| `prometheus-rules.yaml` | Alert-Regeln (BackendDown, 5xx-Rate, KI-Rate-Limit); braucht Cluster-Prometheus + ServiceMonitor mit Auth |
 
 ## Deploy
 

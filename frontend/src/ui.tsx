@@ -211,7 +211,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }, 4500)
   }, [])
 
-return (
+  return (
     <ToastContext.Provider value={{ notify }}>
       {children}
       <div className="toasts" aria-live="polite">
@@ -223,26 +223,27 @@ return (
               key={toast.id}
               className={`toast toast-${toast.kind}`}
               role="status"
-              onMouseEnter={() => setToasts((list) => list.map((x) => (x.id === toast.id ? { ...x, paused: true } : x)))}
+              onMouseEnter={() =>
+                setToasts((list) => list.map((x) => (x.id === toast.id ? { ...x, paused: true } : x)))
+              }
               onMouseLeave={() =>
-                setToasts((list) =>
-                  list.map((x) => (x.paused ? { ...x, paused: false } : x))
-                )}
+                setToasts((list) => list.map((x) => (x.paused ? { ...x, paused: false } : x)))
+              }
+            >
+              <div className="toast-progress" style={{ width: `${100 - progress}%` }} />
+              <div className="toast-content">{toast.message}</div>
+              <button
+                className="toast-close"
+                aria-label="Mitteilung schließen"
+                onClick={() => setToasts((list) => list.filter((x) => x.id !== toast.id))}
               >
-                <div className="toast-progress" style={{ width: `${100 - progress}%` }} />
-                <div className="toast-content">{toast.message}</div>
-                <button
-                  className="toast-close"
-                  aria-label="Mitteilung schließen"
-                  onClick={() => setToasts((list) => list.filter((x) => x.id !== toast.id))}
-                >
-                  ×
-                </button>
-              </div>
-            )
+                ×
+              </button>
+            </div>
+          )
         })}
       </div>
-</ToastContext.Provider>
+    </ToastContext.Provider>
   )
 }
 

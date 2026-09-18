@@ -6,7 +6,13 @@ import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import DemoPlayer from '../DemoPlayer'
-import type { AuditEntry, DashboardAppointment, DashboardSummary, OpenDocument, TherapistAuditEntry } from '../types'
+import type {
+  AuditEntry,
+  DashboardAppointment,
+  DashboardSummary,
+  OpenDocument,
+  TherapistAuditEntry,
+} from '../types'
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -18,7 +24,9 @@ function greeting(): string {
 function isToday(value: string): boolean {
   const d = new Date(value)
   const now = new Date()
-  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+  return (
+    d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()
+  )
 }
 
 export default function Dashboard() {
@@ -63,9 +71,15 @@ export default function Dashboard() {
       .catch((e: Error) => setError(e.message))
     // Recent activity: myActivity for therapists, audit for admins
     if (isAdmin) {
-      api.audit(6).then(setRecentActivity).catch((e: Error) => setActivityError(e.message))
+      api
+        .audit(6)
+        .then(setRecentActivity)
+        .catch((e: Error) => setActivityError(e.message))
     } else {
-      api.myActivity(6).then(setRecentActivity).catch((e: Error) => setActivityError(e.message))
+      api
+        .myActivity(6)
+        .then(setRecentActivity)
+        .catch((e: Error) => setActivityError(e.message))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin])
@@ -77,8 +91,13 @@ export default function Dashboard() {
     <>
       <section className="dashboard-hero" aria-labelledby="dashboard-title">
         <div className="dashboard-hero-copy">
-          <span className="eyebrow"><span className="pulse-dot" /> Praxisübersicht · Live</span>
-          <h1 id="dashboard-title">{greeting()}{user ? `, ${user.displayName}` : ''}.</h1>
+          <span className="eyebrow">
+            <span className="pulse-dot" /> Praxisübersicht · Live
+          </span>
+          <h1 id="dashboard-title">
+            {greeting()}
+            {user ? `, ${user.displayName}` : ''}.
+          </h1>
           <p>Alles Wesentliche für einen ruhigen, gut dokumentierten Praxistag.</p>
           <div className="dashboard-date">
             <Icon name="calendar" size={14} />
@@ -91,15 +110,25 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="practice-pulse" aria-label="Praxisstatus">
-          <div className="pulse-orbit" aria-hidden="true"><Icon name="sparkles" size={20} /></div>
+          <div className="pulse-orbit" aria-hidden="true">
+            <Icon name="sparkles" size={20} />
+          </div>
           <div>
             <span className="eyebrow">Praxis-Puls</span>
-            <strong>{todayCount === 0 ? 'Bereit für den Tag' : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}</strong>
+            <strong>
+              {todayCount === 0
+                ? 'Bereit für den Tag'
+                : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}
+            </strong>
             <span className="pulse-caption">
-              {drafts.length === 0 ? 'Keine offenen KI-Prüfungen' : `${drafts.length} Entwürfe warten auf dich`}
+              {drafts.length === 0
+                ? 'Keine offenen KI-Prüfungen'
+                : `${drafts.length} Entwürfe warten auf dich`}
             </span>
           </div>
-          <span className="pulse-status"><span className="pulse-dot" /> Stabil</span>
+          <span className="pulse-status">
+            <span className="pulse-dot" /> Stabil
+          </span>
         </div>
       </section>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}
@@ -125,22 +154,17 @@ export default function Dashboard() {
           <ol>
             {canCreatePatient && (
               <li>
-                <Link to="/patients">Patient anlegen oder suchen</Link> – Stammdaten und Termine
-                verwalten.
+                <Link to="/patients">Patient anlegen oder suchen</Link> – Stammdaten und Termine verwalten.
               </li>
             )}
-            {canGenerate && (
-              <li>
-                Behandlungsnotizen erfassen und einen KI-Entwurf erstellen lassen.
-              </li>
-            )}
+            {canGenerate && <li>Behandlungsnotizen erfassen und einen KI-Entwurf erstellen lassen.</li>}
             <li>
-              <Link to="/documents">Offene Entwürfe prüfen</Link> – fachliche Freigabe bleibt immer
-              beim Menschen.
+              <Link to="/documents">Offene Entwürfe prüfen</Link> – fachliche Freigabe bleibt immer beim
+              Menschen.
             </li>
             <li>
-              <Link to="/appointments">Termine im Blick behalten</Link> – Wochenübersicht und
-              anstehende Besuche.
+              <Link to="/appointments">Termine im Blick behalten</Link> – Wochenübersicht und anstehende
+              Besuche.
             </li>
           </ol>
         </div>
@@ -191,7 +215,10 @@ export default function Dashboard() {
         </p>
       )}
 
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}>
+      <div
+        className="grid"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: 16 }}
+      >
         <div className="card">
           <b>
             <Icon name="audit" />
@@ -307,7 +334,11 @@ export default function Dashboard() {
             <ul className="timeline">
               {recentActivity.map((entry, i) => {
                 const isTherapist = 'patientRef' in entry
-                const patientRef = isTherapist ? entry.patientRef : entry.patientId ? `Patient #${entry.patientId}` : null
+                const patientRef = isTherapist
+                  ? entry.patientRef
+                  : entry.patientId
+                    ? `Patient #${entry.patientId}`
+                    : null
                 return (
                   <li key={isTherapist ? i : entry.id}>
                     <span className="timeline-time">{formatDateTime(entry.createdAt)}</span>
@@ -315,7 +346,9 @@ export default function Dashboard() {
                       <span className={`badge ${auditActionClass(entry.action)}`}>
                         {auditActionLabel(entry.action)}
                       </span>
-                      <span><b>{entry.detail}</b></span>
+                      <span>
+                        <b>{entry.detail}</b>
+                      </span>
                       {patientRef && <span className="muted">· {patientRef}</span>}
                       {!isTherapist && entry.actor && <span className="muted">· {entry.actor}</span>}
                     </div>

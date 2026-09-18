@@ -22,8 +22,7 @@ const PAGE_SIZES = [25, 50, 100]
 const CSV_EXPORT_MAX_ROWS = 5000
 
 function toCsv(rows: AuditEntry[]): string {
-  const esc = (v: string | number | null | undefined) =>
-    `"${String(v ?? '').replace(/"/g, '""')}"`
+  const esc = (v: string | number | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const head = 'Zeitpunkt;Akteur;Aktion;Patient-ID;Modell;Prompt;Detail'
   const lines = rows.map((r) =>
     [
@@ -141,8 +140,8 @@ export default function AuditLog() {
       </div>
       <p className="muted">
         Audit Trail – nachvollziehbar, wer was wann mit der KI gemacht hat. Nur Daten der eigenen
-        Organisation. Der CSV-Export enthaelt die komplette gefilterte Treffermenge
-        (begrenzt auf {CSV_EXPORT_MAX_ROWS} Zeilen).
+        Organisation. Der CSV-Export enthaelt die komplette gefilterte Treffermenge (begrenzt auf{' '}
+        {CSV_EXPORT_MAX_ROWS} Zeilen).
       </p>
       {error && <ErrorPanel message={error} onRetry={() => load(page, size, query, action)} />}
       {loading && <Skeleton lines={6} label="Audit-Einträge werden geladen" />}
@@ -160,7 +159,11 @@ export default function AuditLog() {
             </div>
             <div>
               <label htmlFor="audit-action">Aktion</label>
-              <select id="audit-action" value={action} onChange={(e) => applyFilters(query, e.target.value, size)}>
+              <select
+                id="audit-action"
+                value={action}
+                onChange={(e) => applyFilters(query, e.target.value, size)}
+              >
                 <option value="ALL">Alle Aktionen</option>
                 {ACTION_CODES.map((a) => (
                   <option key={a} value={a}>
@@ -192,62 +195,64 @@ export default function AuditLog() {
             )}
           </div>
           {totalElements === 0 && !hasActiveFilter && (
-            <EmptyState title="Keine Einträge vorhanden" hint="Aktionen mit KI-Bezug erscheinen hier automatisch." icon="audit" />
+            <EmptyState
+              title="Keine Einträge vorhanden"
+              hint="Aktionen mit KI-Bezug erscheinen hier automatisch."
+              icon="audit"
+            />
           )}
           {totalElements === 0 && hasActiveFilter && (
             <div className="card muted">Keine Treffer für diese Filter.</div>
           )}
           {totalElements > 0 && (
-        <>
-          {rows.length === 0 && (
-            <div className="card muted">Keine Treffer für diese Filter.</div>
-          )}
-          {rows.length > 0 && (
-            <div className="card">
-              <ul className="timeline">
-                {rows.map((row) => (
-                  <li key={row.id}>
-                    <span className="timeline-time">{formatDateTime(row.createdAt)}</span>
-                    <div className="timeline-body">
-                      <span className={`badge ${auditActionClass(row.action)}`}>
-                        {auditActionLabel(row.action)}
-                      </span>
-                      <span>
-                        <b>{row.actor}</b>
-                        {row.patientId ? ` · Patient #${row.patientId}` : ''}
-                        {row.entityType && row.entityId ? ` · ${row.entityType} #${row.entityId}` : ''}
-                      </span>
-                      <span className="timeline-meta">
-                        {[row.model, row.promptVersion, row.detail].filter(Boolean).join(' · ')}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              <div className="pager">
-                <button
-                  className="secondary"
-                  disabled={page <= 0}
-                  onClick={() => load(page - 1, size, query, action)}
-                >
-                  ← Zurück
-                </button>
-                <span className="muted">
-                  Seite {totalPages === 0 ? 0 : page + 1} von {totalPages} · {totalElements} Einträge
-                </span>
-                <button
-                  className="secondary"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => load(page + 1, size, query, action)}
-                >
-                  Weiter →
-                </button>
-              </div>
-            </div>
+            <>
+              {rows.length === 0 && <div className="card muted">Keine Treffer für diese Filter.</div>}
+              {rows.length > 0 && (
+                <div className="card">
+                  <ul className="timeline">
+                    {rows.map((row) => (
+                      <li key={row.id}>
+                        <span className="timeline-time">{formatDateTime(row.createdAt)}</span>
+                        <div className="timeline-body">
+                          <span className={`badge ${auditActionClass(row.action)}`}>
+                            {auditActionLabel(row.action)}
+                          </span>
+                          <span>
+                            <b>{row.actor}</b>
+                            {row.patientId ? ` · Patient #${row.patientId}` : ''}
+                            {row.entityType && row.entityId ? ` · ${row.entityType} #${row.entityId}` : ''}
+                          </span>
+                          <span className="timeline-meta">
+                            {[row.model, row.promptVersion, row.detail].filter(Boolean).join(' · ')}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pager">
+                    <button
+                      className="secondary"
+                      disabled={page <= 0}
+                      onClick={() => load(page - 1, size, query, action)}
+                    >
+                      ← Zurück
+                    </button>
+                    <span className="muted">
+                      Seite {totalPages === 0 ? 0 : page + 1} von {totalPages} · {totalElements} Einträge
+                    </span>
+                    <button
+                      className="secondary"
+                      disabled={page + 1 >= totalPages}
+                      onClick={() => load(page + 1, size, query, action)}
+                    >
+                      Weiter →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
-        )}
-      </>
       )}
     </>
   )

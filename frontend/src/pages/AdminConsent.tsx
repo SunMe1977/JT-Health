@@ -8,7 +8,8 @@ export default function AdminConsent() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    api.aiConsent()
+    api
+      .aiConsent()
       .then(setConsent)
       .catch((e: Error) => setError(e.message))
   }, [])
@@ -37,7 +38,9 @@ export default function AdminConsent() {
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 16 }}>
               <Avatar name="Datenschutz" size={40} />
               <div style={{ flex: 1 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15 }}>
+                <label
+                  style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 15 }}
+                >
                   <input
                     type="checkbox"
                     checked={consent.externalAiConsent}
@@ -48,7 +51,15 @@ export default function AdminConsent() {
                 </label>
               </div>
             </div>
-            <div style={{ display: 'grid', gap: 8, marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
+            <div
+              style={{
+                display: 'grid',
+                gap: 8,
+                marginTop: 16,
+                paddingTop: 16,
+                borderTop: '1px solid var(--border)',
+              }}
+            >
               <div className="field">
                 <label className="field-label">Pseudonymisierungs-Modus</label>
                 <span style={{ color: 'var(--text)', fontWeight: 500 }}>{consent.pseudonymizationMode}</span>

@@ -1,7 +1,20 @@
 import { motion } from 'framer-motion'
 import {
-  LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
   ComposedChart,
 } from 'recharts'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
@@ -59,7 +72,8 @@ export function Chart({
           <p className="tooltip-label">{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} className="tooltip-value" style={{ color: entry.color }}>
-              <strong>{entry.name}:</strong> {entry.value.toLocaleString()}{unit ? ` ${unit}` : ''}
+              <strong>{entry.name}:</strong> {entry.value.toLocaleString()}
+              {unit ? ` ${unit}` : ''}
             </p>
           ))}
         </motion.div>
@@ -173,7 +187,7 @@ export function Chart({
             <YAxis yAxisId="right" tick={{ fontSize: 12 }} orientation="right" />
             {showTooltip && <Tooltip content={customTooltip} />}
             {showLegend && <Legend />}
-            {yKeyArray.map((key, index) => (
+            {yKeyArray.map((key, index) =>
               index === 0 ? (
                 <Bar
                   key={key}
@@ -194,8 +208,8 @@ export function Chart({
                   dot={{ r: 4 }}
                   animationDuration={animated ? 800 : 0}
                 />
-              )
-            ))}
+              ),
+            )}
           </ComposedChart>
         )
 
@@ -289,22 +303,22 @@ export function KPICard({
   )
 }
 
-export function KPISummary({ data }: { data: Array<{
-  title: string
-  value: number
-  change?: number
-  icon?: React.ComponentType<{ size?: number }>
-  color?: string
-  format?: (v: number) => string
-}> }) {
+export function KPISummary({
+  data,
+}: {
+  data: Array<{
+    title: string
+    value: number
+    change?: number
+    icon?: React.ComponentType<{ size?: number }>
+    color?: string
+    format?: (v: number) => string
+  }>
+}) {
   return (
     <div className="kpi-grid" role="list">
       {data.map((item, index) => (
-        <KPICard
-          key={item.title}
-          {...item}
-          className={`kpi-animated-${index}`}
-        />
+        <KPICard key={item.title} {...item} className={`kpi-animated-${index}`} />
       ))}
     </div>
   )

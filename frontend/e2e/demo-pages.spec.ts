@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAsRole } from './helpers'
 
 test.describe('Demo-Seiten: Dashboard, Termine, AI-Dokumentation', () => {
   test.beforeEach(async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
   })
 
   test('Dashboard zeigt KPIs, Heute und AI-Box', async ({ page }) => {

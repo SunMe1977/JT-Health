@@ -6,13 +6,24 @@ import type { AdminUser, UserContact } from '../types'
 export default function AdminUsers() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [userDialog, setUserDialog] = useState<null | { type: 'create' } | { type: 'reset'; id: number; username: string }>(null)
+  const [userDialog, setUserDialog] = useState<
+    null | { type: 'create' } | { type: 'reset'; id: number; username: string }
+  >(null)
   const [newUsername, setNewUsername] = useState('')
   const [newDisplayName, setNewDisplayName] = useState('')
   const [newDisplayTouched, setNewDisplayTouched] = useState(false)
   const [newRole, setNewRole] = useState('THERAPIST')
   const [newPassword, setNewPassword] = useState('')
-  const [newContact, setNewContact] = useState<UserContact>({ firstName: null, lastName: null, email: null, phone: null, street: null, zipCode: null, city: null, country: null })
+  const [newContact, setNewContact] = useState<UserContact>({
+    firstName: null,
+    lastName: null,
+    email: null,
+    phone: null,
+    street: null,
+    zipCode: null,
+    city: null,
+    country: null,
+  })
   const [editUser, setEditUser] = useState<AdminUser | null>(null)
   const [editBusy, setEditBusy] = useState(false)
   const [resetPassword, setResetPassword] = useState('')
@@ -20,7 +31,8 @@ export default function AdminUsers() {
   const { notify } = useToast()
 
   useEffect(() => {
-    api.adminUsers()
+    api
+      .adminUsers()
       .then(setUsers)
       .catch((e: Error) => setError(e.message))
   }, [])
@@ -150,7 +162,16 @@ export default function AdminUsers() {
             setNewDisplayTouched(false)
             setNewRole('THERAPIST')
             setNewPassword('')
-            setNewContact({ firstName: null, lastName: null, email: null, phone: null, street: null, zipCode: null, city: null, country: null })
+            setNewContact({
+              firstName: null,
+              lastName: null,
+              email: null,
+              phone: null,
+              street: null,
+              zipCode: null,
+              city: null,
+              country: null,
+            })
             setUserDialog({ type: 'create' })
           }}
         >
@@ -159,86 +180,82 @@ export default function AdminUsers() {
       </div>
       <div className="table-scroll">
         <table>
-        <thead>
-          <tr>
-            <th></th>
-            <th>Benutzername</th>
-            <th>Anzeigename</th>
-            <th>E-Mail</th>
-            <th>Telefon</th>
-            <th>Ort</th>
-            <th>Rolle</th>
-            <th>Organisation</th>
-            <th>Status</th>
-            <th>Aktionen</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <td><Avatar name={u.displayName} size={28} /></td>
-              <td>{u.username}</td>
-              <td>{u.displayName}</td>
-              <td>{u.email ?? '–'}</td>
-              <td>{u.phone ?? '–'}</td>
-              <td>{u.city ?? '–'}</td>
-              <td>
-                <select
-                  aria-label={`Rolle für ${u.username}`}
-                  value={u.role}
-                  onChange={(e) => void updateUserRole(u, e.target.value)}
-                >
-                  <option value="ADMIN">Admin</option>
-                  <option value="THERAPIST">Therapeut</option>
-                  <option value="MITARBEITER">Mitarbeiter</option>
-                </select>
-              </td>
-              <td>{u.organisation}</td>
-              <td>
-                <span className={u.enabled ? 'badge approved' : 'badge'}>
-                  {u.enabled ? 'Aktiv' : 'Deaktiviert'}
-                </span>
-              </td>
-              <td>
-                <details
-                  className="actions-menu"
-                  onClick={(e) => {
-                    // Menü nach Aktionswahl schließen (nativ bleibt <details> sonst offen).
-                    const target = e.target as HTMLElement
-                    if (target.closest('button')) {
-                      e.currentTarget.removeAttribute('open')
-                    }
-                  }}
-                >
-                  <summary aria-label={`Aktionen für ${u.username}`}>Aktionen</summary>
-                  <div className="actions-menu-items">
-                    <button
-                      className="secondary"
-                      onClick={() => void toggleUserEnabled(u)}
-                    >
-                      {u.enabled ? 'Deaktivieren' : 'Aktivieren'}
-                    </button>
-                    <button
-                      className="secondary"
-                      onClick={() => setEditUser({ ...u })}
-                    >
-                      Bearbeiten
-                    </button>
-                    <button
-                      className="secondary"
-                      onClick={() => {
-                        setResetPassword('')
-                        setUserDialog({ type: 'reset', id: u.id, username: u.username })
-                      }}
-                    >
-                      Passwort
-                    </button>
-                  </div>
-                </details>
-              </td>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Benutzername</th>
+              <th>Anzeigename</th>
+              <th>E-Mail</th>
+              <th>Telefon</th>
+              <th>Ort</th>
+              <th>Rolle</th>
+              <th>Organisation</th>
+              <th>Status</th>
+              <th>Aktionen</th>
             </tr>
-          ))}
-        </tbody>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>
+                  <Avatar name={u.displayName} size={28} />
+                </td>
+                <td>{u.username}</td>
+                <td>{u.displayName}</td>
+                <td>{u.email ?? '–'}</td>
+                <td>{u.phone ?? '–'}</td>
+                <td>{u.city ?? '–'}</td>
+                <td>
+                  <select
+                    aria-label={`Rolle für ${u.username}`}
+                    value={u.role}
+                    onChange={(e) => void updateUserRole(u, e.target.value)}
+                  >
+                    <option value="ADMIN">Admin</option>
+                    <option value="THERAPIST">Therapeut</option>
+                    <option value="MITARBEITER">Mitarbeiter</option>
+                  </select>
+                </td>
+                <td>{u.organisation}</td>
+                <td>
+                  <span className={u.enabled ? 'badge approved' : 'badge'}>
+                    {u.enabled ? 'Aktiv' : 'Deaktiviert'}
+                  </span>
+                </td>
+                <td>
+                  <details
+                    className="actions-menu"
+                    onClick={(e) => {
+                      // Menü nach Aktionswahl schließen (nativ bleibt <details> sonst offen).
+                      const target = e.target as HTMLElement
+                      if (target.closest('button')) {
+                        e.currentTarget.removeAttribute('open')
+                      }
+                    }}
+                  >
+                    <summary aria-label={`Aktionen für ${u.username}`}>Aktionen</summary>
+                    <div className="actions-menu-items">
+                      <button className="secondary" onClick={() => void toggleUserEnabled(u)}>
+                        {u.enabled ? 'Deaktivieren' : 'Aktivieren'}
+                      </button>
+                      <button className="secondary" onClick={() => setEditUser({ ...u })}>
+                        Bearbeiten
+                      </button>
+                      <button
+                        className="secondary"
+                        onClick={() => {
+                          setResetPassword('')
+                          setUserDialog({ type: 'reset', id: u.id, username: u.username })
+                        }}
+                      >
+                        Passwort
+                      </button>
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
       {userDialog?.type === 'create' && (
@@ -377,7 +394,9 @@ export default function AdminUsers() {
               />
             </div>
           </div>
-          <p className="muted" style={{ marginTop: 4 }}>Wird aus Vor-/Nachname vorgeschlagen, bleibt änderbar.</p>
+          <p className="muted" style={{ marginTop: 4 }}>
+            Wird aus Vor-/Nachname vorgeschlagen, bleibt änderbar.
+          </p>
           <p className="muted">Mindestens 8 Zeichen. Der Benutzer kann es später selbst ändern.</p>
           <button disabled={userBusy} onClick={() => void createUser()}>
             {userBusy ? 'Wird angelegt …' : 'Benutzer anlegen'}

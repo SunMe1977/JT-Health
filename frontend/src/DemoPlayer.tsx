@@ -53,7 +53,9 @@ export default function DemoPlayer() {
     <section className="demo-stage" aria-labelledby="demo-stage-title">
       <div className="demo-stage-head">
         <div>
-          <span className="eyebrow"><Icon name="sparkles" size={13} /> Geführte Produktdemo</span>
+          <span className="eyebrow">
+            <Icon name="sparkles" size={13} /> Geführte Produktdemo
+          </span>
           <h2 id="demo-stage-title">Vom Gespräch zum sicheren Nachweis.</h2>
           <p>Ein echter Praxisablauf, in weniger als einer Minute.</p>
         </div>
@@ -65,31 +67,51 @@ export default function DemoPlayer() {
       {step >= 0 && (
         <ol className="demo-steps">
           {STEPS.map((label, i) => (
-            <li key={label} className={i < step || (!running && patientId !== null) ? 'done' : i === step && running ? 'active' : ''}>
-              <span className="demo-step-marker">{i < step || (!running && patientId !== null) ? '✓' : i + 1}</span>
+            <li
+              key={label}
+              className={
+                i < step || (!running && patientId !== null) ? 'done' : i === step && running ? 'active' : ''
+              }
+            >
+              <span className="demo-step-marker">
+                {i < step || (!running && patientId !== null) ? '✓' : i + 1}
+              </span>
               <span>{label}</span>
             </li>
           ))}
         </ol>
       )}
-      {step < 0 && <div className="demo-teaser"><span><Icon name="shield" size={16} /> Erstellt einen nachvollziehbaren Demo-Fall mit Audit-Spur.</span><span>4 Schritte · 1 Klick</span></div>}
+      {step < 0 && (
+        <div className="demo-teaser">
+          <span>
+            <Icon name="shield" size={16} /> Erstellt einen nachvollziehbaren Demo-Fall mit Audit-Spur.
+          </span>
+          <span>4 Schritte · 1 Klick</span>
+        </div>
+      )}
       {error && <ErrorPanel message={error} onRetry={run} retryLabel="Nochmal abspielen" />}
       {!running && patientId !== null && (
         <div className="demo-complete">
-          <div><span className="success-mark">✓</span><div><strong>Fall sicher abgeschlossen</strong><span>Patient, Entwurf und Audit-Nachweis sind bereit.</span></div></div>
+          <div>
+            <span className="success-mark">✓</span>
+            <div>
+              <strong>Fall sicher abgeschlossen</strong>
+              <span>Patient, Entwurf und Audit-Nachweis sind bereit.</span>
+            </div>
+          </div>
           <div className="row">
-          <Link className="link-btn" to={`/patients/${patientId}`}>
-            Zum Demo-Patienten ({patientName}) →
-          </Link>
-          {isAdmin ? (
-            <Link className="link-btn" to="/audit">
-              Im Audit ansehen →
+            <Link className="link-btn" to={`/patients/${patientId}`}>
+              Zum Demo-Patienten ({patientName}) →
             </Link>
-          ) : (
-            <Link className="link-btn" to="/activity">
-              Aktivitäten ansehen →
-            </Link>
-          )}
+            {isAdmin ? (
+              <Link className="link-btn" to="/audit">
+                Im Audit ansehen →
+              </Link>
+            ) : (
+              <Link className="link-btn" to="/activity">
+                Aktivitäten ansehen →
+              </Link>
+            )}
           </div>
         </div>
       )}

@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAsRole } from './helpers'
 
 const isFreeModel = (value: string) => value.endsWith(':free') || value.endsWith('/free')
 
 test.describe('Admin: Kilo-Modell und Regression', () => {
   test.beforeEach(async ({ page }) => {
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
   })
 
   test('Kilo-Modell waehlen, speichern, bleibt nach Reload erhalten', async ({ page }) => {
@@ -72,9 +72,7 @@ test.describe('Admin: Kilo-Modell und Regression', () => {
     // Auf abgeschlossenen PUT warten, sonst ist die folgende Assertion
     // vom Server-Roundtrip abhaengig (pre + textarea zeigen dann beide den Marker).
     await Promise.all([
-      page.waitForResponse(
-        (r) => r.url().includes('/test-cases/') && r.request().method() === 'PUT',
-      ),
+      page.waitForResponse((r) => r.url().includes('/test-cases/') && r.request().method() === 'PUT'),
       block.getByRole('button', { name: 'Marker speichern' }).click(),
     ])
     await expect(block.locator('pre', { hasText: 'E2E-Marker' })).toBeVisible()

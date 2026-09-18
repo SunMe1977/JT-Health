@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { loginAs } from './helpers'
+import { loginAsRole } from './helpers'
 
 test.describe('Regressionen: Entwürfe & Freigabe', () => {
   test('Therapeut kann eigenen Entwurf nach Reload aus der Historie freigeben', async ({ page }) => {
-    await loginAs(page, 'therapeut', 'fz=yyXBVTQgikjfBE=')
+    await loginAsRole(page, 'therapeut')
 
     await page.goto('/patients')
-    await page.locator('.patient-card', { hasText: 'Lukas Berger' }).getByRole('link', { name: 'Details →' }).click()
+    await page
+      .locator('.patient-card', { hasText: 'Lukas Berger' })
+      .getByRole('link', { name: 'Details →' })
+      .click()
     await page.getByRole('tab', { name: 'Dokumentation' }).click()
     await page.getByPlaceholder(/z\. B\.: Patient klagt/).fill('Patient klagt über Schmerzen im Knie.')
     await page.getByRole('button', { name: 'Dokumentationsentwurf erstellen' }).click()
@@ -26,7 +29,7 @@ test.describe('Regressionen: Entwürfe & Freigabe', () => {
   })
 
   test('Abgeschlossene Dokumentation zeigt keine Freigabe-/Ablehn-Aktionen', async ({ page }) => {
-    await loginAs(page, 'admin', 'ai$7XeL$PWXsLcuPDM')
+    await loginAsRole(page, 'admin')
 
     await page.goto('/patients/1')
     await expect(page.getByRole('heading', { name: 'Anna Mayer' })).toBeVisible()

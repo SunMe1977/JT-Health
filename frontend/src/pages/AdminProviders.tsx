@@ -55,8 +55,7 @@ export default function AdminProviders() {
       )}
       {providers.find((p) => p.current) && (
         <p className="muted">
-          Aktiver Provider (AI_PROVIDER):{' '}
-          <strong>{providers.find((p) => p.current)?.name}</strong>
+          Aktiver Provider (AI_PROVIDER): <strong>{providers.find((p) => p.current)?.name}</strong>
           {' · '}
           Modell: {providers.find((p) => p.current)?.model ?? '–'}
         </p>
@@ -94,49 +93,49 @@ export default function AdminProviders() {
             {modelSaved && <span className="muted">Gespeichert ✓ (bleibt nach Reload erhalten)</span>}
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>
-            Konfigurierbar via KILO_MODELS (Komma-Liste, nur Free-Modelle) · Standard via
-            KILO_MODEL ({aiModels.defaultModel})
+            Konfigurierbar via KILO_MODELS (Komma-Liste, nur Free-Modelle) · Standard via KILO_MODEL (
+            {aiModels.defaultModel})
           </p>
           {selectedModel.startsWith('nvidia/') && (
             <p className="muted" style={{ marginBottom: 0 }}>
-              Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert übertragen,
-              keine Klarnamen.
+              Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert übertragen, keine
+              Klarnamen.
             </p>
           )}
         </div>
       )}
       <div className="table-scroll">
         <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Modell</th>
-            <th>Basis-URL</th>
-            <th>Aktiv</th>
-            <th>Ausgewaehlt</th>
-            <th>Hinweis</th>
-          </tr>
-        </thead>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Modell</th>
+              <th>Basis-URL</th>
+              <th>Aktiv</th>
+              <th>Ausgewaehlt</th>
+              <th>Hinweis</th>
+            </tr>
+          </thead>
           <tbody>
             {providers.map((p) => (
               <tr key={p.id} className={p.current ? 'row-current' : undefined}>
-              <td>{p.name}</td>
-              <td>{p.model ?? '–'}</td>
-              <td>{p.baseUrl ?? '–'}</td>
-              <td>{p.active ? 'Ja' : 'Nein'}</td>
-              <td>{p.current ? 'Ja (AI_PROVIDER)' : '–'}</td>
-              <td>
-                {p.warning ? (
-                  <span className="badge rejected" title={p.warning}>
-                    ⚠ {p.warning}
-                  </span>
-                ) : (
-                  '–'
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
+                <td>{p.name}</td>
+                <td>{p.model ?? '–'}</td>
+                <td>{p.baseUrl ?? '–'}</td>
+                <td>{p.active ? 'Ja' : 'Nein'}</td>
+                <td>{p.current ? 'Ja (AI_PROVIDER)' : '–'}</td>
+                <td>
+                  {p.warning ? (
+                    <span className="badge rejected" title={p.warning}>
+                      ⚠ {p.warning}
+                    </span>
+                  ) : (
+                    '–'
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
         </table>
       </div>
     </>
