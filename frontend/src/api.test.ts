@@ -1,13 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, api, onUnauthenticated, roleLabel, waitForEvalRun } from './api'
 
-function jsonResponse(body: unknown, status = 200) {
+function jsonResponse(body: unknown, status = 200, headers?: HeadersInit) {
   return {
     ok: status >= 200 && status < 300,
     status,
-    headers: new Headers(),
+    headers: new Headers(headers),
     json: async () => body,
   } as Response
+}
+
+/** Sequenz-Mock: jede fetch-Runde liefert die nächste Antwort. */
+function stubFetchSequence(responses: Response[]) {
+  const queue = [...responses]
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => {
+    const next = queue.shift()
+    if (!next) throw new Error('fetch-Mock: keine Antwort mehr in der Queue')
+    return next
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
 }
 
 afterEach(() => {
@@ -92,6 +104,55 @@ describe('api URL- und Body-Bau', () => {
     )
     await expect(api.me()).rejects.toMatchObject({ status: 400, message: 'Fehleingabe' })
   })
+
+  it('setzt Content-Type automatisch bei JSON-Body', async () => {
+    const fetchMock = stubFetchSequence([jsonResponse({ username: 'a' })])
+    await api.login('a', 'b')
+    const [, init] = fetchMock.mock.calls[0]
+    expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json')
+  })
+
+  it('401 triggert genau einen Refresh und wiederholt die Anfrage', async () => {
+    const fetchMock = stubFetchSequence([
+      jsonResponse({ message: 'abgelaufen' }, 401),
+      jsonResponse({}, 200),
+      jsonResponse({ username: 'therapeut' }, 200),
+    ])
+    const me = await api.me()
+    expect(me).toMatchObject({ username: 'therapeut' })
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls).toEqual(['/api/auth/me', '/api/auth/refresh', '/api/auth/me'])
+  })
+
+  it('429 mit Retry-After wird einmal wiederholt', async () => {
+    const fetchMock = stubFetchSequence([
+      jsonResponse({}, 429, { 'Retry-After': '0' }),
+      jsonResponse({ content: [] }, 200),
+    ])
+    const page = await api.patientsPage(0, 5)
+    expect(page).toEqual({ content: [] })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('204 liefert undefined statt JSON-Parse', async () => {
+    stubFetchSequence([jsonResponse(null, 204)])
+    await expect(api.logout()).resolves.toBeUndefined()
+  })
+
+  it('myActivity baut Limit-Query nur bei Bedarf', async () => {
+    const fetchMock = stubFetchSequence([jsonResponse([]), jsonResponse([])])
+    await api.myActivity()
+    await api.myActivity(7)
+    const urls = fetchMock.mock.calls.map(([url]) => url)
+    expect(urls).toEqual(['/api/audit/my-activity', '/api/audit/my-activity?limit=7'])
+  })
+
+  it('dashboardAppointments nutzt Default 30 Tage', async () => {
+    const fetchMock = stubFetchSequence([jsonResponse([])])
+    await api.dashboardAppointments()
+    const [url] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/dashboard/appointments?days=30')
+  })
 })
 
 describe('waitForEvalRun', () => {
@@ -111,6 +172,17 @@ describe('waitForEvalRun', () => {
     const spy = vi.spyOn(api, 'evalRunStatus').mockResolvedValue(running)
     try {
       await expect(waitForEvalRun('r1', -1)).rejects.toThrow('Evaluierung dauert zu lange')
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('gibt FAILED-Läufe ohne Warten zurück', async () => {
+    const failed = { runId: 'r1', status: 'FAILED' } as never
+    const spy = vi.spyOn(api, 'evalRunStatus').mockResolvedValue(failed)
+    try {
+      await expect(waitForEvalRun('r1')).resolves.toBe(failed)
+      expect(spy).toHaveBeenCalledTimes(1)
     } finally {
       spy.mockRestore()
     }
