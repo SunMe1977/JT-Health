@@ -1,22 +1,37 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
+
+// Butterweiche Route-Transition: leichtes Rise + De-Blur + Fade.
+// Kein Exit/AnimatePresence um Suspense (würde den Fallback hängen lassen).
+// Respektiert prefers-reduced-motion: dann nur ein kurzer Fade.
+const EASE = [0.22, 1, 0.36, 1] as const
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const location = useLocation()
+  const reduceMotion = useReducedMotion()
 
-  // Absichtlich NUR Enter-Animation, kein AnimatePresence/Exit:
-  // Exit-Animationen um Suspense herum hielten alte Routen zurueck und
-  // liessen den Lade-Fallback haengen. Wird INNERHALB von Suspense um
-  // <Routes> gelegt: Fallback erscheint sofort beim Laden, der Inhalt
-  // fadet danach ein. Kann nicht suspendieren und nicht haengen.
+  if (reduceMotion) {
+    return (
+      <motion.div
+        key={location.pathname}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.15 }}
+        style={{ width: '100%' }}
+      >
+        {children}
+      </motion.div>
+    )
+  }
+
   return (
     <motion.div
       key={location.pathname}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: 'easeOut' }}
-      style={{ width: '100%' }}
+      initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.38, ease: [...EASE] }}
+      style={{ width: '100%', willChange: 'opacity, transform, filter' }}
     >
       {children}
     </motion.div>

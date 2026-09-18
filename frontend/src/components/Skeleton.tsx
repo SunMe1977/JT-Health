@@ -18,7 +18,7 @@ export function Skeleton({
 }: SkeletonProps) {
   const baseStyles: React.CSSProperties = {
     borderRadius: variant === 'circular' ? '50%' : variant === 'text' ? '4px' : '8px',
-    background: 'linear-gradient(90deg, var(--border) 25%, var(--border-strong) 50%, var(--border) 75%)',
+    background: 'linear-gradient(100deg, var(--border) 20%, color-mix(in srgb, var(--border-strong) 55%, transparent) 40%, var(--card) 50%, color-mix(in srgb, var(--border-strong) 55%, transparent) 60%, var(--border) 80%)',
     backgroundSize: '200% 100%',
   }
 
@@ -28,20 +28,20 @@ export function Skeleton({
         <motion.div 
           style={{ ...baseStyles, width: '60%', height: '24px', marginBottom: '16px' }}
           animate={{ backgroundPosition: ['-200%', '200%'] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
         />
         {Array.from({ length: lines || 3 }).map((_, i) => (
           <motion.div
             key={i}
             style={{ ...baseStyles, width: `${90 - i * 10}%`, height: '16px', marginBottom: '12px', borderRadius: '4px' }}
             animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
           />
         ))}
         <motion.div 
           style={{ ...baseStyles, width: '40%', height: '36px', borderRadius: '999px', marginTop: '16px' }}
           animate={{ backgroundPosition: ['-200%', '200%'] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
         />
       </div>
     )
@@ -54,29 +54,29 @@ export function Skeleton({
           <motion.div 
             style={{ ...baseStyles, width: '48px', height: '48px', borderRadius: '50%', flexShrink: 0 }}
             animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
           <div style={{ flex: 1, minWidth: 0 }}>
             <motion.div 
               style={{ ...baseStyles, width: '70%', height: '20px', marginBottom: '8px', borderRadius: '4px' }}
               animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
             />
             <motion.div 
               style={{ ...baseStyles, width: '40%', height: '14px', marginBottom: '4px', borderRadius: '4px' }}
               animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear', delay: 0.1 }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.1 }}
             />
             <motion.div 
               style={{ ...baseStyles, width: '50%', height: '14px', borderRadius: '4px' }}
               animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear', delay: 0.2 }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.2 }}
             />
           </div>
           <motion.div 
             style={{ ...baseStyles, width: '80px', height: '28px', borderRadius: '999px', flexShrink: 0 }}
             animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
         </div>
       </div>
@@ -90,24 +90,24 @@ export function Skeleton({
           <motion.div 
             style={{ ...baseStyles, width: '12px', height: '12px', borderRadius: '50%', flexShrink: 0 }}
             animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
           <div style={{ flex: 1 }}>
             <motion.div 
               style={{ ...baseStyles, width: '80%', height: '18px', marginBottom: '6px', borderRadius: '4px' }}
               animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
             />
             <motion.div 
               style={{ ...baseStyles, width: '60%', height: '14px', borderRadius: '4px' }}
               animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear', delay: 0.1 }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.1 }}
             />
           </div>
           <motion.div 
             style={{ ...baseStyles, width: '100px', height: '28px', borderRadius: '999px', flexShrink: 0 }}
             animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
         </div>
       </div>
@@ -129,7 +129,7 @@ export function Skeleton({
                 aspectRatio: i === 0 ? '1' : 'auto'
               }}
               animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'linear', delay: i * 0.05 }}
+              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.05 }}
             />
           ))}
         </div>
@@ -147,7 +147,7 @@ export function Skeleton({
         marginBottom: lines > 1 ? '8px' : 0
       }}
       animate={{ backgroundPosition: ['-200%', '200%'] }}
-      transition={{ duration: 2, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
+      transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
     />
   ))
 

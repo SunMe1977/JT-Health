@@ -23,9 +23,10 @@ import {
 import { 
   OnboardingTour, DEFAULT_ONBOARDING_STEPS 
 } from './components/OnboardingTour'
-import { 
-  useEnhancedToast, ToastContainer 
+import {
+  useEnhancedToast, ToastContainer
 } from './components/EnhancedToast'
+import { AppSplash, RouteLoader } from './components/PageLoader'
 
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
 // Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
@@ -45,14 +46,7 @@ const Patients = lazy(() => import('./pages/Patients'))
 const Settings = lazy(() => import('./pages/Settings'))
 
 function RouteFallback() {
-  return (
-    <div className="card" role="status" aria-label="Bereich wird geladen">
-      <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', padding: '24px'}}>
-        <div className="skeleton" style={{width: '40px', height: '40px', borderRadius: '50%'}} />
-        <p style={{margin: 0, color: 'var(--muted)'}}>Bereich wird geladen …</p>
-      </div>
-    </div>
-  )
+  return <RouteLoader />
 }
 
 class RouteErrorBoundary extends React.Component<
@@ -476,12 +470,7 @@ export default function App() {
   return (
     <ThemeProvider>
       {checking ? (
-        <div className="login-wrap">
-          <div className="card">
-            <h1>JT Health – Demo</h1>
-            <p className="muted">Sitzung wird geladen …</p>
-          </div>
-        </div>
+        <AppSplash />
       ) : !user ? (
         <Routes>
           <Route path="/login" element={<Login />} />
