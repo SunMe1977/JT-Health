@@ -7,7 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import at.jtphysio.security.LoginAttemptStore.AttemptResult;
+import at.jtphysio.security.RateLimitStore.AttemptResult;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,11 +17,17 @@ import jakarta.servlet.http.HttpServletResponse;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private final boolean enabled;
-    private final LoginAttemptStore store;
+    private final int capacity;
+    private final long refillPerMinute;
+    private final RateLimitStore store;
 
     public AuthRateLimitFilter(@Value("${app.ratelimit.login.enabled}") boolean enabled,
-                               LoginAttemptStore store) {
+                               @Value("${app.ratelimit.login.capacity}") int capacity,
+                               @Value("${app.ratelimit.login.refill-per-minute}") long refillPerMinute,
+                               RateLimitStore store) {
         this.enabled = enabled;
+        this.capacity = capacity;
+        this.refillPerMinute = refillPerMinute;
         this.store = store;
     }
 
@@ -36,7 +42,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
         // Eigener Bucket je Endpunkt: Login-Bursts duerfen Refresh nicht
         // blockieren und umgekehrt. Kapazitaet/Refill aus app.ratelimit.login.*.
-        AttemptResult result = store.tryConsume(clientIp(request) + "|" + endpoint);
+        AttemptResult result = store.tryConsume(clientIp(request) + "|" + endpoint, capacity, refillPerMinute);
 
         if (result.allowed()) {
             response.setHeader("X-RateLimit-Remaining", String.valueOf(result.remainingTokens()));

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
 import { defineAbilitiesFor } from '../abilities'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
-import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import DemoPlayer from '../DemoPlayer'
+import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type {
   AuditEntry,
   DashboardAppointment,
@@ -13,6 +13,12 @@ import type {
   OpenDocument,
   TherapistAuditEntry,
 } from '../types'
+
+// Recharts kommt in einen eigenen Chunk: Der Chart lädt erst,
+// wenn das Dashboard ihn braucht — nicht mit dem Initial-Bundle.
+const AppointmentChart = lazy(() =>
+  import('../components/AppointmentChart').then((m) => ({ default: m.AppointmentChart })),
+)
 
 function greeting(): string {
   const hour = new Date().getHours()
@@ -214,6 +220,10 @@ export default function Dashboard() {
             : `${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
         </p>
       )}
+
+      <Suspense fallback={<Skeleton lines={3} label="Termine-Diagramm wird geladen" />}>
+        <AppointmentChart appointments={appointments} />
+      </Suspense>
 
       <div
         className="grid"

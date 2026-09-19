@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import {
   LineChart,
   Line,
@@ -64,11 +63,7 @@ export function Chart({
   const customTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="custom-tooltip"
-        >
+        <div className="custom-tooltip">
           <p className="tooltip-label">{label}</p>
           {payload.map((entry: any, index: number) => (
             <p key={index} className="tooltip-value" style={{ color: entry.color }}>
@@ -76,7 +71,7 @@ export function Chart({
               {unit ? ` ${unit}` : ''}
             </p>
           ))}
-        </motion.div>
+        </div>
       )
     }
     return null
@@ -219,12 +214,7 @@ export function Chart({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`chart-container ${className}`}
-      style={{ height }}
-    >
+    <div className={`chart-container animate-rise ${className}`} style={{ height }}>
       {(title || subtitle) && (
         <div className="chart-header">
           {title && <h3>{title}</h3>}
@@ -234,7 +224,7 @@ export function Chart({
       <ResponsiveContainer width="100%" height="100%">
         {renderChart()}
       </ResponsiveContainer>
-    </motion.div>
+    </div>
   )
 }
 
@@ -276,10 +266,8 @@ export function KPICard({
   }, [value])
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`kpi-card ${className}`}
+    <div
+      className={`kpi-card animate-rise ${className}`}
       style={{ '--kpi-color': color } as React.CSSProperties}
     >
       <div className="kpi-icon" style={{ backgroundColor: `${color}20`, color }}>
@@ -299,7 +287,7 @@ export function KPICard({
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   )
 }
 

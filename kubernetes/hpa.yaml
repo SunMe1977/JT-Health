@@ -1,7 +1,7 @@
 # Horizontale Skalierung des Backends.
-# WARNUNG: minReplicas bleibt 1, solange das In-Memory-Rate-Limit aktiv ist —
-# erst mit verteiltem LoginAttemptStore (Redis, s. security-architecture.md)
-# auf >= 2 gehen, sonst laesst sich das Login-Limit umgehen.
+# WARNUNG: minReplicas bleibt 1, solange RATELIMIT_STORE=memory aktiv ist —
+# erst mit RATELIMIT_STORE=redis (+ Redis-Service, REDIS_HOST) auf >= 2 gehen,
+# sonst lassen sich Login-/KI-Limits pro Instanz umgehen.
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

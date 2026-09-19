@@ -3,8 +3,6 @@ package at.jtphysio.security;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -12,9 +10,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import io.github.bucket4j.Bandwidth;
-import io.github.bucket4j.Bucket;
-import io.github.bucket4j.Refill;
+import at.jtphysio.security.RateLimitStore.AttemptResult;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,15 +44,16 @@ public class AiCostRateLimitFilter extends OncePerRequestFilter {
     private final boolean enabled;
     private final int capacity;
     private final long refillPerMinute;
-
-    private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
+    private final RateLimitStore store;
 
     public AiCostRateLimitFilter(@Value("${app.ratelimit.ai.enabled:true}") boolean enabled,
                                  @Value("${app.ratelimit.ai.capacity:30}") int capacity,
-                                 @Value("${app.ratelimit.ai.refill-per-minute:30}") long refillPerMinute) {
+                                 @Value("${app.ratelimit.ai.refill-per-minute:30}") long refillPerMinute,
+                                 RateLimitStore store) {
         this.enabled = enabled;
         this.capacity = capacity;
         this.refillPerMinute = Math.max(1, refillPerMinute);
+        this.store = store;
     }
 
     @Override
@@ -68,19 +65,16 @@ public class AiCostRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        Bucket bucket = buckets.computeIfAbsent(principal(request) + "|" + endpoint, key -> Bucket.builder()
-            .addLimit(Bandwidth.classic(capacity,
-                Refill.greedy(refillPerMinute, Duration.ofMinutes(1))))
-            .build());
-
-        var probe = bucket.tryConsumeAndReturnRemaining(1);
-        if (probe.isConsumed()) {
-            response.setHeader("X-RateLimit-Remaining", String.valueOf(probe.getRemainingTokens()));
+        // Geteilter RateLimitStore (Heap oder Redis), damit Limits auch bei
+        // mehreren Instanzen gelten.
+        AttemptResult result = store.tryConsume(principal(request) + "|" + endpoint, capacity, refillPerMinute);
+        if (result.allowed()) {
+            response.setHeader("X-RateLimit-Remaining", String.valueOf(result.remainingTokens()));
             filterChain.doFilter(request, response);
             return;
         }
 
-        long retrySeconds = Math.max(1, Duration.ofNanos(probe.getNanosToWaitForRefill()).toSeconds());
+        long retrySeconds = Math.max(1, Duration.ofNanos(result.nanosToWaitForRefill()).toSeconds());
         response.setStatus(429);
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");

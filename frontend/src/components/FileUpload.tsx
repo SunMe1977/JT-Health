@@ -1,5 +1,4 @@
 import { useState, useCallback, useRef, DragEvent, ChangeEvent } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { Upload, X, CheckCircle, AlertCircle, File, Image, FileText, Loader2, Trash2 } from 'lucide-react'
 
 export interface UploadedFile {
@@ -255,116 +254,89 @@ export function FileUpload({
         onDragLeave={handleDragLeave}
         onClick={() => !disabled && inputRef.current?.click()}
       >
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="dropzone-content"
-        >
+        <div className="dropzone-content animate-rise">
           <Upload size={48} />
           <h3>Dateien hochladen</h3>
           <p>Ziehen Sie Dateien hierher oder klicken Sie zum Auswählen</p>
           <span className="hint">
             {multiple ? `Maximal ${maxFiles} Dateien, ` : ''}max. ${formatFileSize(maxSize)} pro Datei
           </span>
-        </motion.div>
+        </div>
       </div>
 
       {files.length > 0 && (
-        <AnimatePresence>
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="file-list"
-          >
-            {files.map((file) => (
-              <motion.div
-                key={file.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                className={`file-item ${file.status}`}
-              >
-                <div className="file-preview">
-                  {file.preview ? (
-                    <img src={file.preview} alt={file.file.name} />
-                  ) : (
-                    <div className="file-icon">{getFileIcon(file.file)}</div>
-                  )}
+        <div className="file-list animate-rise">
+          {files.map((file) => (
+            <div key={file.id} className={`file-item ${file.status}`}>
+              <div className="file-preview">
+                {file.preview ? (
+                  <img src={file.preview} alt={file.file.name} />
+                ) : (
+                  <div className="file-icon">{getFileIcon(file.file)}</div>
+                )}
+              </div>
+
+              <div className="file-info">
+                <div className="file-name" title={file.file.name}>
+                  {file.file.name}
                 </div>
-
-                <div className="file-info">
-                  <div className="file-name" title={file.file.name}>
-                    {file.file.name}
-                  </div>
-                  <div className="file-meta">
-                    <span>{formatFileSize(file.file.size)}</span>
-                    {file.status === 'uploading' && (
-                      <>
-                        <span>•</span>
-                        <motion.span
-                          animate={{ opacity: [0.5, 1, 0.5] }}
-                          transition={{ duration: 1, repeat: Infinity }}
-                        >
-                          Hochladen…
-                        </motion.span>
-                      </>
-                    )}
-                    {file.status === 'error' && (
-                      <>
-                        <span>•</span>
-                        <AlertCircle size={12} />
-                        <span className="error-text">{file.error}</span>
-                      </>
-                    )}
-                    {file.status === 'completed' && (
-                      <>
-                        <span>•</span>
-                        <CheckCircle size={12} className="success" />
-                        <span className="success-text">Hochgeladen</span>
-                      </>
-                    )}
-                  </div>
-
+                <div className="file-meta">
+                  <span>{formatFileSize(file.file.size)}</span>
                   {file.status === 'uploading' && (
-                    <div className="progress-bar">
-                      <motion.div
-                        className="progress-fill"
-                        initial={{ width: 0 }}
-                        animate={{ width: `${file.progress}%` }}
-                        transition={{ duration: 0.3 }}
-                      />
-                    </div>
+                    <>
+                      <span>•</span>
+                      <span className="animate-soft-pulse">Hochladen…</span>
+                    </>
+                  )}
+                  {file.status === 'error' && (
+                    <>
+                      <span>•</span>
+                      <AlertCircle size={12} />
+                      <span className="error-text">{file.error}</span>
+                    </>
+                  )}
+                  {file.status === 'completed' && (
+                    <>
+                      <span>•</span>
+                      <CheckCircle size={12} className="success" />
+                      <span className="success-text">Hochgeladen</span>
+                    </>
                   )}
                 </div>
 
-                <div className="file-actions">
-                  {file.status === 'error' && (
-                    <button
-                      className="retry-btn"
-                      onClick={() => {
-                        setFiles((prev) =>
-                          prev.map((f) => (f.id === file.id ? { ...f, status: 'pending' } : f)),
-                        )
-                        handleUpload()
-                      }}
-                    >
-                      Erneut versuchen
-                    </button>
-                  )}
+                {file.status === 'uploading' && (
+                  <div className="progress-bar">
+                    <div className="progress-fill transition-width" style={{ width: `${file.progress}%` }} />
+                  </div>
+                )}
+              </div>
+
+              <div className="file-actions">
+                {file.status === 'error' && (
                   <button
-                    className="remove-btn"
-                    onClick={() => removeFile(file.id)}
-                    aria-label={`Datei ${file.file.name} entfernen`}
-                    disabled={file.status === 'uploading'}
+                    className="retry-btn"
+                    onClick={() => {
+                      setFiles((prev) =>
+                        prev.map((f) => (f.id === file.id ? { ...f, status: 'pending' } : f)),
+                      )
+                      handleUpload()
+                    }}
                   >
-                    <Trash2 size={16} />
+                    Erneut versuchen
                   </button>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
+                )}
+                <button
+                  className="remove-btn"
+                  onClick={() => removeFile(file.id)}
+                  aria-label={`Datei ${file.file.name} entfernen`}
+                  disabled={file.status === 'uploading'}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       {(files.some((f) => f.status === 'pending' || f.status === 'error') || uploading) && (

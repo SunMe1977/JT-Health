@@ -132,9 +132,9 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 
 - Access-Token bis 10 Min nach Logout/Deaktivierung gültig (Refresh sofort tot).
 - Rate-Limit auf Auth-Endpunkten (`/login`, `/refresh`, `/password`, je eigener
-  Bucket), Default In-Memory pro Instanz (kein verteilter Schutz; kein Schutz
-  auf Admin-Passwort-Reset). Seam vorhanden: `LoginAttemptStore`-Interface,
-  für Multi-Instanz als `@Primary`-Bean ersetzen.
+  Bucket) plus KI-Kosten-Limit (`AiCostRateLimitFilter`); Default In-Memory pro
+  Instanz — für Multi-Instanz `RATELIMIT_STORE=redis` setzen (kein Schutz
+  auf Admin-Passwort-Reset).
 - Kein Account-Lockout, nur Passwortlänge (8–200, BCrypt) — kein Komplexitäts- oder
   Breach-Check.
 - Audit-Immutability nur API-seitig (kein DB-Trigger/RLS/WORM); Purge entfernt
@@ -147,8 +147,10 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 - Demo-Profil (`postgres,demo` ist Compose-Default) enthält bekannte Passwörter —
   Produktions-Deploy **muss** `SPRING_PROFILES_ACTIVE=postgres` +
   `BOOTSTRAP_ADMIN_PASSWORD` verwenden (README + `.env.example`).
-- Keine Backup-Verschlüsselung/Offsite-Ablage; Restore-Tests manuell/quartalsweise
-  vorgesehen, nicht automatisiert.
+- Backup-Verschlüsselung/Offsite-Ablage: `BACKUP_ENCRYPTION_PASSWORD`
+  (AES-256-CBC) + `BACKUP_OFFSITE_DEST` (rsync, nur verschlüsselt);
+  wöchentlicher Prüf-Restore via Workflow `backup-restore-check.yml`.
+  Quartalsnachweis für QME/Zulassung weiter manuell dokumentieren.
 - Dependency-Stand: Dependabot (maven/npm/github-actions, woechentlich) +
   `npm audit --audit-level=high` als CI-Gate; `mvn dependency-check`
   (OWASP) vor Pilot einfuehren.
@@ -158,9 +160,9 @@ Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 ## 6. Empfohlene nächste Schritte (Technik, vor Pilot)
 
 1. Actuator-/Swagger-Exposure als Integrationstests festschreiben (Prod-Defaults).
-2. Verteiltes Rate-Limit (Redis-`LoginAttemptStore` als `@Primary`);
-   optional Captcha/Lockout nach Fachfreigabe. (`/refresh` + Passwort-Endpunkte
-   sind bereits gedrosselt, s. §2.)
+2. Captcha/Lockout nach Fachfreigabe evaluieren (verteiltes Rate-Limit via
+   `RATELIMIT_STORE=redis` ist umgesetzt; `/refresh` + Passwort-Endpunkte
+   sind gedrosselt, s. §2).
 3. DB-Härtung: Audit-Immutability-Trigger (mit Purge-Ausnahme), `CHECK`s für
    Status-Enums, Unique `(organisation_id, username)`, fehlende FK-Indizes prüfen.
 4. Token-Bindung evaluieren (DPoP/mTLS). (Access-Laufzeit bereits 10 Min.)

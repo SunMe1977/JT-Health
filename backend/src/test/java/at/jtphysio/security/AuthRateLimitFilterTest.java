@@ -18,7 +18,7 @@ class AuthRateLimitFilterTest {
 
     @BeforeEach
     void setUp() {
-        filter = new AuthRateLimitFilter(true, new InMemoryLoginAttemptStore(2, 1));
+        filter = new AuthRateLimitFilter(true, 2, 1, new InMemoryRateLimitStore());
         response = new MockHttpServletResponse();
     }
 
@@ -147,7 +147,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void disabledFilterNeverBlocks() throws Exception {
-        AuthRateLimitFilter disabled = new AuthRateLimitFilter(false, new InMemoryLoginAttemptStore(1, 1));
+        AuthRateLimitFilter disabled = new AuthRateLimitFilter(false, 1, 1, new InMemoryRateLimitStore());
         for (int i = 0; i < 10; i++) {
             MockHttpServletRequest request = loginPost("127.0.0.1");
             boolean chained = executeWith(disabled, request);
@@ -164,7 +164,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void disabledFilterDoesNotSetRateLimitHeaders() throws Exception {
-        AuthRateLimitFilter disabled = new AuthRateLimitFilter(false, new InMemoryLoginAttemptStore(1, 1));
+        AuthRateLimitFilter disabled = new AuthRateLimitFilter(false, 1, 1, new InMemoryRateLimitStore());
         disabled.doFilter(loginPost("127.0.0.1"), response, (req, res) -> { });
         assertThat(response.getHeader("X-RateLimit-Remaining")).isNull();
     }

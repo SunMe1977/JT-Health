@@ -4,38 +4,31 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import at.jtphysio.security.RateLimitStore.AttemptResult;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
 
 /**
- * Single-Instanz-Implementierung auf Bucket4j-Basis (Heap).
+ * Heap-basierte Token-Buckets (Bucket4j). Gilt nur pro Instanz — fuer
+ * Multi-Replica-Deployments {@code app.ratelimit.store=redis} setzen.
  * Ungenutzte Buckets werden bei Erreichen von 10.000 Eintraegen geraeumt
  * (idle &gt; 2 Minuten), damit der Speicher nicht unbegrenzt waechst.
  */
 @Component
-public class InMemoryLoginAttemptStore implements LoginAttemptStore {
+@ConditionalOnProperty(name = "app.ratelimit.store", havingValue = "memory", matchIfMissing = true)
+public class InMemoryRateLimitStore implements RateLimitStore {
 
-    private static final long REFILL_WINDOW_MINUTES = 1;
     private static final int EVICT_THRESHOLD = 10_000;
-
-    private final int capacity;
-    private final long refillPerMinute;
 
     private final Map<String, Entry> buckets = new ConcurrentHashMap<>();
 
-    public InMemoryLoginAttemptStore(@Value("${app.ratelimit.login.capacity}") int capacity,
-                                     @Value("${app.ratelimit.login.refill-per-minute}") long refillPerMinute) {
-        this.capacity = capacity;
-        this.refillPerMinute = Math.max(1, refillPerMinute);
-    }
-
     @Override
-    public AttemptResult tryConsume(String key) {
-        Bucket bucket = bucketFor(key);
+    public AttemptResult tryConsume(String key, int capacity, long refillPerMinute) {
+        Bucket bucket = bucketFor(key, capacity, Math.max(1, refillPerMinute));
         var probe = bucket.tryConsumeAndReturnRemaining(1);
         if (probe.isConsumed()) {
             return AttemptResult.allowed(probe.getRemainingTokens());
@@ -43,9 +36,10 @@ public class InMemoryLoginAttemptStore implements LoginAttemptStore {
         return AttemptResult.denied(probe.getNanosToWaitForRefill());
     }
 
-    private Bucket bucketFor(String key) {
+    private Bucket bucketFor(String key, int capacity, long refillPerMinute) {
+        String namespaced = capacity + "/" + refillPerMinute + "|" + key;
         long now = System.nanoTime();
-        Entry existing = buckets.get(key);
+        Entry existing = buckets.get(namespaced);
         if (existing != null) {
             existing.lastTouchedNanos = now;
             if (buckets.size() > EVICT_THRESHOLD) {
@@ -54,15 +48,14 @@ public class InMemoryLoginAttemptStore implements LoginAttemptStore {
             return existing.bucket;
         }
         Bucket bucket = Bucket.builder()
-            .addLimit(Bandwidth.classic(capacity,
-                Refill.greedy(refillPerMinute, Duration.ofMinutes(REFILL_WINDOW_MINUTES))))
+            .addLimit(Bandwidth.classic(capacity, Refill.greedy(refillPerMinute, Duration.ofMinutes(1))))
             .build();
-        buckets.put(key, new Entry(bucket, now));
+        buckets.put(namespaced, new Entry(bucket, now));
         return bucket;
     }
 
     private void evictExpired(long now) {
-        long idleThreshold = Duration.ofMinutes(2 * REFILL_WINDOW_MINUTES).toNanos();
+        long idleThreshold = Duration.ofMinutes(2).toNanos();
         buckets.entrySet().removeIf(e -> (now - e.getValue().lastTouchedNanos) > idleThreshold);
     }
 

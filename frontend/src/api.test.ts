@@ -66,21 +66,21 @@ describe('api URL- und Body-Bau', () => {
     await api.patientsPage(0, 6, '  müller ')
     expect(fetchMock).toHaveBeenCalledOnce()
     const [url] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/patients?page=0&size=6&q=m%C3%BCller')
+    expect(url).toBe('/api/v1/patients?page=0&size=6&q=m%C3%BCller')
   })
 
   it('patientsPage ohne q sendet keine q-Query', async () => {
     const fetchMock = stubFetch({ content: [] })
     await api.patientsPage(2, 10, '  ')
     const [url] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/patients?page=2&size=10')
+    expect(url).toBe('/api/v1/patients?page=2&size=10')
   })
 
   it('auditPage filtert action=ALL heraus', async () => {
     const fetchMock = stubFetch({ content: [] })
     await api.auditPage(1, 20, '', 'ALL')
     const [url] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/audit?page=1&size=20')
+    expect(url).toBe('/api/v1/audit?page=1&size=20')
   })
 
   it('generateDocument sendet Modell nur wenn gesetzt', async () => {
@@ -121,7 +121,7 @@ describe('api URL- und Body-Bau', () => {
     const me = await api.me()
     expect(me).toMatchObject({ username: 'therapeut' })
     const urls = fetchMock.mock.calls.map(([url]) => url)
-    expect(urls).toEqual(['/api/auth/me', '/api/auth/refresh', '/api/auth/me'])
+    expect(urls).toEqual(['/api/v1/auth/me', '/api/v1/auth/refresh', '/api/v1/auth/me'])
   })
 
   it('429 mit Retry-After wird einmal wiederholt', async () => {
@@ -144,14 +144,14 @@ describe('api URL- und Body-Bau', () => {
     await api.myActivity()
     await api.myActivity(7)
     const urls = fetchMock.mock.calls.map(([url]) => url)
-    expect(urls).toEqual(['/api/audit/my-activity', '/api/audit/my-activity?limit=7'])
+    expect(urls).toEqual(['/api/v1/audit/my-activity', '/api/v1/audit/my-activity?limit=7'])
   })
 
   it('dashboardAppointments nutzt Default 30 Tage', async () => {
     const fetchMock = stubFetchSequence([jsonResponse([])])
     await api.dashboardAppointments()
     const [url] = fetchMock.mock.calls[0]
-    expect(url).toBe('/api/dashboard/appointments?days=30')
+    expect(url).toBe('/api/v1/dashboard/appointments?days=30')
   })
 })
 

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search,
   Home,
@@ -324,110 +323,99 @@ export function CommandPalette() {
   }
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="command-palette-overlay"
-        onClick={() => {
-          setIsOpen(false)
-          setQuery('')
-          setSelectedIndex(0)
-        }}
+    <div
+      className="command-palette-overlay animate-overlay"
+      onClick={() => {
+        setIsOpen(false)
+        setQuery('')
+        setSelectedIndex(0)
+      }}
+    >
+      <div
+        ref={dialogRef}
+        className="command-palette animate-pop"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Befehlsmenü"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={trapTab}
       >
-        <motion.div
-          ref={dialogRef}
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ duration: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className="command-palette"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Befehlsmenü"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={trapTab}
-        >
-          <div className="command-palette-header">
-            <Search className="command-palette-search-icon" size={18} />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                setSelectedIndex(0)
-              }}
-              onKeyDown={handleKeyDown}
-              placeholder="Befehl oder Suche eingeben…"
-              className="command-palette-input"
-              autoFocus
-              spellCheck={false}
-            />
-            <kbd className="command-palette-hint">⌘K</kbd>
-          </div>
+        <div className="command-palette-header">
+          <Search className="command-palette-search-icon" size={18} />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setSelectedIndex(0)
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder="Befehl oder Suche eingeben…"
+            className="command-palette-input"
+            autoFocus
+            spellCheck={false}
+          />
+          <kbd className="command-palette-hint">⌘K</kbd>
+        </div>
 
-          <div className="command-palette-content">
-            {filteredItems.length === 0 ? (
-              <div className="command-palette-empty">
-                <Search size={24} />
-                <p>Keine Befehle gefunden</p>
-                <span>Versuche einen anderen Suchbegriff</span>
-              </div>
-            ) : (
-              <div ref={listRef} className="command-palette-list" role="listbox">
-                {Object.entries(
-                  filteredItems.reduce(
-                    (sections, item) => {
-                      const section = item.section || 'Sonstiges'
-                      if (!sections[section]) sections[section] = []
-                      sections[section].push(item)
-                      return sections
-                    },
-                    {} as Record<string, CommandItem[]>,
-                  ),
-                ).map(([sectionName, items]) => (
-                  <div key={sectionName}>
-                    <div className="command-palette-section">{sectionName}</div>
-                    {items.map((item) => (
-                      <button
-                        key={item.id}
-                        className={`command-palette-item ${selectedItem?.id === item.id ? 'selected' : ''}`}
-                        onClick={() => {
-                          item.action()
-                          setIsOpen(false)
-                          setQuery('')
-                          setSelectedIndex(0)
-                        }}
-                        data-id={item.id}
-                      >
-                        <span className="command-palette-item-icon">{item.icon}</span>
-                        <div className="command-palette-item-content">
-                          <div className="command-palette-item-label">{item.label}</div>
-                          {item.description && (
-                            <div className="command-palette-item-description">{item.description}</div>
-                          )}
-                        </div>
-                        {item.shortcut && (
-                          <kbd className="command-palette-item-shortcut">{item.shortcut}</kbd>
+        <div className="command-palette-content">
+          {filteredItems.length === 0 ? (
+            <div className="command-palette-empty">
+              <Search size={24} />
+              <p>Keine Befehle gefunden</p>
+              <span>Versuche einen anderen Suchbegriff</span>
+            </div>
+          ) : (
+            <div ref={listRef} className="command-palette-list" role="listbox">
+              {Object.entries(
+                filteredItems.reduce(
+                  (sections, item) => {
+                    const section = item.section || 'Sonstiges'
+                    if (!sections[section]) sections[section] = []
+                    sections[section].push(item)
+                    return sections
+                  },
+                  {} as Record<string, CommandItem[]>,
+                ),
+              ).map(([sectionName, items]) => (
+                <div key={sectionName}>
+                  <div className="command-palette-section">{sectionName}</div>
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      className={`command-palette-item ${selectedItem?.id === item.id ? 'selected' : ''}`}
+                      onClick={() => {
+                        item.action()
+                        setIsOpen(false)
+                        setQuery('')
+                        setSelectedIndex(0)
+                      }}
+                      data-id={item.id}
+                    >
+                      <span className="command-palette-item-icon">{item.icon}</span>
+                      <div className="command-palette-item-content">
+                        <div className="command-palette-item-label">{item.label}</div>
+                        {item.description && (
+                          <div className="command-palette-item-description">{item.description}</div>
                         )}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                      </div>
+                      {item.shortcut && <kbd className="command-palette-item-shortcut">{item.shortcut}</kbd>}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
 
-          <div className="command-palette-footer">
-            <ChevronRight size={14} />
-            <span>Enter</span> ausführen ·
-            <ChevronRight size={14} />
-            <span>Esc</span> schließen
-          </div>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+        <div className="command-palette-footer">
+          <ChevronRight size={14} />
+          <span>Enter</span> ausführen ·
+          <ChevronRight size={14} />
+          <span>Esc</span> schließen
+        </div>
+      </div>
+    </div>
   )
 }

@@ -1,5 +1,4 @@
 import { useToast } from '../ui'
-import { motion, AnimatePresence } from 'framer-motion'
 import { X, CheckCircle, AlertCircle, Info, Loader2 } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
@@ -119,70 +118,62 @@ export function ToastContainer({
   }
 
   return (
-    <AnimatePresence>
-      <div
-        className={`toast-container ${positionClasses[position]}`}
-        role="region"
-        aria-label="Benachrichtigungen"
-        aria-live="polite"
-      >
-        {visibleToasts.map((toast) => {
-          const IconComponent = icons[toast.kind]
-          const age = Date.now() - toast.createdAt
-          const progress =
-            toast.duration && toast.duration !== Infinity ? Math.min(100, (age / toast.duration) * 100) : 0
+    <div
+      className={`toast-container ${positionClasses[position]}`}
+      role="region"
+      aria-label="Benachrichtigungen"
+      aria-live="polite"
+    >
+      {visibleToasts.map((toast) => {
+        const IconComponent = icons[toast.kind]
+        const age = Date.now() - toast.createdAt
+        const progress =
+          toast.duration && toast.duration !== Infinity ? Math.min(100, (age / toast.duration) * 100) : 0
 
-          const toastColor = getToastColor(toast.kind)
+        const toastColor = getToastColor(toast.kind)
 
-          return (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, x: 300, scale: 0.9 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 300, scale: 0.9 }}
-              className={`toast toast-${toast.kind} ${toast.paused ? 'paused' : ''}`}
-              style={{ '--toast-progress': `${100 - progress}%` } as React.CSSProperties}
-              onMouseEnter={() => onDismiss(toast.id)}
-            >
-              <div className="toast-icon" style={{ '--toast-color': toastColor } as React.CSSProperties}>
-                {toast.kind === 'loading' ? (
-                  <Loader2 size={20} className="spinning" />
-                ) : (
-                  <IconComponent size={20} />
-                )}
-              </div>
-
-              <div className="toast-content">
-                <p className="toast-message">{toast.message}</p>
-                {toast.action && (
-                  <button className="toast-action" onClick={toast.action.onClick}>
-                    {toast.action.label}
-                  </button>
-                )}
-              </div>
-
-              <button
-                className="toast-close"
-                onClick={() => onDismiss(toast.id)}
-                aria-label="Benachrichtigung schließen"
-              >
-                <X size={16} />
-              </button>
-
-              {toast.duration && toast.duration !== Infinity && (
-                <motion.div
-                  className="toast-progress-bar"
-                  initial={{ width: '100%' }}
-                  animate={{ width: `${100 - progress}%` }}
-                  transition={{ duration: toast.duration ? toast.duration / 1000 : 0, ease: 'linear' }}
-                  style={{ '--progress-color': toastColor } as React.CSSProperties}
-                />
+        return (
+          <div
+            key={toast.id}
+            className={`toast toast-${toast.kind} ${toast.paused ? 'paused' : ''}`}
+            style={{ '--toast-progress': `${100 - progress}%` } as React.CSSProperties}
+            onMouseEnter={() => onDismiss(toast.id)}
+          >
+            <div className="toast-icon" style={{ '--toast-color': toastColor } as React.CSSProperties}>
+              {toast.kind === 'loading' ? (
+                <Loader2 size={20} className="spinning" />
+              ) : (
+                <IconComponent size={20} />
               )}
-            </motion.div>
-          )
-        })}
-      </div>
-    </AnimatePresence>
+            </div>
+
+            <div className="toast-content">
+              <p className="toast-message">{toast.message}</p>
+              {toast.action && (
+                <button className="toast-action" onClick={toast.action.onClick}>
+                  {toast.action.label}
+                </button>
+              )}
+            </div>
+
+            <button
+              className="toast-close"
+              onClick={() => onDismiss(toast.id)}
+              aria-label="Benachrichtigung schließen"
+            >
+              <X size={16} />
+            </button>
+
+            {toast.duration && toast.duration !== Infinity && (
+              <div
+                className="toast-progress-bar transition-width"
+                style={{ width: `${100 - progress}%`, '--progress-color': toastColor } as React.CSSProperties}
+              />
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

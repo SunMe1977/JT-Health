@@ -27,6 +27,11 @@ import type {
   UserContact,
 } from './types'
 
+// Versionierte API-Basis (stabile v1): Der Backend-Filter leitet /api/v1/*
+// transparent auf die kanonischen Handler weiter; Antworten tragen
+// X-API-Version. Basis hier zentral, damit Clients früh umstellen.
+const API_BASE = '/api/v1'
+
 const API_CREDENTIALS: RequestCredentials = 'same-origin'
 
 type UnauthenticatedListener = () => void
@@ -46,7 +51,7 @@ function notifyUnauthenticated() {
 let refreshInFlight: Promise<boolean> | null = null
 function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = fetch('/api/auth/refresh', { method: 'POST', credentials: API_CREDENTIALS })
+    refreshInFlight = fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: API_CREDENTIALS })
       .then((response) => response.ok)
       .catch(() => false)
       .finally(() => {
@@ -75,7 +80,7 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) }
   if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json'
 
-  let response = await fetch(`/api${path}`, { ...options, headers, credentials: API_CREDENTIALS })
+  let response = await fetch(`${API_BASE}${path}`, { ...options, headers, credentials: API_CREDENTIALS })
 
   if (response.status === 401 && retryOnUnauthorized) {
     if (await refreshSession()) {
@@ -92,7 +97,7 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
         ? Math.min(Number(retryAfter) * 1000, 10_000)
         : 500 * Math.pow(2, retryCount ?? 0)
       await new Promise((r) => setTimeout(r, delayMs))
-      response = await fetch(`/api${path}`, {
+      response = await fetch(`${API_BASE}${path}`, {
         ...options,
         headers,
         credentials: API_CREDENTIALS,

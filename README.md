@@ -122,6 +122,10 @@ Skripte (Linux-/Server-Ziel; Aufruf aus dem Repo-Root):
 - Format: `pg_dump -Fc` (`jthealth-YYYYMMDD-HHMMSS.dump`) + SHA256-Sidecar,
   Integritätsprüfung via `pg_restore --list`, Rotation (Default: 14 neueste,
   `BACKUP_KEEP_COUNT`), DB/User via `DB_USER`/`DB_NAME` (Default jthealth).
+- Verschlüsselung: mit `BACKUP_ENCRYPTION_PASSWORD` → AES-256-CBC (PBKDF2),
+  Endung `.dump.enc` (Pflicht für Offsite). Ohne Passwort: Warnung, unverschlüsselt.
+- Offsite: mit `BACKUP_OFFSITE_DEST` (rsync-Ziel) wird jedes Backup nach dem
+  Schreiben kopiert — nur verschlüsselte Dumps erlaubt (Fail-fast ohne Passwort).
 - Restore verifiziert am Stack: Kennzahlen Produktiv-DB vs. Restore identisch
   (`app_user`, `patient`, `audit_log`).
 - Produktion: täglich per cron/systemd-Timer sichern, Restore quartalsweise

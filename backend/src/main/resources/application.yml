@@ -17,6 +17,14 @@ spring:
     type: caffeine
     caffeine:
       spec: expireAfterWrite=5m
+  data:
+    redis:
+      # Nur relevant bei RATELIMIT_STORE=redis (Compose-Service "redis").
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        # JPA-Repositories nie als Redis-Repos scannen (nur Log-Lärm sonst).
+        enabled: false
 
 server:
   port: ${SERVER_PORT:8080}
@@ -30,6 +38,11 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    redis:
+      # Nur aktivieren, wenn Redis wirklich genutzt wird (RATELIMIT_STORE=redis),
+      # sonst meldet /actuator/health fälschlich DOWN ohne Redis-Server.
+      enabled: ${REDIS_HEALTH_ENABLED:false}
   metrics:
     tags:
       application: ${spring.application.name}
@@ -81,6 +94,9 @@ app:
       secure: ${AUTH_COOKIE_SECURE:true}
       same-site: ${AUTH_COOKIE_SAME_SITE:Strict}
   ratelimit:
+    # Speicher-Strategie: memory (Default, Single-Instanz) oder redis
+    # (mehrere Instanzen teilen sich Budgets; braucht Redis via REDIS_HOST).
+    store: ${RATELIMIT_STORE:memory}
     login:
       enabled: ${LOGIN_RATE_LIMIT_ENABLED:true}
       capacity: ${LOGIN_RATE_LIMIT_CAPACITY:10}

@@ -25,6 +25,22 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optionaler Shared-State für verteilte Rate-Limits (RATELIMIT_STORE=redis).
+  # Single-Instanz-Demo braucht ihn nicht (Default: memory). Kein Host-Port:
+  # nur das Backend greift im Compose-Netz zu.
+  redis:
+    image: redis:8-alpine
+    container_name: jt-health-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - jthealth_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: ./backend
     container_name: jt-health-backend
@@ -63,6 +79,11 @@ services:
       # KEIN Default-Passwort: AdminBootstrap legt nur bei explizit gesetztem,
       # starkem BOOTSTRAP_ADMIN_PASSWORD einen Initial-Admin an (sonst Warnung im Log).
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+      # Rate-Limit-Strategie: memory (Single-Instanz) oder redis
+      # (mehrere Instanzen, HPA > 1). Redis-Service oben ist optional.
+      RATELIMIT_STORE: ${RATELIMIT_STORE:-memory}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
       # Einmaliger Flyway-Repair (Checksummen-Mismatch nach Seed-Umbau),
       # ohne Datenverlust (Gegenteil von down -v). Einmalig setzen via
       # ./start.sh --repair-flyway, NICHT dauerhaft in .env aktivieren.
@@ -101,3 +122,4 @@ services:
 
 volumes:
   jthealth_pgdata:
+  jthealth_redisdata:

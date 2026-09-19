@@ -11,6 +11,7 @@
 #                                              # Nur mit bestaetigtem Backup!
 #
 # Umgebung (optional): DB_USER (jthealth), DB_NAME (jthealth).
+# Verschluesselte Dumps (*.dump.enc): BACKUP_ENCRYPTION_PASSWORD setzen.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -31,6 +32,19 @@ if [ -f "${DUMP}.sha256" ]; then
   ( cd "$(dirname "${DUMP}")" && sha256sum -c "$(basename "${DUMP}").sha256" )
 else
   echo "WARNUNG: keine .sha256-Datei gefunden - Integritaet ungeprueft." >&2
+fi
+
+if [[ "${DUMP}" == *.enc ]]; then
+  if [ -z "${BACKUP_ENCRYPTION_PASSWORD:-}" ]; then
+    echo "FEHLER: verschluesselter Dump - BACKUP_ENCRYPTION_PASSWORD setzen." >&2
+    exit 2
+  fi
+  DECRYPTED="$(mktemp "${TMPDIR:-/tmp}/jthealth-restore-XXXXXX.dump")"
+  trap 'rm -f "${DECRYPTED}"' EXIT
+  echo "Entschluessele ..."
+  openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_ENCRYPTION_PASSWORD \
+    -in "${DUMP}" -out "${DECRYPTED}"
+  DUMP="${DECRYPTED}"
 fi
 
 counts() {
@@ -59,7 +73,7 @@ read -r _
 
 echo "Stoppe Backend ..."
 docker compose stop backend > /dev/null
-trap 'docker compose start backend > /dev/null' EXIT
+trap 'docker compose start backend > /dev/null; rm -f "${DECRYPTED:-}"' EXIT
 
 docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS \"${DB_NAME}\";" > /dev/null
 docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "CREATE DATABASE \"${DB_NAME}\";" > /dev/null

@@ -19,7 +19,7 @@ class AiCostRateLimitFilterTest {
 
     @BeforeEach
     void setUp() {
-        filter = new AiCostRateLimitFilter(true, 2, 60);
+        filter = new AiCostRateLimitFilter(true, 2, 60, new InMemoryRateLimitStore());
     }
 
     private MockHttpServletRequest post(String uri) {
@@ -83,7 +83,7 @@ class AiCostRateLimitFilterTest {
 
     @Test
     void disabledFilterNeverRejects() throws Exception {
-        AiCostRateLimitFilter disabled = new AiCostRateLimitFilter(false, 1, 1);
+        AiCostRateLimitFilter disabled = new AiCostRateLimitFilter(false, 1, 1, new InMemoryRateLimitStore());
         FilterChain chain = mock(FilterChain.class);
 
         for (int i = 0; i < 3; i++) {

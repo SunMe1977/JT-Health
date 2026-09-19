@@ -32,7 +32,6 @@ export default defineConfig(({ mode }) => {
           // kleinere Route-Chunks (Haupt-Chunk war ~480 kB).
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-motion': ['framer-motion'],
             'vendor-radix': [
               '@radix-ui/react-avatar',
               '@radix-ui/react-dialog',

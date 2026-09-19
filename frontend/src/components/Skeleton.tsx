@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion'
-
 interface SkeletonProps {
   variant?: 'text' | 'circular' | 'rectangular' | 'card' | 'table-row' | 'patient-card' | 'appointment'
   width?: string | number
@@ -7,6 +5,12 @@ interface SkeletonProps {
   lines?: number
   animation?: 'pulse' | 'wave' | 'shimmer'
   className?: string
+}
+
+// Reiner CSS-Shimmer (skeleton-shimmer-Keyframes): kein Framer-Motion.
+// Gestaffelte Delays per animationDelay, Rest per prefers-reduced-motion.
+function Shimmer({ style }: { style: React.CSSProperties }) {
+  return <div className="skeleton skeleton-shimmer" style={style} />
 }
 
 export function Skeleton({
@@ -26,13 +30,9 @@ export function Skeleton({
   if (variant === 'card') {
     return (
       <div className={`skeleton-card ${className}`} style={{ width, minHeight: height }}>
-        <motion.div
-          style={{ ...baseStyles, width: '60%', height: '24px', marginBottom: '16px' }}
-          animate={{ backgroundPosition: ['-200%', '200%'] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
-        />
+        <Shimmer style={{ ...baseStyles, width: '60%', height: '24px', marginBottom: '16px' }} />
         {Array.from({ length: lines || 3 }).map((_, i) => (
-          <motion.div
+          <Shimmer
             key={i}
             style={{
               ...baseStyles,
@@ -40,15 +40,12 @@ export function Skeleton({
               height: '16px',
               marginBottom: '12px',
               borderRadius: '4px',
+              animationDelay: `${i * 0.1}s`,
             }}
-            animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
           />
         ))}
-        <motion.div
+        <Shimmer
           style={{ ...baseStyles, width: '40%', height: '36px', borderRadius: '999px', marginTop: '16px' }}
-          animate={{ backgroundPosition: ['-200%', '200%'] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
         />
       </div>
     )
@@ -58,13 +55,11 @@ export function Skeleton({
     return (
       <div className={`skeleton-patient-card ${className}`} style={{ width }}>
         <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-          <motion.div
+          <Shimmer
             style={{ ...baseStyles, width: '48px', height: '48px', borderRadius: '50%', flexShrink: 0 }}
-            animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <motion.div
+            <Shimmer
               style={{
                 ...baseStyles,
                 width: '70%',
@@ -72,30 +67,29 @@ export function Skeleton({
                 marginBottom: '8px',
                 borderRadius: '4px',
               }}
-              animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
             />
-            <motion.div
+            <Shimmer
               style={{
                 ...baseStyles,
                 width: '40%',
                 height: '14px',
                 marginBottom: '4px',
                 borderRadius: '4px',
+                animationDelay: '0.1s',
               }}
-              animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.1 }}
             />
-            <motion.div
-              style={{ ...baseStyles, width: '50%', height: '14px', borderRadius: '4px' }}
-              animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.2 }}
+            <Shimmer
+              style={{
+                ...baseStyles,
+                width: '50%',
+                height: '14px',
+                borderRadius: '4px',
+                animationDelay: '0.2s',
+              }}
             />
           </div>
-          <motion.div
+          <Shimmer
             style={{ ...baseStyles, width: '80px', height: '28px', borderRadius: '999px', flexShrink: 0 }}
-            animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
         </div>
       </div>
@@ -106,13 +100,11 @@ export function Skeleton({
     return (
       <div className={`skeleton-appointment ${className}`} style={{ width }}>
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-          <motion.div
+          <Shimmer
             style={{ ...baseStyles, width: '12px', height: '12px', borderRadius: '50%', flexShrink: 0 }}
-            animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
           <div style={{ flex: 1 }}>
-            <motion.div
+            <Shimmer
               style={{
                 ...baseStyles,
                 width: '80%',
@@ -120,19 +112,19 @@ export function Skeleton({
                 marginBottom: '6px',
                 borderRadius: '4px',
               }}
-              animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
             />
-            <motion.div
-              style={{ ...baseStyles, width: '60%', height: '14px', borderRadius: '4px' }}
-              animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: 0.1 }}
+            <Shimmer
+              style={{
+                ...baseStyles,
+                width: '60%',
+                height: '14px',
+                borderRadius: '4px',
+                animationDelay: '0.1s',
+              }}
             />
           </div>
-          <motion.div
+          <Shimmer
             style={{ ...baseStyles, width: '100px', height: '28px', borderRadius: '999px', flexShrink: 0 }}
-            animate={{ backgroundPosition: ['-200%', '200%'] }}
-            transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
           />
         </div>
       </div>
@@ -151,7 +143,7 @@ export function Skeleton({
           }}
         >
           {Array.from({ length: 6 }).map((_, i) => (
-            <motion.div
+            <Shimmer
               key={i}
               style={{
                 ...baseStyles,
@@ -159,9 +151,8 @@ export function Skeleton({
                 height: i === 0 ? '32px' : '16px',
                 borderRadius: i === 0 ? '50%' : '4px',
                 aspectRatio: i === 0 ? '1' : 'auto',
+                animationDelay: `${i * 0.05}s`,
               }}
-              animate={{ backgroundPosition: ['-200%', '200%'] }}
-              transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.05 }}
             />
           ))}
         </div>
@@ -170,16 +161,15 @@ export function Skeleton({
   }
 
   const items = Array.from({ length: lines }).map((_, i) => (
-    <motion.div
+    <Shimmer
       key={i}
       style={{
         ...baseStyles,
         width: lines > 1 && i === lines - 1 ? '60%' : width,
         height,
         marginBottom: lines > 1 ? '8px' : 0,
+        animationDelay: `${i * 0.1}s`,
       }}
-      animate={{ backgroundPosition: ['-200%', '200%'] }}
-      transition={{ duration: 1.4, repeat: Infinity, ease: 'linear', delay: i * 0.1 }}
     />
   ))
 

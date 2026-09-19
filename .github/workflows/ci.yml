@@ -113,7 +113,11 @@ jobs:
         run: npm audit --audit-level=high
       - name: Lint (ESLint) + Format-Check (Prettier)
         run: npm run lint
+      - name: Typ-Check (tsc)
+        run: npm run typecheck
       - run: npm run test:unit
+      - name: Coverage-Gate (V8-Thresholds)
+        run: npm run test:coverage
       - run: npm run build
 
   e2e:

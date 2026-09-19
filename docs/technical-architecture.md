@@ -50,10 +50,13 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 - Rollen: `ADMIN`, `THERAPIST`, `MITARBEITER` — Spring Method Security
   (`@PreAuthorize`) + ABAC (`@perm.isDocumentOwner`: Therapeut nur eigene DRAFTs;
   ADMIN-Bypass). Frontend spiegelt Rollen via CASL (reine UX, keine Sicherheitsgrenze).
-- Rate-Limit: Bucket4j via `LoginAttemptStore`-Seam (Default `InMemoryLoginAttemptStore`,
-  `POST /api/auth/login|refresh|password` mit je eigenem Bucket, Default 10/Min), Schlüssel =
-  `request.getRemoteAddr()` (Proxy-Header werden **ignoriert**, da fälschbar).
-  Multi-Instanz-Betrieb: `LoginAttemptStore` als `@Primary`-Bean ersetzen (z.B. Redis).
+- Rate-Limit: `RateLimitStore`-Seam mit zwei Filtern — `AuthRateLimitFilter`
+  (`POST /api/auth/login|refresh|password`, je eigener Bucket, Default 10/Min) und
+  `AiCostRateLimitFilter` (KI-Generierung, CSV-Import, Evaluationsläufe, Default 30/Min,
+  429 statt teurer Provider-Calls). Schlüssel = `request.getRemoteAddr()` bzw. Benutzer
+  (Proxy-Header werden **ignoriert**, da fälschbar). Speicher per
+  `RATELIMIT_STORE`: `memory` (Default, Bucket4j, Single-Instanz) oder `redis`
+  (Fixed Window, clusterweit; Compose-Service `redis`, HPA > 1 erst damit).
 - CORS: explizite Origins (`CORS_ALLOWED_ORIGINS`), explizite Header, `allowCredentials=true`.
 - Header: `nosniff`, `DENY`, `no-referrer`, gehärtete CSP (`frame-ancestors 'none'` …),
   `COOP same-origin`, `CORP same-origin`, `no-store`, HSTS (wirkt nur unter HTTPS).
@@ -131,7 +134,8 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 - Secrets ausschließlich via Umgebung/`.env` (`.env` git-ignoriert; `.env.example`
   nur Platzhalter). Compose bindet Ports nur an Loopback.
 - Backups: `scripts/backup.sh` (`pg_dump -Fc` + SHA256 + `pg_restore --list`-Check,
-  Rotation 14) / `scripts/restore.sh` (Default Prüfmodus mit Kennzahlenvergleich,
+  Rotation 14, optional AES-256-Verschlüsselung + rsync-Offsite) /
+  `scripts/restore.sh` (Default Prüfmodus mit Kennzahlenvergleich,
   `--force` für Echt-Restore). Details + Retention-Konfig s. README.
 
 ## 7. Status: IMPLEMENTIERT / TEILWEISE / OFFEN
