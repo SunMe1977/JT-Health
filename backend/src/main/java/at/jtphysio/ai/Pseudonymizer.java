@@ -25,9 +25,17 @@ public class Pseudonymizer {
     }
 
     private final Mode mode;
+    private final PseudonymService pseudonymService;
 
-    public Pseudonymizer(@Value("${app.ai.pseudonymization.mode}") Mode mode) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public Pseudonymizer(@Value("${app.ai.pseudonymization.mode}") Mode mode,
+                         PseudonymService pseudonymService) {
         this.mode = mode;
+        this.pseudonymService = pseudonymService;
+    }
+
+    public Pseudonymizer(Mode mode) {
+        this(mode, new PseudonymService());
     }
 
     public String patientReference(String realName, boolean externalAiConsent) {
@@ -38,6 +46,18 @@ public class Pseudonymizer {
     }
 
     /**
+     * Stabile Pseudonym-Referenz pro Patient (PT-XXXXXXXX) statt generischem
+     * Platzhalter – korrelierbar ueber Dokumente, ohne Klarname.
+     */
+    public String patientReference(Long organisationId, Long patientId, String realName,
+                                   boolean externalAiConsent) {
+        if (sendsIdentifiableData(externalAiConsent)) {
+            return realName;
+        }
+        return pseudonymService.pseudonym(organisationId, patientId);
+    }
+
+    /**
      * Entfernt identifizierende Angaben aus Freitext (Notizen, Dokumentinhalt),
      * sofern keine identifizierbare Uebermittlung erlaubt ist. Ersetzt Name,
      * Telefonnummern, E-Mail-Adressen, Versicherungsnummern und Datumsmuster.
@@ -45,15 +65,26 @@ public class Pseudonymizer {
      * Identifikatoren ausserhalb des Freitexts werden bereits separat behandelt.
      */
     public String scrubFreeText(String text, String firstName, String lastName, boolean externalAiConsent) {
+        return scrubFreeText(text, firstName, lastName, ANONYMOUS_PATIENT, externalAiConsent);
+    }
+
+    /**
+     * Wie {@link #scrubFreeText(String, String, String, boolean)}, ersetzt Namen
+     * aber durch das stabile Pseudonym (PT-XXXXXXXX), damit der KI-Output
+     * referenzierbar bleibt ohne zu identifizieren.
+     */
+    public String scrubFreeText(String text, String firstName, String lastName, String pseudonym,
+                                boolean externalAiConsent) {
         if (text == null) {
             return null;
         }
         if (sendsIdentifiableData(externalAiConsent)) {
             return text;
         }
+        String replacement = pseudonym == null || pseudonym.isBlank() ? ANONYMOUS_PATIENT : pseudonym;
         int before = text.length();
-        String result = replaceName(text, firstName);
-        result = replaceName(result, lastName);
+        String result = replaceName(text, firstName, replacement);
+        result = replaceName(result, lastName, replacement);
         result = PHONE.matcher(result).replaceAll("[Telefonnummer entfernt]");
         result = EMAIL.matcher(result).replaceAll("[E-Mail-Adresse entfernt]");
         result = INSURANCE.matcher(result).replaceAll("[Versicherungsnummer entfernt]");
@@ -70,10 +101,14 @@ public class Pseudonymizer {
     }
 
     private static String replaceName(String text, String name) {
+        return replaceName(text, name, ANONYMOUS_PATIENT);
+    }
+
+    private static String replaceName(String text, String name, String replacement) {
         if (name == null || name.isBlank()) {
             return text;
         }
-        return text.replaceAll("(?i)\\b" + Pattern.quote(name) + "\\b", ANONYMOUS_PATIENT);
+        return text.replaceAll("(?i)\\b" + Pattern.quote(name) + "\\b", replacement);
     }
 
     public Mode mode() {

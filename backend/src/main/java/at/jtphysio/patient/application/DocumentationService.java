@@ -92,11 +92,7 @@ public class DocumentationService {
         AiResult aiResult;
         boolean usedFallback = false;
         try {
-            if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
-                aiResult = kilo.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()), model);
-            } else {
-                aiResult = client.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()));
-            }
+            aiResult = client.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()), model);
         } catch (RuntimeException e) {
             if (e instanceof ResponseStatusException rse && rse.getStatusCode().is4xxClientError()) {
                 throw rse;
@@ -125,9 +121,10 @@ public class DocumentationService {
         PromptInfo prompt = promptCatalog.findActive()
             .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
         boolean externalConsent = patient.getOrganisation().isExternalAiConsent();
-        String patientRef = pseudonymizer.patientReference(patientName(patient), externalConsent);
+        String patientRef = pseudonymizer.patientReference(organisationId, patientId,
+            patientName(patient), externalConsent);
         String safeNotes = pseudonymizer.scrubFreeText(sourceNotes, patient.getFirstName(),
-            patient.getLastName(), externalConsent);
+            patient.getLastName(), patientRef, externalConsent);
         return new GenerateContext(patientName(patient), patientRef, safeNotes, externalConsent,
             prompt.content(), prompt.id(), prompt.label());
     }

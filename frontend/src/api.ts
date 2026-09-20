@@ -88,22 +88,23 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
     }
     notifyUnauthenticated()
   }
-  if (!response.ok) {
-    const retryCount = (options as Record<string, unknown>).retryCount as number | undefined
-    const shouldRetry = (response.status === 429 || response.status >= 500) && (retryCount ?? 0) < 3
-    if (shouldRetry) {
-      const retryAfter = response.headers.get('Retry-After')
-      const delayMs = retryAfter
-        ? Math.min(Number(retryAfter) * 1000, 10_000)
-        : 500 * Math.pow(2, retryCount ?? 0)
-      await new Promise((r) => setTimeout(r, delayMs))
-      response = await fetch(`${API_BASE}${path}`, {
-        ...options,
-        headers,
-        credentials: API_CREDENTIALS,
-        ...(retryCount !== undefined && { retryCount: retryCount + 1 }),
-      } as RequestInit)
-    }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (response.ok) break
+    const shouldRetry = response.status === 429 || response.status >= 500
+    if (!shouldRetry) break
+    const retryAfter = response.headers.get('Retry-After')
+    const parsed = retryAfter ? Number(retryAfter) : NaN
+    const delayMs =
+      retryAfter && Number.isFinite(parsed) && parsed >= 0
+        ? Math.min(parsed * 1000, 10_000)
+        : Math.min(500 * Math.pow(2, attempt) + Math.random() * 200, 10_000)
+    await new Promise((r) => setTimeout(r, delayMs))
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: API_CREDENTIALS,
+      signal: options.signal,
+    })
   }
   if (!response.ok) {
     let message = `Fehler ${response.status}`

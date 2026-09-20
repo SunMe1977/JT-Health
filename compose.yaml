@@ -28,9 +28,11 @@ services:
   # Optionaler Shared-State für verteilte Rate-Limits (RATELIMIT_STORE=redis).
   # Single-Instanz-Demo braucht ihn nicht (Default: memory). Kein Host-Port:
   # nur das Backend greift im Compose-Netz zu.
+  # Start nur bei Bedarf: `docker compose --profile redis up` bzw. RATELIMIT_STORE=redis.
   redis:
     image: redis:8-alpine
     container_name: jt-health-redis
+    profiles: [redis]
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:

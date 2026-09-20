@@ -21,17 +21,21 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        '/api': apiTarget,
-        '/actuator': apiTarget,
+        '/api': { target: apiTarget, changeOrigin: true },
+        '/actuator': { target: apiTarget, changeOrigin: true },
       },
     },
     build: {
+      target: 'es2022',
+      sourcemap: false,
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {
           // Schwere Vendor-Libs in eigene Chunks: bessere Cache-Trennung und
           // kleinere Route-Chunks (Haupt-Chunk war ~480 kB).
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
+            'vendor-icons': ['lucide-react'],
             'vendor-radix': [
               '@radix-ui/react-avatar',
               '@radix-ui/react-dialog',

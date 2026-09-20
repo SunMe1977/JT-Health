@@ -21,6 +21,7 @@ public class KiloModelCatalog {
 
     private final String envDefault;
     private final List<String> models;
+    private final boolean freeOnly;
     private final KiloModelSelectionRepository selectionRepository;
 
     public KiloModelCatalog(@Value("${app.ai.kilo.model}") String defaultModel,
@@ -30,6 +31,10 @@ public class KiloModelCatalog {
         String fallback = defaultModel == null || defaultModel.isBlank()
             ? "nvidia/nemotron-3-ultra-550b-a55b:free"
             : defaultModel.trim();
+        if (freeOnly && !isFree(fallback)) {
+            throw new IllegalStateException(
+                "KILO_MODEL muss mit KILO_FREE_ONLY=true ein Free-Modell sein (:free bzw. /free): " + fallback);
+        }
         List<String> parsed = modelsCsv == null ? List.of()
             : Arrays.stream(modelsCsv.split(","))
                 .map(String::trim)
@@ -39,6 +44,9 @@ public class KiloModelCatalog {
         if (freeOnly) {
             parsed = parsed.stream().filter(KiloModelCatalog::isFree).toList();
         }
+        if (parsed.isEmpty()) {
+            throw new IllegalStateException("KILO_MODELS enthaelt keine anzeigbaren Modelle (freeOnly=" + freeOnly + ")");
+        }
         if (!parsed.contains(fallback)) {
             List<String> extended = new ArrayList<>(parsed);
             extended.add(0, fallback);
@@ -46,15 +54,20 @@ public class KiloModelCatalog {
         }
         this.envDefault = fallback;
         this.models = List.copyOf(parsed);
+        this.freeOnly = freeOnly;
         this.selectionRepository = selectionRepository;
     }
 
     /** Gespeichertes Modell oder env-Standard. */
     public String defaultModel() {
-        return selectionRepository.findById(1L)
+        String stored = selectionRepository.findById(1L)
             .map(KiloModelSelection::getSelectedModel)
             .filter(s -> s != null && !s.isBlank())
             .orElse(envDefault);
+        if (freeOnly && !isFree(stored)) {
+            return envDefault;
+        }
+        return stored;
     }
 
     /** Free-Modellliste inkl. aktuell gespeichertem Modell (falls abweichend). */
@@ -84,6 +97,10 @@ public class KiloModelCatalog {
         if (!models().contains(candidate)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Unbekanntes Kilo-Modell: " + candidate);
+        }
+        if (freeOnly && !isFree(candidate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Nur Free-Modelle erlaubt (:free bzw. /free): " + candidate);
         }
         return candidate;
     }

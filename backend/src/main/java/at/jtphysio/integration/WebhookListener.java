@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -28,6 +29,7 @@ public class WebhookListener {
         this.restClient = RestClient.builder().requestFactory(factory).build();
     }
 
+    @Async
     @EventListener
     public void onDocumentApproved(AuditEvent event) {
         if (webhookUrl == null || webhookUrl.isBlank()

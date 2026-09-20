@@ -107,13 +107,8 @@ public class PromptEvaluationService {
         for (PromptTestCase testCase : testCaseRepository.findAllByOrderById()) {
             AiResult result;
             try {
-                if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
-                    result = kilo.generate(new AiRequest(
-                        patientRef, testCase.getInputNotes(), version.getContent()), model);
-                } else {
-                    result = client.generate(new AiRequest(
-                        patientRef, testCase.getInputNotes(), version.getContent()));
-                }
+                result = client.generate(new AiRequest(
+                    patientRef, testCase.getInputNotes(), version.getContent()), model);
             } catch (RuntimeException e) {
                 // Ein fehlgeschlagener Einzelfall (z. B. Provider-Timeout,
                 // Rate-Limit) darf den Gesamtlauf nicht abbrechen: als ERROR
@@ -221,11 +216,7 @@ public class PromptEvaluationService {
             AiRequest request = new AiRequest("Prompt-Optimierung (keine Patientendaten)",
                 "Aktueller Prompt:\n---\n" + version.getContent() + "\n---\n" + context,
                 instruction);
-            if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
-                result = kilo.generate(request, model);
-            } else {
-                result = client.generate(request);
-            }
+            result = client.generate(request, model);
         } catch (RuntimeException e) {
             if (e instanceof ResponseStatusException rse) {
                 throw rse;
@@ -262,11 +253,7 @@ public class PromptEvaluationService {
         try {
             AiRequest request = new AiRequest("Ad-hoc-Test (synthetische Eingabe, kein Patient)",
                 inputNotes.trim(), version.getContent());
-            if (client instanceof at.jtphysio.ai.KiloAiClient kilo) {
-                result = kilo.generate(request, model);
-            } else {
-                result = client.generate(request);
-            }
+            result = client.generate(request, model);
         } catch (RuntimeException e) {
             if (e instanceof ResponseStatusException rse) {
                 throw rse;

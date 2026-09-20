@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -100,6 +102,35 @@ public class GlobalExceptionHandler {
         ApiError body = ApiError.of(
             HttpStatus.NOT_FOUND.value(), "NOT_FOUND", "Ressource nicht gefunden");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body.toBody());
+    }
+
+    @ExceptionHandler(jakarta.validation.ConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleConstraintViolation(
+            jakarta.validation.ConstraintViolationException ex) {
+        Map<String, String> violations = new LinkedHashMap<>();
+        ex.getConstraintViolations().forEach(v ->
+            violations.put(v.getPropertyPath().toString(), v.getMessage()));
+        ApiError body = ApiError.withViolations(
+            HttpStatus.BAD_REQUEST.value(), "VALIDATION_ERROR", "Eingabe ungueltig", violations);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body.toBody());
+    }
+
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<Map<String, Object>> handleBind(BindException ex) {
+        Map<String, String> violations = new LinkedHashMap<>();
+        for (FieldError fe : ex.getBindingResult().getFieldErrors()) {
+            violations.put(fe.getField(), fe.getDefaultMessage());
+        }
+        ApiError body = ApiError.withViolations(
+            HttpStatus.BAD_REQUEST.value(), "VALIDATION_ERROR", "Eingabe ungueltig", violations);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body.toBody());
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
+        ApiError body = ApiError.of(
+            HttpStatus.UNAUTHORIZED.value(), "UNAUTHORIZED", "Authentifizierung erforderlich");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body.toBody());
     }
 
     /** Wirft KEINE internen Stack-Details in die HTTP-Antwort - nur eine generische 500. */

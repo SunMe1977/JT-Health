@@ -24,6 +24,10 @@ public class JwtService {
                       @Value("${app.jwt.expires-in-minutes}") long expiresInMinutes,
                       @Value("${app.jwt.issuer}") String issuer,
                       @Value("${app.jwt.audience}") String audience) {
+        if (secret == null || secret.isBlank() || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException(
+                "JWT_SECRET fehlt oder zu kurz (>=32 Zeichen/Byte erforderlich)");
+        }
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expiresInMinutes = expiresInMinutes;
         this.issuer = issuer;
