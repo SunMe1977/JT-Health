@@ -18,9 +18,11 @@ import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import at.jtphysio.user.AppPermission;
 import at.jtphysio.user.AppUser;
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.AppUserRepository;
+import at.jtphysio.user.UserPermissionOverrideRepository;
 import jakarta.servlet.http.HttpServletRequest;
 
 @Service
@@ -32,15 +34,18 @@ public class RefreshTokenService {
 
     private final UserSessionRepository sessionRepository;
     private final AppUserRepository appUserRepository;
+    private final UserPermissionOverrideRepository overrideRepository;
     private final long refreshDays;
     private final TransactionTemplate requiresNewTx;
 
     public RefreshTokenService(UserSessionRepository sessionRepository,
                                AppUserRepository appUserRepository,
+                               UserPermissionOverrideRepository overrideRepository,
                                @Value("${app.jwt.refresh-days}") long refreshDays,
                                PlatformTransactionManager transactionManager) {
         this.sessionRepository = sessionRepository;
         this.appUserRepository = appUserRepository;
+        this.overrideRepository = overrideRepository;
         this.refreshDays = refreshDays;
         DefaultTransactionDefinition def = new DefaultTransactionDefinition();
         def.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -113,7 +118,10 @@ public class RefreshTokenService {
     }
 
     public AppUserPrincipal toPrincipal(AppUser user) {
-        return AppUserPrincipal.from(user);
+        java.util.Map<AppPermission, Boolean> overrides = new java.util.EnumMap<>(AppPermission.class);
+        overrideRepository.findByUserId(user.getId())
+            .forEach(o -> overrides.put(o.getPermission(), o.isGranted()));
+        return AppUserPrincipal.from(user, overrides);
     }
 
     private String randomToken() {

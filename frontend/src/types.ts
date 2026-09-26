@@ -171,6 +171,60 @@ export interface AdminUser {
   role: Role
   organisation: string
   enabled: boolean
+  /** ISO-Zeitpunkt der letzten Audit-Aktivität (null = keine). */
+  lastActivityAt: string | null
+  /** Anzahl effektiver Permissions (Rolle + Overrides). */
+  permissionCount: number
+  /** Anzahl individueller Overrides. */
+  customOverrideCount: number
+}
+
+export type PermissionSource =
+  'INHERITED_GRANTED' | 'INHERITED_DENIED' | 'OVERRIDE_GRANTED' | 'OVERRIDE_DENIED'
+
+export interface PermissionDetailEntry {
+  key: string
+  category: string
+  label: string
+  description: string
+  dangerous: boolean
+  roleGranted: boolean
+  override: boolean | null
+  effective: boolean
+  source: PermissionSource
+}
+
+export interface UserPermissionsDetail {
+  id: number
+  username: string
+  displayName: string
+  role: Role
+  organisation: string
+  enabled: boolean
+  permissions: PermissionDetailEntry[]
+}
+
+export interface PermissionCatalogEntry {
+  key: string
+  category: string
+  categoryLabel: string
+  label: string
+  description: string
+  dangerous: boolean
+}
+
+export interface RoleEntry {
+  role: Role
+  permissionCount: number
+  permissions: string[]
+}
+
+export interface PermissionsOverview {
+  users: number
+  roles: number
+  customOverrides: number
+  admins: number
+  usersWithCustomPermissions: number
 }
 
 export interface PromptEntry {

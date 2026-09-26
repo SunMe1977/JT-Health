@@ -41,7 +41,7 @@ export default function Dashboard() {
   const ability = defineAbilitiesFor(user)
   const canGenerate = ability.can('generate', 'Document')
   const canCreatePatient = hasPermission(user, 'PATIENT_CREATE')
-  const isAdmin = user != null && user.role === 'ADMIN'
+  const canReadAudit = hasPermission(user, 'AUDIT_READ')
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([])
   const [drafts, setDrafts] = useState<OpenDocument[]>([])
@@ -76,8 +76,8 @@ export default function Dashboard() {
       .dashboardOpenDocuments()
       .then(setDrafts)
       .catch((e: Error) => setError(e.message))
-    // Recent activity: myActivity for therapists, audit for admins
-    if (isAdmin) {
+    // Recent activity: myActivity für Fachrollen, Audit für AUDIT_READ
+    if (canReadAudit) {
       api
         .audit(6)
         .then(setRecentActivity)
@@ -89,7 +89,7 @@ export default function Dashboard() {
         .catch((e: Error) => setActivityError(e.message))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAdmin])
+  }, [canReadAudit])
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
   const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
@@ -369,8 +369,8 @@ export default function Dashboard() {
             </ul>
           )}
           <div className="row" style={{ marginTop: 10 }}>
-            <Link className="link-btn" to={isAdmin ? '/audit' : '/activity'}>
-              {isAdmin ? 'Audit Log ansehen →' : 'Alle Aktivitäten →'}
+            <Link className="link-btn" to={canReadAudit ? '/audit' : '/activity'}>
+              {canReadAudit ? 'Audit Log ansehen →' : 'Alle Aktivitäten →'}
             </Link>
           </div>
         </div>

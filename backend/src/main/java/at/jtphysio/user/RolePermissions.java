@@ -112,4 +112,52 @@ public final class RolePermissions {
     public static boolean has(AppUserRole role, AppPermission permission) {
         return forRole(role).contains(permission);
     }
+
+    /**
+     * Effektive Permissions: Rollen-Defaults überlagert mit individuellen Overrides.
+     * Grant fügt hinzu, Deny entfernt (Deny gewinnt — auch gegenüber ADMIN-Defaults).
+     * Leere/null-Overrides = reine Rollen-Matrix.
+     */
+    public static Set<AppPermission> effective(AppUserRole role,
+                                               java.util.Map<AppPermission, Boolean> overrides) {
+        if (overrides == null || overrides.isEmpty()) {
+            return forRole(role);
+        }
+        java.util.EnumSet<AppPermission> result = java.util.EnumSet.noneOf(AppPermission.class);
+        result.addAll(forRole(role));
+        for (java.util.Map.Entry<AppPermission, Boolean> e : overrides.entrySet()) {
+            if (e.getKey() == null) {
+                continue;
+            }
+            if (Boolean.TRUE.equals(e.getValue())) {
+                result.add(e.getKey());
+            } else {
+                result.remove(e.getKey());
+            }
+        }
+        return Collections.unmodifiableSet(result);
+    }
+
+    /** Herkunft einer Permission für Detail-Ansichten: Rolle vs. Override. */
+    public enum PermissionSource {
+        INHERITED_GRANTED,
+        INHERITED_DENIED,
+        OVERRIDE_GRANTED,
+        OVERRIDE_DENIED
+    }
+
+    public static PermissionSource sourceOf(AppUserRole role,
+                                            java.util.Map<AppPermission, Boolean> overrides,
+                                            AppPermission permission) {
+        Boolean override = overrides == null ? null : overrides.get(permission);
+        if (Boolean.TRUE.equals(override)) {
+            return PermissionSource.OVERRIDE_GRANTED;
+        }
+        if (Boolean.FALSE.equals(override)) {
+            return PermissionSource.OVERRIDE_DENIED;
+        }
+        return forRole(role).contains(permission)
+            ? PermissionSource.INHERITED_GRANTED
+            : PermissionSource.INHERITED_DENIED;
+    }
 }

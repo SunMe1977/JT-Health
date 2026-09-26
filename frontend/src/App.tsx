@@ -36,6 +36,7 @@ const MyActivity = lazy(() => import('./pages/MyActivity'))
 const PatientDetail = lazy(() => import('./pages/PatientDetail'))
 const Patients = lazy(() => import('./pages/Patients'))
 const Settings = lazy(() => import('./pages/Settings'))
+const UserPermissions = lazy(() => import('./pages/UserPermissions'))
 
 function RouteFallback() {
   return <RouteLoader />
@@ -271,6 +272,10 @@ function AppInner() {
                   <Route
                     path="/admin/users"
                     element={canReadUsers ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
+                    path="/admin/users/:id/permissions"
+                    element={canReadUsers ? <UserPermissions /> : <Forbidden resource="den Admin-Bereich" />}
                   />
                   <Route
                     path="/admin/prompts"

@@ -17,10 +17,16 @@ public class AppUserPrincipal implements UserDetails {
     private final Long organisationId;
     private final String organisationName;
     private final boolean enabled;
+    /**
+     * Individuelle Overrides: Permission -&gt; true (grant) / false (deny).
+     * Leer = reine Rollen-Matrix. Wird beim Laden (UserDetailsService, Refresh)
+     * frisch aus der DB befüllt, daher pro Request aktuell.
+     */
+    private final java.util.Map<AppPermission, Boolean> permissionOverrides;
 
     private AppUserPrincipal(Long id, String username, String passwordHash, String displayName,
                              AppUserRole role, Long organisationId, String organisationName,
-                             boolean enabled) {
+                             boolean enabled, java.util.Map<AppPermission, Boolean> permissionOverrides) {
         this.id = id;
         this.username = username;
         this.passwordHash = passwordHash;
@@ -29,9 +35,16 @@ public class AppUserPrincipal implements UserDetails {
         this.organisationId = organisationId;
         this.organisationName = organisationName;
         this.enabled = enabled;
+        this.permissionOverrides = permissionOverrides == null
+            ? java.util.Map.of()
+            : java.util.Map.copyOf(permissionOverrides);
     }
 
     public static AppUserPrincipal from(AppUser user) {
+        return from(user, java.util.Map.of());
+    }
+
+    public static AppUserPrincipal from(AppUser user, java.util.Map<AppPermission, Boolean> permissionOverrides) {
         return new AppUserPrincipal(
             user.getId(),
             user.getUsername(),
@@ -40,7 +53,8 @@ public class AppUserPrincipal implements UserDetails {
             user.getRole(),
             user.getOrganisation().getId(),
             user.getOrganisation().getName(),
-            user.isEnabled()
+            user.isEnabled(),
+            permissionOverrides
         );
     }
 
@@ -69,11 +83,15 @@ public class AppUserPrincipal implements UserDetails {
         return organisationName;
     }
 
+    public java.util.Map<AppPermission, Boolean> getPermissionOverrides() {
+        return permissionOverrides;
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name()));
-        for (AppPermission permission : RolePermissions.forRole(role)) {
+        for (AppPermission permission : RolePermissions.effective(role, permissionOverrides)) {
             authorities.add(new SimpleGrantedAuthority("PERM_" + permission.name()));
         }
         return java.util.List.copyOf(authorities);

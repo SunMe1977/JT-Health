@@ -143,8 +143,8 @@ export default function PatientDetail() {
     setGenerating(true)
     setActionError(null)
     try {
-      const isAdmin = user?.role === 'ADMIN'
-      const model = isAdmin ? selectedModel : undefined
+      const canManageModels = hasPermission(user, 'AI_PROVIDER_MANAGE')
+      const model = canManageModels ? selectedModel : undefined
       const doc = await api.generateDocument(patientId, notesInput.trim(), model)
       setActiveDoc(doc)
       setEditable(false)

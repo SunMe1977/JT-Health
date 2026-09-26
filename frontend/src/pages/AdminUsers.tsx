@@ -1,12 +1,26 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, roleLabel } from '../api'
 import { ROLE_PERMISSIONS } from '../rolePermissions'
+import { detailFromCatalog, formatDateTime, groupByCategory, type CategoryGroup } from '../permissions'
 import { useToast, Modal, Icon, Avatar } from '../ui'
-import type { AdminUser, Role, UserContact } from '../types'
+import type {
+  AdminUser,
+  PermissionCatalogEntry,
+  PermissionsOverview,
+  Role,
+  RoleEntry,
+  UserContact,
+} from '../types'
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<'users' | 'roles'>('users')
+  const [overview, setOverview] = useState<PermissionsOverview | null>(null)
+  const [roles, setRoles] = useState<RoleEntry[]>([])
+  const [catalog, setCatalog] = useState<PermissionCatalogEntry[]>([])
+  const [openRole, setOpenRole] = useState<string | null>(null)
   const [userDialog, setUserDialog] = useState<
     null | { type: 'create' } | { type: 'reset'; id: number; username: string }
   >(null)
@@ -36,6 +50,18 @@ export default function AdminUsers() {
       .adminUsers()
       .then(setUsers)
       .catch((e: Error) => setError(e.message))
+    api
+      .permissionsOverview()
+      .then(setOverview)
+      .catch(() => undefined)
+    api
+      .permissionRoles()
+      .then(setRoles)
+      .catch(() => undefined)
+    api
+      .permissionCatalog()
+      .then(setCatalog)
+      .catch(() => undefined)
   }, [])
 
   const reloadUsers = async () => {
@@ -151,126 +177,184 @@ export default function AdminUsers() {
     <>
       <h2>
         <Icon name="users" />
-        Benutzer
+        Benutzer & Rollen
       </h2>
-      <p className="muted">Benutzer anlegen, Rollen vergeben, aktivieren und Passwörter zurücksetzen.</p>
       <p className="muted">
-        Rolle wählen → effektive Standard-Permissions werden automatisch bestimmt (Backend ist alleinige
-        Sicherheitsinstanz; diese Anzeige dient nur der Übersicht).
+        Benutzer anlegen, Rollen vergeben, aktivieren und Passwörter zurücksetzen. Rolle wählen → effektive
+        Standard-Permissions werden automatisch bestimmt (Backend ist alleinige Sicherheitsinstanz; diese
+        Anzeige dient nur der Übersicht).
       </p>
-      {error && <div className="error">{error}</div>}
-      <div style={{ marginBottom: 12 }}>
+      <div className="row" role="tablist" aria-label="Verwaltung" style={{ marginBottom: 12 }}>
         <button
-          onClick={() => {
-            setNewUsername('')
-            setNewDisplayName('')
-            setNewDisplayTouched(false)
-            setNewRole('THERAPIST')
-            setNewPassword('')
-            setNewContact({
-              firstName: null,
-              lastName: null,
-              email: null,
-              phone: null,
-              street: null,
-              zipCode: null,
-              city: null,
-              country: null,
-            })
-            setUserDialog({ type: 'create' })
-          }}
+          role="tab"
+          aria-selected={tab === 'users'}
+          className={tab === 'users' ? undefined : 'secondary'}
+          onClick={() => setTab('users')}
         >
-          Neuer Benutzer
+          Benutzer
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'roles'}
+          className={tab === 'roles' ? undefined : 'secondary'}
+          onClick={() => setTab('roles')}
+        >
+          Rollen
         </button>
       </div>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th></th>
-              <th>Benutzername</th>
-              <th>Anzeigename</th>
-              <th>E-Mail</th>
-              <th>Telefon</th>
-              <th>Ort</th>
-              <th>Rolle</th>
-              <th>Organisation</th>
-              <th>Status</th>
-              <th>Aktionen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  <Avatar name={u.displayName} size={28} />
-                </td>
-                <td>{u.username}</td>
-                <td>{u.displayName}</td>
-                <td>{u.email ?? '–'}</td>
-                <td>{u.phone ?? '–'}</td>
-                <td>{u.city ?? '–'}</td>
-                <td>
-                  <select
-                    aria-label={`Rolle für ${u.username}`}
-                    value={u.role}
-                    onChange={(e) => void updateUserRole(u, e.target.value)}
-                  >
-                    <option value="ADMIN">Admin</option>
-                    <option value="THERAPIST">Therapeut</option>
-                    <option value="MITARBEITER">Mitarbeiter</option>
-                  </select>
-                  <details>
-                    <summary className="muted">
-                      {(ROLE_PERMISSIONS[u.role as Role] ?? []).length} Permissions
-                    </summary>
-                    <div className="muted" style={{ maxWidth: 320, whiteSpace: 'normal' }}>
-                      {(ROLE_PERMISSIONS[u.role as Role] ?? []).join(', ')}
-                    </div>
-                  </details>
-                </td>
-                <td>{u.organisation}</td>
-                <td>
-                  <span className={u.enabled ? 'badge approved' : 'badge'}>
-                    {u.enabled ? 'Aktiv' : 'Deaktiviert'}
-                  </span>
-                </td>
-                <td>
-                  <details
-                    className="actions-menu"
-                    onClick={(e) => {
-                      // Menü nach Aktionswahl schließen (nativ bleibt <details> sonst offen).
-                      const target = e.target as HTMLElement
-                      if (target.closest('button')) {
-                        e.currentTarget.removeAttribute('open')
-                      }
-                    }}
-                  >
-                    <summary aria-label={`Aktionen für ${u.username}`}>Aktionen</summary>
-                    <div className="actions-menu-items">
-                      <button className="secondary" onClick={() => void toggleUserEnabled(u)}>
-                        {u.enabled ? 'Deaktivieren' : 'Aktivieren'}
-                      </button>
-                      <button className="secondary" onClick={() => setEditUser({ ...u })}>
-                        Bearbeiten
-                      </button>
-                      <button
-                        className="secondary"
-                        onClick={() => {
-                          setResetPassword('')
-                          setUserDialog({ type: 'reset', id: u.id, username: u.username })
+      {error && <div className="error">{error}</div>}
+      {tab === 'users' && overview && (
+        <div className="grid stats" style={{ marginBottom: 12 }} aria-label="Permissions Overview">
+          <OverviewCard label="Users" value={overview.users} />
+          <OverviewCard label="Roles" value={overview.roles} />
+          <OverviewCard label="Custom permission overrides" value={overview.customOverrides} />
+          <OverviewCard label="Admins" value={overview.admins} />
+          <OverviewCard label="Users with custom permissions" value={overview.usersWithCustomPermissions} />
+        </div>
+      )}
+      {tab === 'users' && (
+        <>
+          <div style={{ marginBottom: 12 }}>
+            <button
+              onClick={() => {
+                setNewUsername('')
+                setNewDisplayName('')
+                setNewDisplayTouched(false)
+                setNewRole('THERAPIST')
+                setNewPassword('')
+                setNewContact({
+                  firstName: null,
+                  lastName: null,
+                  email: null,
+                  phone: null,
+                  street: null,
+                  zipCode: null,
+                  city: null,
+                  country: null,
+                })
+                setUserDialog({ type: 'create' })
+              }}
+            >
+              Neuer Benutzer
+            </button>
+          </div>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Benutzer</th>
+                  <th>Rolle</th>
+                  <th>Organisation</th>
+                  <th>Status</th>
+                  <th>Letzte Aktivität</th>
+                  <th>Berechtigungen</th>
+                  <th>Aktionen</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Avatar name={u.displayName} size={28} />
+                        <div>
+                          <div>{u.displayName}</div>
+                          <div className="muted" style={{ fontSize: 12 }}>
+                            {u.username}
+                            {u.email ? ` · ${u.email}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <select
+                        aria-label={`Rolle für ${u.username}`}
+                        value={u.role}
+                        onChange={(e) => void updateUserRole(u, e.target.value)}
+                      >
+                        <option value="ADMIN">Admin</option>
+                        <option value="THERAPIST">Therapeut</option>
+                        <option value="MITARBEITER">Mitarbeiter</option>
+                      </select>
+                      <details>
+                        <summary className="muted">
+                          {(ROLE_PERMISSIONS[u.role as Role] ?? []).length} Permissions
+                        </summary>
+                        <div className="muted" style={{ maxWidth: 320, whiteSpace: 'normal' }}>
+                          {(ROLE_PERMISSIONS[u.role as Role] ?? []).join(', ')}
+                        </div>
+                      </details>
+                    </td>
+                    <td>{u.organisation}</td>
+                    <td>
+                      <span className={u.enabled ? 'badge approved' : 'badge'}>
+                        {u.enabled ? 'Aktiv' : 'Deaktiviert'}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="muted" title={u.lastActivityAt ?? 'Noch keine Aktivität'}>
+                        {formatDateTime(u.lastActivityAt)}
+                      </span>
+                    </td>
+                    <td>
+                      <Link
+                        to={`/admin/users/${u.id}/permissions`}
+                        className="badge approved"
+                        title="Permissions-Details öffnen"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        {u.permissionCount} effektiv
+                      </Link>
+                      {u.customOverrideCount > 0 && (
+                        <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+                          +{u.customOverrideCount} individuell
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <details
+                        className="actions-menu"
+                        onClick={(e) => {
+                          // Menü nach Aktionswahl schließen (nativ bleibt <details> sonst offen).
+                          const target = e.target as HTMLElement
+                          if (target.closest('button')) {
+                            e.currentTarget.removeAttribute('open')
+                          }
                         }}
                       >
-                        Passwort
-                      </button>
-                    </div>
-                  </details>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                        <summary aria-label={`Aktionen für ${u.username}`}>Aktionen</summary>
+                        <div className="actions-menu-items">
+                          <Link className="secondary" to={`/admin/users/${u.id}/permissions`}>
+                            Rechte verwalten
+                          </Link>
+                          <button className="secondary" onClick={() => void toggleUserEnabled(u)}>
+                            {u.enabled ? 'Deaktivieren' : 'Aktivieren'}
+                          </button>
+                          <button className="secondary" onClick={() => setEditUser({ ...u })}>
+                            Bearbeiten
+                          </button>
+                          <button
+                            className="secondary"
+                            onClick={() => {
+                              setResetPassword('')
+                              setUserDialog({ type: 'reset', id: u.id, username: u.username })
+                            }}
+                          >
+                            Passwort
+                          </button>
+                        </div>
+                      </details>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {tab === 'roles' && (
+        <RolesSection roles={roles} catalog={catalog} openRole={openRole} onToggle={setOpenRole} />
+      )}
       {userDialog?.type === 'create' && (
         <Modal title="Neuer Benutzer" onClose={() => setUserDialog(null)}>
           <div className="form-grid">
@@ -545,5 +629,82 @@ export default function AdminUsers() {
         </Modal>
       )}
     </>
+  )
+}
+
+function OverviewCard({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="card stat">
+      <h3>{label}</h3>
+      <div className="value">{value}</div>
+    </div>
+  )
+}
+
+function RolesSection({
+  roles,
+  catalog,
+  openRole,
+  onToggle,
+}: {
+  roles: RoleEntry[]
+  catalog: PermissionCatalogEntry[]
+  openRole: string | null
+  onToggle: (role: string | null) => void
+}) {
+  if (roles.length === 0) {
+    return <p className="muted">Rollen werden geladen …</p>
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <p className="muted" style={{ margin: 0 }}>
+        Standardrechte je Rolle (Single Source: Backend-Matrix). Rollen-Defaults sind schreibgeschützt —
+        individuelle Abweichungen werden pro Benutzer unter „Rechte verwalten“ gepflegt. Rollenänderungen
+        wirken organisationsweit und werden auditiert.
+      </p>
+      {roles.map((r) => {
+        const granted = new Set(r.permissions)
+        const groups: CategoryGroup<{ key: string; category: string; effective?: boolean }>[] =
+          groupByCategory(detailFromCatalog(catalog, granted))
+        const open = openRole === r.role
+        return (
+          <div key={r.role} className="card" style={{ padding: '12px 16px' }}>
+            <button
+              className="secondary"
+              style={{ width: '100%', textAlign: 'left' }}
+              aria-expanded={open}
+              onClick={() => onToggle(open ? null : r.role)}
+            >
+              <Icon name="shield" size={15} /> {r.role} · {r.permissionCount} permissions {open ? '▾' : '▸'}
+            </button>
+            {open && (
+              <div style={{ marginTop: 12 }}>
+                {groups.map((g) => (
+                  <div key={g.meta.key} style={{ marginBottom: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                      <Icon name={g.meta.icon} size={15} />
+                      <b>{g.meta.label}</b>
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        {g.enabled} / {g.total} enabled
+                      </span>
+                    </div>
+                    <ul style={{ margin: 0, paddingLeft: 18 }}>
+                      {g.entries.map((e) => (
+                        <li key={e.key} style={{ fontSize: 13 }}>
+                          <span className={e.effective ? 'badge approved' : 'badge'}>
+                            {e.effective ? '✓' : '✕'}
+                          </span>{' '}
+                          <span className="muted">{e.key}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </div>
   )
 }

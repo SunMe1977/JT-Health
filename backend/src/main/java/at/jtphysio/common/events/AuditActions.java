@@ -18,6 +18,8 @@ public final class AuditActions {
     public static final String USER_ROLE_CHANGED = "USER_ROLE_CHANGED";
     public static final String USER_ENABLED = "USER_ENABLED";
     public static final String USER_DISABLED = "USER_DISABLED";
+    public static final String USER_PERMISSION_GRANTED = "USER_PERMISSION_GRANTED";
+    public static final String USER_PERMISSION_REVOKED = "USER_PERMISSION_REVOKED";
     public static final String USER_PASSWORD_CHANGED = "USER_PASSWORD_CHANGED";
     public static final String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
     public static final String PROMPT_UPDATED = "PROMPT_UPDATED";

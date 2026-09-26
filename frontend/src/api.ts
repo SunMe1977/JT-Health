@@ -17,14 +17,18 @@ import type {
   PatientDetail,
   PatientSummary,
   PatientContact,
+  PermissionCatalogEntry,
+  PermissionsOverview,
   PromptEntry,
   PromptDetail,
   OptimizeSuggestion,
+  Role,
+  RoleEntry,
   TherapistAuditEntry,
   PromptEvaluation,
   ProviderEntry,
-  Role,
   UserContact,
+  UserPermissionsDetail,
 } from './types'
 
 // Versionierte API-Basis (stabile v1): Der Backend-Filter leitet /api/v1/*
@@ -207,6 +211,15 @@ export const api = {
   ) => request<AdminUser>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(update) }),
   adminResetUserPassword: (id: number, password: string) =>
     request<void>(`/admin/users/${id}/password`, { method: 'POST', body: JSON.stringify({ password }) }),
+  adminUserPermissions: (id: number) => request<UserPermissionsDetail>(`/admin/users/${id}/permissions`),
+  adminSaveUserPermissions: (id: number, overrides: Record<string, boolean>) =>
+    request<UserPermissionsDetail>(`/admin/users/${id}/permissions`, {
+      method: 'PUT',
+      body: JSON.stringify({ overrides }),
+    }),
+  permissionCatalog: () => request<PermissionCatalogEntry[]>('/admin/permissions/catalog'),
+  permissionRoles: () => request<RoleEntry[]>('/admin/permissions/roles'),
+  permissionsOverview: () => request<PermissionsOverview>('/admin/permissions/overview'),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
   adminPrompt: (id: number) => request<PromptDetail>(`/admin/prompts/${id}`),
   adminUpdatePrompt: (id: number, update: { name: string; content: string; active: boolean }) =>

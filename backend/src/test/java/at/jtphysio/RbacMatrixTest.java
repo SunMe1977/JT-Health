@@ -148,14 +148,29 @@ class RbacMatrixTest {
         new Case("User-Update fuer MITARBEITER gesperrt", "mitarbeiter", "PATCH", "/api/admin/users/1",
             "{\"displayName\":\"X\"}", 403),
 
-        // Kommunikation: THERAPIST+ADMIN erlaubt, MITARBEITER 403 (lesen: alle).
-        new Case("Kommunikation lesen (alle)", "mitarbeiter", "GET", "/api/patients/1/communications", null, 200),
+        // Kommunikation: THERAPIST+ADMIN erlaubt, MITARBEITER 403 (lesen: alle).        new Case("Kommunikation lesen (alle)", "mitarbeiter", "GET", "/api/patients/1/communications", null, 200),
         new Case("Kommunikation erzeugen fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/patients/1/communications/generate",
             "{\"documentationId\":1}", 403),
 
         // Notizen lesen: alle; erzenzeugen: nur THERAPIST+ADMIN.
         new Case("Notizen lesen (MITARBEITER)", "mitarbeiter", "GET", "/api/patients/1/notes", null, 200),
         new Case("Dokumente lesen (MITARBEITER)", "mitarbeiter", "GET", "/api/patients/1/documents", null, 200),
+
+        // Permissions-Admin-Interface: nur USER_READ (ADMIN).
+        new Case("Permission-Katalog lesbar fuer ADMIN", "admin", "GET", "/api/admin/permissions/catalog", null, 200),
+        new Case("Permission-Katalog fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/permissions/catalog", null, 403),
+        new Case("Permission-Katalog fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/permissions/catalog", null, 403),
+        new Case("Rollen lesbar fuer ADMIN", "admin", "GET", "/api/admin/permissions/roles", null, 200),
+        new Case("Rollen fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/permissions/roles", null, 403),
+        new Case("Overview lesbar fuer ADMIN", "admin", "GET", "/api/admin/permissions/overview", null, 200),
+        new Case("Overview fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/permissions/overview", null, 403),
+        new Case("User-Permissions lesbar fuer ADMIN", "admin", "GET", "/api/admin/users/1/permissions", null, 200),
+        new Case("User-Permissions fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/users/1/permissions", null, 403),
+        new Case("User-Permissions fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/users/1/permissions", null, 403),
+        new Case("Overrides setzen fuer THERAPIST gesperrt", "therapeut", "PUT", "/api/admin/users/2/permissions",
+            "{\"overrides\":{}}", 403),
+        new Case("Overrides setzen fuer MITARBEITER gesperrt", "mitarbeiter", "PUT", "/api/admin/users/2/permissions",
+            "{\"overrides\":{}}", 403),
 
         new Case("Fremdmandant-Patient fuer alle gesperrt", "admin", "GET", "/api/patients/4", null, 404),
         new Case("Fremdmandant-Patient fuer alle gesperrt", "therapeut", "GET", "/api/patients/4", null, 404),

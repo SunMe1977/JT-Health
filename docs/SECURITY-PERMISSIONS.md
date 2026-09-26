@@ -1,7 +1,8 @@
 # Security & Permissions (RBAC)
 
-Stand: granulares RBAC, Backend-first. Das Backend (`PermissionService`) ist die
-alleinige Sicherheitsinstanz. Frontend-Permissions (CASL, Navigation) dienen nur
+Stand: granulares RBAC mit Rollen-Matrix **und** individuellen Overrides,
+Backend-first. Das Backend (`PermissionService`) ist die alleinige
+Sicherheitsinstanz. Frontend-Permissions (CASL, Navigation, Admin-UI) dienen nur
 der UX und ersetzen niemals die Backend-Autorisierung.
 
 > Keine Compliance-Aussagen: Diese Implementierung begründet für sich genommen
@@ -201,38 +202,92 @@ Request aus der DB geladen).
 
 Backend (`.\mvnw test`, 219 Tests grün; Ausnahmen §10):
 
-- `RbacMatrixTest` (erweitert, ~70 Fälle): PATIENT_CREATE/UPDATE für
+- `RbacMatrixTest` (erweitert, ~85 Fälle): PATIENT_CREATE/UPDATE für
   MITARBEITER 403; AI-Model PUT/Provider/Prompts/Consent/Integrationen/
   User-Update/Password-Reset für THERAPIST+MITARBEITER 403; Kommunikation-
   Generate für MITARBEITER 403; Lese-Endpunkte für alle 200; Cross-Tenant 404.
 - `security/PermissionServiceTest` (neu, 5 Tests): Matrix-Vertrag je Rolle,
   ADMIN-Ausnahme `ACTIVITY_READ_SELF`, Fail-Closed bei unbekannten Namen,
   `PERM_`-Authorities.
+- `user/UserPermissionOverrideTest` (neu, 7 Tests): Grant wirkt sofort in
+  `@PreAuthorize`, Deny (auch gegen ADMIN-Defaults), Self-Edit 400,
+  Cross-Tenant 404, Dangerous nur mit `USER_ROLE_ASSIGN`, Rollenwechsel nur mit
+  `USER_ROLE_ASSIGN`, unbekannte Permission 400, Last-Admin-Schutz,
+  `USER_PERMISSION_GRANTED`-Audit-Event.
+- `ArchitectureTest` grün (keine Zyklen — `AppPermission`/`RolePermissions`
+  liegen deshalb im `user`-Paket; `UserActivityService` liest `audit_log` per
+  JdbcTemplate statt über das Audit-Modul).
 - `ArchitectureTest` grün (keine Zyklen — `AppPermission`/`RolePermissions`
   liegen deshalb im `user`-Paket).
 
-Frontend (`npx vitest run`, 75 Tests grün; `tsc -b` + `npm run lint` grün):
+Frontend (`npx vitest run`, 86 Tests grün; `tsc -b` + `npm run lint` grün):
 
 - `abilities.test.ts`: Backend-Permissions steuern CASL; manipulierte
   Admin-Rolle ohne Backend-Permissions erhält nichts.
 - `rolePermissions.test.ts` (neu): Matrix-Spiegel je Rolle + Backend-Override.
 - `appNav.test.ts`: fehlende Permissions blenden Audit/Benutzer/Provider/
   Prompts aus.
+- `permissions.test.ts` (neu, 11 Tests): Gruppieren, Suche, Draft/Effective,
+  Change-Diff (Added/Removed nach effektiver Änderung), Katalog-Matrix.
+- E2E (`e2e/roles.spec.ts`, braucht Docker-Stack): Permission-Detail (Overview,
+  Suche, Role-vs-User-Vergleich) für ADMIN; Forbidden für THERAPIST/MITARBEITER.
 
 Security-Selbstversuch (manuell/Tests): direkte API-Calls ohne Permission →
 403; fremde IDs → 404; `role=ADMIN` im Body oder CASL-Manipulation im Browser
 ändern nichts (Backend prüft `AppUserPrincipal` aus DB, nicht Request-Daten).
 
-## 10. Zukünftige Erweiterungen (nicht implementiert)
+## 10. Zukünftige Erweiterungen (teilweise umgesetzt)
 
-- `ROLE + USER OVERRIDES → EFFECTIVE PERMISSIONS`: `PermissionService.
-  effectivePermissions()` ist der einzige Einstiegspunkt; Controller müssten
-  dafür nicht angefasst werden. Keine Permission-DB-Tabellen eingeführt (kein
-  Nutzen im PoC).
+- `ROLE + USER OVERRIDES → EFFECTIVE PERMISSIONS`: **implementiert**
+  (siehe §11). Controller mussten dafür nicht angefasst werden
+  (`PermissionService.effectivePermissions` wertet Principal-Overrides aus).
 - Reservierte Permissions (§2) bei neuen Endpunkten (Update/Delete) verwenden.
-- `ACTIVITY_READ_ORGANISATION`, `USER_DISABLE`, `USER_ROLE_ASSIGN`,
-  `SETTINGS_MANAGE` feiner aufsplitten, sobald Endpunkte es erfordern.
+- `ACTIVITY_READ_ORGANISATION`, `USER_DISABLE`, `SETTINGS_MANAGE` feiner
+  aufsplitten, sobald Endpunkte es erfordern (`USER_DISABLE`/`USER_ROLE_ASSIGN`
+  steuern bereits Override-Guards, §11).
 - E2E (`frontend/e2e/roles.spec.ts`, braucht Docker-Stack `frontend:5173 +
   backend:8095`) und `PostgresIntegrationTest` (braucht Docker) konnten in
   dieser Umgebung nicht laufen (kein Docker-Daemon) — vor Ausführung der
   Änderungen gegenzuprüfen.
+
+## 11. Individuelle Overrides (implementiert)
+
+Effektive Permissions = Rollen-Matrix überlagert mit Overrides
+(`RolePermissions.effective`: Grant fügt hinzu, Deny gewinnt — auch gegenüber
+ADMIN-Defaults). Speicherung: Tabelle `user_permission_override`
+(`V18__user_permission_override.sql`, unique `(user_id, permission)`), keine
+Zeile = vererbt (Inherited).
+
+- Principal trägt Overrides (`AppUserPrincipal.permissionOverrides`), frisch
+  geladen pro Request (`UserDetailsConfig`, `RefreshTokenService`) → Overrides
+  wirken sofort in `@PreAuthorize`, ohne Re-Login.
+- Admin-APIs (alle `USER_READ`; Schreiben `USER_UPDATE`):
+  `GET /api/admin/permissions/catalog` (zentraler Katalog: Key, Kategorie,
+  Label, Beschreibung, dangerous — Single Source of Truth für die UI),
+  `GET /api/admin/permissions/roles`, `GET /api/admin/permissions/overview`
+  (users, roles, customOverrides, admins, usersWithCustomPermissions),
+  `GET /api/admin/users/{id}/permissions` (Rolle, Overrides, effektive States
+  inkl. `INHERITED_*/OVERRIDE_*`-Herkunft),
+  `PUT /api/admin/users/{id}/permissions` (Replace-Semantik, auditiert jede
+  Änderung als `USER_PERMISSION_GRANTED/REVOKED` mit Actor, Ziel, Permission,
+  Vorher/Nachher; datensparsam).
+- Guards (zusätzlich zu `@PreAuthorize`): Cross-Tenant → 404, eigene Overrides
+  → 400, sensible Rechte (`USER_ROLE_ASSIGN`, `USER_DISABLE`, `AUDIT_READ`,
+  `AI_PROVIDER_MANAGE`, `AI_PROMPT_MANAGE`, `SETTINGS_MANAGE`) nur mit
+  `USER_ROLE_ASSIGN`, Rollenwechsel nur mit `USER_ROLE_ASSIGN`, letzter aktiver
+  ADMIN verliert nicht alle Verwaltungsrechte.
+- Letzte Aktivität je Benutzer: `UserActivityService` (direkte SQL-Abfrage auf
+  `audit_log`, bewusst nicht über das Audit-Modul — sonst Paketzyklus
+  `admin → audit → patient → admin`).
+- Admin-UI: Benutzerliste mit Overview-Cards, Spalten (Name, Benutzername,
+  Rolle, Organisation, Status, letzte Aktivität, effektive Anzahl + Override-
+  Zähler), Detailseite `/admin/users/:id/permissions` (Header, Tabs Effective/
+  Role-vs-User-Vergleich, Suche, Kategorie-Gruppen mit `x / y enabled`,
+  Edit-Mode mit Toggles, Bulk Enable/Disable mit Bestätigung, Dangerous-
+  Bestätigungsdialog, Unsaved-Changes-Bar, Change Summary Added/Removed),
+  Rollen-Tab mit schreibgeschützter Standard-Matrix.
+- Tests: `UserPermissionOverrideTest` (7, u.a. Grant-wirkt-sofort, Deny,
+  Self/Cross-Tenant/Dangerous/Last-Admin-Guards, Audit-Event),
+  `RbacMatrixTest` (+12 Fälle für neue Endpunkte), `permissions.test.ts` (11,
+  reine UI-Helper), E2E-Fälle in `roles.spec.ts` (Detail, Suche, Vergleich,
+  Forbidden für THERAPIST/MITARBEITER).

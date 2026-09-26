@@ -31,14 +31,14 @@ import at.jtphysio.user.RolePermissions;
 public class PermissionService {
 
     /**
-     * Effektive Permissions eines Principals. Heute: reine Rollen-Matrix.
-     * Einstiegspunkt für spätere User-Overrides.
+     * Effektive Permissions eines Principals: Rolle + individuelle Overrides.
+     * Einstiegspunkt für spätere Erweiterungen — Controller bleiben unverändert.
      */
     public Set<AppPermission> effectivePermissions(AppUserPrincipal principal) {
         if (principal == null || principal.getRole() == null) {
             return Set.of();
         }
-        return RolePermissions.forRole(principal.getRole());
+        return RolePermissions.effective(principal.getRole(), principal.getPermissionOverrides());
     }
 
     public Set<String> effectivePermissionNames(AppUserPrincipal principal) {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, roleLabel } from '../api'
 import { useAuth } from '../auth'
+import { hasPermission } from '../rolePermissions'
 import { useToast } from '../ui'
 import type { AiConsent } from '../types'
 import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
@@ -19,7 +20,9 @@ export default function Settings() {
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
 
-  const isAdmin = user?.role === 'ADMIN'
+  // UX-Gates aus Backend-Permissions (Backend: CONSENT_READ/MANAGE).
+  const canReadConsent = hasPermission(user, 'CONSENT_READ')
+  const canManageConsent = hasPermission(user, 'CONSENT_MANAGE')
 
   const load = () => {
     setLoading(true)
@@ -141,27 +144,27 @@ export default function Settings() {
         </button>
       </div>
 
-      {isAdmin && <h3 className="section-title">KI-Verarbeitung & Datenschutz</h3>}
-      {isAdmin && (loading || error) && (
+      {canReadConsent && <h3 className="section-title">KI-Verarbeitung & Datenschutz</h3>}
+      {canReadConsent && (loading || error) && (
         <>
           {loading && <Skeleton lines={3} label="Einstellungen werden geladen" />}
           {error && !loading && <ErrorPanel message={error} onRetry={load} />}
         </>
       )}
-      {isAdmin && !loading && !error && !consent && (
+      {canReadConsent && !loading && !error && !consent && (
         <EmptyState
           title="Keine Einstellungsdaten"
           hint="Die Organisation hat noch keine KI-Einstellungen."
         />
       )}
-      {isAdmin && !loading && !error && consent && (
+      {canReadConsent && !loading && !error && consent && (
         <div className="card">
           <label>
             <input
               type="checkbox"
               checked={consent.externalAiConsent}
               onChange={toggleConsent}
-              disabled={saving}
+              disabled={saving || !canManageConsent}
               style={{ width: 'auto', marginRight: 8 }}
             />
             Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
