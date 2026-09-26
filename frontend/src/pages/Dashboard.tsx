@@ -99,6 +99,8 @@ export default function Dashboard() {
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
   const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
+  const dashboardLoading = loadingSummary && !summary
+  const hasDashboardError = Boolean(error || appointmentsError || draftsError || activityError)
 
   return (
     <>
@@ -133,14 +135,18 @@ export default function Dashboard() {
                 ? 'Bereit für den Tag'
                 : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}
             </strong>
-            <span className="pulse-caption">
-              {drafts.length === 0
-                ? 'Keine offenen KI-Prüfungen'
-                : `${drafts.length} Entwürfe warten auf dich`}
+            <span className="pulse-caption" aria-live="polite">
+              {dashboardLoading
+                ? 'Praxisdaten werden geladen …'
+                : draftsError
+                  ? 'KI-Status derzeit nicht verfügbar'
+                  : drafts.length === 0
+                    ? 'Keine offenen KI-Prüfungen'
+                    : `${drafts.length} Entwürfe warten auf dich`}
             </span>
           </div>
           <span className="pulse-status">
-            <span className="pulse-dot" /> Stabil
+            <span className="pulse-dot" /> {hasDashboardError ? 'Prüfen' : 'Stabil'}
           </span>
         </div>
       </section>
@@ -219,12 +225,14 @@ export default function Dashboard() {
         </div>
       )}
       {summary && (
-        <p className="status-line">
+        <p className="status-line" aria-live="polite">
           <span className="dot" aria-hidden="true" />
           AI-Status:{' '}
-          {drafts.length === 0
-            ? 'keine offenen Entwürfe'
-            : `${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
+          {draftsError
+            ? 'derzeit nicht verfügbar'
+            : drafts.length === 0
+              ? 'keine offenen Entwürfe'
+              : `${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
         </p>
       )}
 
@@ -327,7 +335,7 @@ export default function Dashboard() {
                         <td className="muted">{a.reason ?? '–'}</td>
                         <td>
                           <span className={`badge ${past ? 'approved' : 'pending'}`}>
-                            {past ? '✓' : 'Offen'}
+                            {past ? 'Erledigt' : 'Offen'}
                           </span>
                         </td>
                       </tr>

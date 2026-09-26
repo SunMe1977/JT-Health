@@ -110,7 +110,7 @@ public class PatientController {
     }
 
     @PostMapping("/import/csv")
-    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_ARCHIVE)")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_CREATE)")
     public ImportResult importCsv(@RequestBody String csv) {
         if (csv == null || csv.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV darf nicht leer sein");
@@ -140,14 +140,26 @@ public class PatientController {
             }
             at.jtphysio.patient.application.PatientService.ContactData contact = null;
             if (parts.length > 2) {
+                String street = emptyToNull(parts[2]);
+                String zip = parts.length > 3 ? emptyToNull(parts[3]) : null;
+                String city = parts.length > 4 ? emptyToNull(parts[4]) : null;
+                String phone = parts.length > 5 ? emptyToNull(parts[5]) : null;
+                String email = parts.length > 6 ? emptyToNull(parts[6]) : null;
+                if (street != null && street.length() > 200
+                        || zip != null && zip.length() > 20
+                        || city != null && city.length() > 100
+                        || phone != null && phone.length() > 50
+                        || email != null && (email.length() > 200 || !email.contains("@"))) {
+                    errors.add("Zeile " + (i + 1) + ": Kontaktfelder ungueltig (Laengen/E-Mail pruefen)");
+                    continue;
+                }
+                if (isFormula(street) || isFormula(zip) || isFormula(city)
+                        || isFormula(phone) || isFormula(email)) {
+                    errors.add("Zeile " + (i + 1) + ": Kontaktfelder duerfen nicht mit =,+,-,@ beginnen");
+                    continue;
+                }
                 contact = new at.jtphysio.patient.application.PatientService.ContactData(
-                    emptyToNull(parts[2]),
-                    parts.length > 3 ? emptyToNull(parts[3]) : null,
-                    parts.length > 4 ? emptyToNull(parts[4]) : null,
-                    null,
-                    parts.length > 5 ? emptyToNull(parts[5]) : null,
-                    parts.length > 6 ? emptyToNull(parts[6]) : null,
-                    null, null, null);
+                    street, zip, city, null, phone, email, null, null, null);
             }
             patientService.create(securityService.organisationId(), actor,
                 parts[0].trim(), parts[1].trim(), contact);
@@ -158,6 +170,14 @@ public class PatientController {
 
     private static String emptyToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static boolean isFormula(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        char first = value.charAt(0);
+        return first == '=' || first == '+' || first == '-' || first == '@';
     }
 
     public record PatientCreateRequest(

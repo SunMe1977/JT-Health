@@ -79,6 +79,33 @@ export class ApiError extends Error {
   }
 }
 
+function friendlyHttpMessage(status: number): string {
+  switch (status) {
+    case 400:
+      return 'Ungültige Eingabe. Bitte Angaben prüfen.'
+    case 401:
+      return 'Sitzung abgelaufen. Bitte erneut anmelden.'
+    case 403:
+      return 'Keine Berechtigung für diese Aktion.'
+    case 404:
+      return 'Eintrag nicht gefunden.'
+    case 409:
+      return 'Aktion nicht möglich – Status hat sich geändert. Bitte neu laden.'
+    case 413:
+      return 'Eingabe zu groß. Bitte kleinere Datei wählen.'
+    case 415:
+      return 'Dateiformat wird nicht unterstützt.'
+    case 429:
+      return 'Zu viele Anfragen. Bitte kurz warten.'
+    case 502:
+      return 'KI-Dienst derzeit nicht erreichbar. Bitte später erneut versuchen.'
+    case 504:
+      return 'Anfrage hat zu lange gedauert. Bitte erneut versuchen.'
+    default:
+      return status >= 500 ? 'Serverfehler. Bitte später erneut versuchen.' : `Fehler ${status}`
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}, opts: RequestOptions = {}): Promise<T> {
   const { retryOnUnauthorized = true } = opts
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) }
@@ -111,7 +138,7 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
     })
   }
   if (!response.ok) {
-    let message = `Fehler ${response.status}`
+    let message = friendlyHttpMessage(response.status)
     try {
       const body = await response.json()
       if (body.message) message = body.message

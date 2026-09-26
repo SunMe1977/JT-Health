@@ -42,6 +42,20 @@ function RouteFallback() {
   return <RouteLoader />
 }
 
+function NotFound() {
+  return (
+    <div className="card" role="alert" style={{ maxWidth: 560 }}>
+      <h2>Seite nicht gefunden</h2>
+      <p className="muted" style={{ marginBottom: 12 }}>
+        Diese Adresse gibt es in JT Health nicht. Bitte über die Navigation fortfahren.
+      </p>
+      <Link className="link-btn" to="/">
+        ← Zum Dashboard
+      </Link>
+    </div>
+  )
+}
+
 function AppInner() {
   const { user, loggingOut, logoutError, logout } = useAuth()
   const [navCollapsed, setNavCollapsed] = useState(false)
@@ -94,7 +108,7 @@ function AppInner() {
         <nav aria-label="Hauptnavigation">
           {sections.map((section) => (
             <div key={section.title} className="sidebar-section">
-              <span aria-hidden="true">{section.title}</span>
+              <span className="sidebar-section-title">{section.title}</span>
               {section.items.map((item) => (
                 <Fragment key={item.to}>
                   <NavLink
@@ -176,8 +190,13 @@ function AppInner() {
           {logoutError && (
             <div className="error" role="alert">
               {logoutError} Die Sitzung konnte nicht serverseitig beendet werden.
-              <button className="secondary" style={{ marginLeft: 12 }} onClick={() => void logout()}>
-                Erneut versuchen
+              <button
+                className="secondary"
+                style={{ marginLeft: 12 }}
+                onClick={() => void logout()}
+                disabled={loggingOut}
+              >
+                {loggingOut ? 'Wird beendet …' : 'Erneut versuchen'}
               </button>
             </div>
           )}
@@ -299,7 +318,7 @@ function AppInner() {
                       canRunEvaluations ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />
                     }
                   />
-                  <Route path="*" element={<Navigate to="/" replace />} />
+                  <Route path="*" element={<NotFound />} />
                 </Routes>
               </PageTransition>
             </Suspense>

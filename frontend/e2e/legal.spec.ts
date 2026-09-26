@@ -22,6 +22,6 @@ test.describe('Rechtliches: Impressum & Datenschutz', () => {
   test('angemeldet ueber Sidebar-Footer erreichbar', async ({ page }) => {
     await loginAsRole(page, 'therapeut')
     await page.goto('/impressum')
-    await expect(page.getByText('[Praxisname]')).toBeVisible()
+    await expect(page.getByText('JT Health – Demo-Praxis')).toBeVisible()
   })
 })

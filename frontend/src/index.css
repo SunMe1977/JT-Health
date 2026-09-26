@@ -316,6 +316,11 @@ button {
     box-shadow 0.12s ease;
 }
 
+/* Dezente Tiefe nur für Primär-/Danger-Buttons; Secondary bleibt flach. */
+button:not(.secondary) {
+  box-shadow: 0 1px 2px rgba(15, 118, 110, 0.18);
+}
+
 button:hover {
   background: var(--primary-dark);
 }
@@ -378,11 +383,26 @@ button:focus-visible {
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Icon-Chip: ruhiger Teal-Fond, klare KPI-Hierarchie. */
+.stat h3 .icon {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: 8px;
+  padding: 5px;
+  color: var(--primary-dark);
+  box-sizing: content-box;
 }
 
 .stat .value {
   font-size: 34px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 table {
@@ -498,6 +518,9 @@ th {
   line-height: 1.5;
   border: 1px solid transparent;
   white-space: nowrap;
+  background: #f1f5f9;
+  color: var(--muted);
+  border-color: var(--border);
 }
 
 .badge.approved,
@@ -588,6 +611,134 @@ label {
 .login-wrap {
   max-width: 360px;
   margin: 8vh auto;
+}
+
+/* Login-Split-Screen (nur Login-Seite; Legal nutzt .login-wrap allein). */
+.login-split {
+  max-width: none;
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(320px, 460px) minmax(320px, 420px);
+  justify-content: center;
+  align-items: stretch;
+  gap: 0;
+  background:
+    radial-gradient(1200px 600px at 15% 10%, rgba(20, 184, 166, 0.12), transparent 60%),
+    radial-gradient(1000px 500px at 85% 90%, rgba(15, 118, 110, 0.1), transparent 55%), var(--bg);
+  padding: 48px 24px;
+}
+
+/* Marken-Panel links: ruhiger Teal-Verlauf, vertrauenswürdiger B2B-Auftritt. */
+.login-brand {
+  background: linear-gradient(160deg, #134e4a 0%, #0f766e 55%, #115e59 100%);
+  color: #f0fdfa;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  box-shadow: var(--shadow-md);
+}
+
+.login-brand-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: #134e4a;
+  background: #f0fdfa;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.login-brand-name {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.login-brand-tag {
+  margin: 0;
+  color: #ccfbf1;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.login-brand-points {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.login-brand-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.login-brand-points .icon {
+  flex: none;
+  color: #5eead4;
+}
+
+.login-brand-foot {
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: #99f6e4;
+}
+
+.login-card {
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-left: none;
+}
+
+.login-card h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.login-card button[type='submit'] {
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .login-split {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+    padding: 24px 16px;
+    align-content: center;
+  }
+
+  .login-brand {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding: 28px 24px;
+  }
+
+  .login-brand-points {
+    display: none;
+  }
+
+  .login-card {
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    border-left: 1px solid var(--border);
+    border-top: none;
+    padding: 28px 24px;
+  }
 }
 
 .patient-row {
@@ -1582,6 +1733,7 @@ td {
   justify-content: center;
   z-index: 110;
   padding: 16px;
+  animation: modal-fade 0.14s ease;
 }
 
 .modal {
@@ -1592,6 +1744,20 @@ td {
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   box-shadow: 0 20px 60px rgba(2, 6, 23, 0.35);
+  animation: modal-rise 0.16s ease;
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /* ---------- Skeleton ---------- */
@@ -2431,6 +2597,12 @@ a.card.stat:hover {
   font-size: 12px;
   color: var(--primary-dark);
   font-weight: 600;
+  display: inline-block;
+  transition: transform 0.12s ease;
+}
+
+a.card.stat:hover .stat-link-hint {
+  transform: translateX(2px);
 }
 
 /* ---------- Struktur-Check ---------- */

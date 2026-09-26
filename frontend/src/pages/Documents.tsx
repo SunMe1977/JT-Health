@@ -58,7 +58,8 @@ export default function Documents() {
       </h2>
       <p className="muted">
         <span className="dot" aria-hidden="true" />
-        Offene KI-Entwürfe – fachliche Prüfung erforderlich.
+        Offene KI-Entwürfe – fachliche Prüfung erforderlich. Freigegebene oder abgelehnte Dokumentationen
+        finden sich in der Patientenakte (Verlauf).
       </p>
       {error && <ErrorPanel message={error} onRetry={load} />}
       {loading && <Skeleton lines={4} label="Entwürfe werden geladen" />}
@@ -86,10 +87,8 @@ export default function Documents() {
             <div>
               <label htmlFor="doc-status">Status</label>
               <select id="doc-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="ALL">Alle</option>
+                <option value="ALL">Alle offenen</option>
                 <option value="DRAFT">Entwurf</option>
-                <option value="APPROVED">Freigegeben</option>
-                <option value="REJECTED">Abgelehnt</option>
               </select>
             </div>
           </div>
@@ -108,7 +107,11 @@ export default function Documents() {
                   {formatDateTime(d.createdAt)}
                 </div>
                 <div className="row">
-                  <Link className="link-btn" to={`/patients/${d.patientId}`}>
+                  <Link
+                    className="link-btn"
+                    to={`/patients/${d.patientId}`}
+                    aria-label={`Entwurf für ${d.patientName} prüfen`}
+                  >
                     <Icon name="doc" size={14} />
                     Prüfen →
                   </Link>

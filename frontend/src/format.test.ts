@@ -25,8 +25,10 @@ describe('auditActionLabel', () => {
     expect(auditActionLabel('DOCUMENT_APPROVED')).toBe('Freigegeben')
   })
 
-  it('fällt auf den Code zurück', () => {
-    expect(auditActionLabel('IRGENDWAS')).toBe('IRGENDWAS')
+  it('fällt lesbar auf den Code zurück', () => {
+    expect(auditActionLabel('IRGENDWAS')).toBe('Irgendwas')
+    expect(auditActionLabel('GENERATE')).toBe('KI-Entwurf erstellt')
+    expect(auditActionLabel('APPROVE')).toBe('Freigegeben')
   })
 })
 

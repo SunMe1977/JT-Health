@@ -48,8 +48,11 @@ public class PatientQueryService {
 
     @Transactional(readOnly = true)
     public List<PatientSummary> patients(Long organisationId) {
+        // Kompatibilitaets-Liste: gedeckelt, damit kein unbegrenzter Full-Table-Scan
+        // in der Demo entsteht. Paginiert abfragen fuer grosse Bestaende.
         return patientRepository.findAllWithOrganisation(organisationId, Sort.by("lastName", "firstName"))
             .stream()
+            .limit(200)
             .map(PatientSummary::from)
             .toList();
     }

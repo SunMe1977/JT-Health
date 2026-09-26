@@ -47,7 +47,15 @@ const AUDIT_ACTION_CLASS: Record<string, string> = {
 }
 
 export function auditActionLabel(action: string): string {
-  return AUDIT_ACTION_LABELS[action] ?? action
+  if (!action) return 'Aktivität'
+  const normalized = action
+    .replace(/^GENERATE$/, 'AI_DOCUMENT_GENERATED')
+    .replace(/^APPROVE$/, 'DOCUMENT_APPROVED')
+  if (AUDIT_ACTION_LABELS[normalized]) return AUDIT_ACTION_LABELS[normalized]
+  return normalized
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/^\w/, (c) => c.toUpperCase())
 }
 
 export function auditActionClass(action: string): string {
@@ -55,13 +63,18 @@ export function auditActionClass(action: string): string {
 }
 
 const DOCUMENT_STATUS_LABELS: Record<string, string> = {
-  DRAFT: 'Entwurf – fachliche Prüfung erforderlich',
+  DRAFT: 'Entwurf',
   APPROVED: 'Freigegeben',
   REJECTED: 'Abgelehnt',
 }
 
 export function documentStatusLabel(status: string): string {
   return DOCUMENT_STATUS_LABELS[status] ?? status
+}
+
+export function documentStatusHint(status: string): string {
+  if (status === 'DRAFT') return 'Entwurf – fachliche Prüfung erforderlich'
+  return documentStatusLabel(status)
 }
 
 /**

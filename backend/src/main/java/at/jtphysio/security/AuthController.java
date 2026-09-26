@@ -20,7 +20,6 @@ import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.user.AppPermission;
 import at.jtphysio.user.AppUserPrincipal;
-import at.jtphysio.user.RolePermissions;
 import at.jtphysio.user.UserManagementService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
@@ -42,6 +41,7 @@ public class AuthController {
     private final ApplicationEventPublisher eventPublisher;
     private final UserManagementService userManagementService;
     private final RevokedJwtStore revokedJwtStore;
+    private final PermissionService permissionService;
 
     public AuthController(AuthenticationManager authenticationManager,
                             JwtService jwtService,
@@ -50,7 +50,8 @@ public class AuthController {
                             SecurityService securityService,
                             ApplicationEventPublisher eventPublisher,
                             UserManagementService userManagementService,
-                            RevokedJwtStore revokedJwtStore) {
+                            RevokedJwtStore revokedJwtStore,
+                            PermissionService permissionService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -59,6 +60,7 @@ public class AuthController {
         this.eventPublisher = eventPublisher;
         this.userManagementService = userManagementService;
         this.revokedJwtStore = revokedJwtStore;
+        this.permissionService = permissionService;
     }
 
     @PostMapping("/login")
@@ -156,9 +158,7 @@ public class AuthController {
     private LoginResponse toMeta(AppUserPrincipal principal) {
         return new LoginResponse(principal.getUsername(), principal.getDisplayName(),
             principal.getRole().name(), principal.getOrganisationName(),
-            RolePermissions.forRole(principal.getRole()).stream()
-                .map(AppPermission::name).sorted()
-                .collect(java.util.stream.Collectors.toUnmodifiableSet()));
+            permissionService.effectivePermissionNames(principal));
     }
 
     public record LoginRequest(
