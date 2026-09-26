@@ -22,7 +22,8 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     }
 
     await page.goto('/admin/users')
-    await expect(page.getByRole('cell', { name: 'therapeut', exact: true })).toBeVisible()
+    // Benutzername steht in eigenem Element (Display-Name + Kontakt separat).
+    await expect(page.getByText('therapeut', { exact: true }).first()).toBeVisible()
 
     await page.goto('/admin/prompts')
     await expect(page.getByRole('heading', { name: 'Prompt-Versionen' })).toBeVisible()
@@ -87,11 +88,11 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await expect(page.getByRole('columnheader', { name: 'Role' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'User' })).toBeVisible()
 
-    // Suche filtert Permissions.
+    // Suche filtert Permissions (Key steht mit Beschreibung in einer Zeile).
     await page.getByRole('tab', { name: 'Effective permissions' }).click()
     await page.getByLabel('Search permissions').fill('AUDIT_READ')
-    await expect(page.getByText('AUDIT_READ', { exact: true }).first()).toBeVisible()
-    await expect(page.getByText('PATIENT_READ', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('AUDIT_READ').first()).toBeVisible()
+    await expect(page.getByText('PATIENT_READ')).toHaveCount(0)
   })
 
   test('Therapeut/Mitarbeiter: Permission-Detail ist Forbidden', async ({ page }) => {

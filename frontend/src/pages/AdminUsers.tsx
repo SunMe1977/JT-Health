@@ -243,6 +243,7 @@ export default function AdminUsers() {
               <thead>
                 <tr>
                   <th>Benutzer</th>
+                  <th>Kontakt</th>
                   <th>Rolle</th>
                   <th>Organisation</th>
                   <th>Status</th>
@@ -260,10 +261,14 @@ export default function AdminUsers() {
                         <div>
                           <div>{u.displayName}</div>
                           <div className="muted" style={{ fontSize: 12 }}>
-                            {u.username}
-                            {u.email ? ` · ${u.email}` : ''}
+                            <span className="username">{u.username}</span>
                           </div>
                         </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="muted" style={{ fontSize: 13 }}>
+                        {[u.email, u.phone, u.city].filter(Boolean).join(' · ') || '–'}
                       </div>
                     </td>
                     <td>
