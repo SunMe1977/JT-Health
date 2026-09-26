@@ -33,13 +33,14 @@ public class NoteController {
     }
 
     @GetMapping
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).NOTE_READ)")
     public List<Note> list(@PathVariable Long patientId) {
         return noteService.list(securityService.organisationId(), patientId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).NOTE_CREATE)")
     public Note create(@PathVariable Long patientId, @Valid @RequestBody NoteRequest request) {
         return noteService.create(securityService.organisationId(), securityService.username(),
             patientId, request.body());

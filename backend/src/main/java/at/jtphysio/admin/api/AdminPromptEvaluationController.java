@@ -17,7 +17,7 @@ import at.jtphysio.security.SecurityService;
 
 @RestController
 @RequestMapping("/api/admin/prompts")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_EVALUATION_RUN)")
 public class AdminPromptEvaluationController {
 
     private final PromptEvaluationService evaluationService;

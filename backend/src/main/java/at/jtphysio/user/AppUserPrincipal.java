@@ -71,7 +71,12 @@ public class AppUserPrincipal implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        for (AppPermission permission : RolePermissions.forRole(role)) {
+            authorities.add(new SimpleGrantedAuthority("PERM_" + permission.name()));
+        }
+        return java.util.List.copyOf(authorities);
     }
 
     @Override

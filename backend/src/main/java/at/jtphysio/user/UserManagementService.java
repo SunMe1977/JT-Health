@@ -92,6 +92,8 @@ public class UserManagementService {
                           ContactData contact) {
         AppUser user = requireOrganisationUser(organisationId, userId);
         boolean self = user.getUsername().equals(actorUsername);
+        AppUserRole oldRole = user.getRole();
+        boolean oldEnabled = user.isEnabled();
 
         if (displayName != null) {
             if (displayName.isBlank()) {
@@ -123,6 +125,15 @@ public class UserManagementService {
         AppUser saved = appUserRepository.save(user);
         publish(organisationId, actorUsername, AuditActions.USER_UPDATED, saved,
             "Benutzer aktualisiert: " + saved.getUsername());
+        if (role != null && role != oldRole) {
+            publish(organisationId, actorUsername, AuditActions.USER_ROLE_CHANGED, saved,
+                "Rolle geaendert: " + saved.getUsername() + " (" + oldRole.name() + " -> " + role.name() + ")");
+        }
+        if (enabled != null && enabled != oldEnabled) {
+            publish(organisationId, actorUsername,
+                enabled ? AuditActions.USER_ENABLED : AuditActions.USER_DISABLED, saved,
+                (enabled ? "Benutzer aktiviert: " : "Benutzer deaktiviert: ") + saved.getUsername());
+        }
         return saved;
     }
 

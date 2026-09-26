@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,12 +35,14 @@ public class AppointmentController {
     }
 
     @GetMapping
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).APPOINTMENT_READ)")
     public List<AppointmentDto> list(@PathVariable Long patientId) {
         return appointmentService.list(securityService.organisationId(), patientId);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).APPOINTMENT_CREATE)")
     public AppointmentDto create(@PathVariable Long patientId, @Valid @RequestBody AppointmentRequest request) {
         return appointmentService.create(securityService.organisationId(), securityService.username(),
             patientId, request.occursAt(), request.reason());

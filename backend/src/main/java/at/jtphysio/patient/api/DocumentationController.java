@@ -32,19 +32,20 @@ public class DocumentationController {
     }
 
     @GetMapping
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_READ)")
     public List<Document> history(@PathVariable Long patientId) {
         return documentationService.history(securityService.organisationId(), patientId);
     }
 
     @PostMapping("/generate")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_GENERATE_AI)")
     public Document generate(@PathVariable Long patientId, @Valid @RequestBody GenerateRequest request) {
         return documentationService.generate(securityService.organisationId(),
             securityService.username(), patientId, request.sourceNotes(), request.model());
     }
 
     @PostMapping("/{documentId}/approve")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_APPROVE) and @perm.isDocumentOwner(#patientId, #documentId)")
     public Document approve(@PathVariable Long patientId, @PathVariable Long documentId,
                             @Valid @RequestBody ApproveRequest request) {
         return documentationService.approve(securityService.organisationId(),
@@ -52,7 +53,7 @@ public class DocumentationController {
     }
 
     @PostMapping("/{documentId}/reject")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN') and @perm.isDocumentOwner(#patientId, #documentId)")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_REJECT) and @perm.isDocumentOwner(#patientId, #documentId)")
     public Document reject(@PathVariable Long patientId, @PathVariable Long documentId) {
         return documentationService.reject(securityService.organisationId(),
             securityService.username(), patientId, documentId);

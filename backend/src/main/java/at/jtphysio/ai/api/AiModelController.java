@@ -39,14 +39,14 @@ public class AiModelController {
     }
 
     @GetMapping("/models")
-    @PreAuthorize("hasAnyRole('ADMIN','THERAPIST')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_MODEL_READ)")
     public AiModels models() {
         return new AiModels(aiClientFactory.activeProviderName(),
             kiloModelCatalog.defaultModel(), kiloModelCatalog.models());
     }
 
     @PutMapping("/models")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROVIDER_MANAGE)")
     public AiModels save(@RequestBody SaveRequest request) {
         String saved = kiloModelCatalog.save(request == null ? null : request.model());
         eventPublisher.publishEvent(new AuditEvent(securityService.organisationId(),

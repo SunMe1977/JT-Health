@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,6 +42,7 @@ public class DashboardController {
     }
 
     @GetMapping("/summary")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_READ)")
     public DashboardSummary summary() {
         Long orgId = securityService.organisationId();
         long open = documentationRepository.countByOrganisationIdAndStatus(orgId, DocumentStatus.DRAFT);
@@ -60,6 +62,7 @@ public class DashboardController {
     /** Anstehende Termine der Organisation (ab heute 00:00, aufsteigend). Zr Demo-Dashboard und Termine-Seite. */
     @GetMapping("/appointments")
     @Transactional(readOnly = true)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).APPOINTMENT_READ)")
     public List<AppointmentEntry> appointments(
             @RequestParam(defaultValue = "30") int days) {
         Long orgId = securityService.organisationId();
@@ -78,6 +81,7 @@ public class DashboardController {
     /** Offene KI-Entwuerfe (DRAFT) der Organisation, neueste zuerst. */
     @GetMapping("/open-documents")
     @Transactional(readOnly = true)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_READ)")
     public List<OpenDocumentEntry> openDocuments() {
         Long orgId = securityService.organisationId();
         return documentationRepository

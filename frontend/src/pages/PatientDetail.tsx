@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
+import { hasPermission } from '../rolePermissions'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton } from '../ui'
@@ -22,6 +23,9 @@ export default function PatientDetail() {
   const ability = defineAbilitiesFor(user)
   const canGenerate = ability.can('generate', 'Document')
   const canWriteNotes = ability.can('create', 'Note')
+  // UX-Gates aus Backend-Permissions (Enforcement liegt im Backend).
+  const canApproveCommunication = hasPermission(user, 'COMMUNICATION_CREATE')
+  const canSendCommunication = hasPermission(user, 'COMMUNICATION_SEND')
 
   const abortRef = useRef<AbortController | null>(null)
 
@@ -53,7 +57,7 @@ export default function PatientDetail() {
   const [editingContact, setEditingContact] = useState(false)
   const [contactDraft, setContactDraft] = useState<PatientContact | null>(null)
   const [contactBusy, setContactBusy] = useState(false)
-  const canEditContact = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
+  const canEditContact = hasPermission(user, 'PATIENT_UPDATE')
 
   const load = (signal?: AbortSignal) => {
     api
@@ -837,7 +841,7 @@ export default function PatientDetail() {
                     onChange={(e) => setCommBody(e.target.value)}
                     readOnly={activeComm.status !== 'DRAFT'}
                   />
-                  {activeComm.status === 'DRAFT' && (
+                  {activeComm.status === 'DRAFT' && canApproveCommunication && (
                     <div className="row" style={{ marginTop: 10 }}>
                       <button onClick={() => approveComm()} disabled={commBusy}>
                         <Icon name="check" size={15} />
@@ -845,7 +849,7 @@ export default function PatientDetail() {
                       </button>
                     </div>
                   )}
-                  {activeComm.status === 'APPROVED' && (
+                  {activeComm.status === 'APPROVED' && canSendCommunication && (
                     <div className="row" style={{ marginTop: 10 }}>
                       <button onClick={() => sendComm()} disabled={commBusy}>
                         <Icon name="check" size={15} />
@@ -869,7 +873,7 @@ export default function PatientDetail() {
                   </div>
                   {(c.status === 'DRAFT' || c.status === 'APPROVED') && (
                     <div className="row" style={{ marginTop: 8 }}>
-                      {c.status === 'DRAFT' && (
+                      {c.status === 'DRAFT' && canApproveCommunication && (
                         <>
                           <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
                             <Icon name="edit" size={15} />
@@ -881,7 +885,7 @@ export default function PatientDetail() {
                           </button>
                         </>
                       )}
-                      {c.status === 'APPROVED' && (
+                      {c.status === 'APPROVED' && canSendCommunication && (
                         <button disabled={commBusy} onClick={() => sendComm(c)}>
                           <Icon name="check" size={15} />
                           Versenden (Demo)

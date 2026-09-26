@@ -1,6 +1,7 @@
 import { Fragment, Suspense, lazy, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
+import { hasPermission } from './rolePermissions'
 import { roleLabel } from './api'
 import { useAuth } from './auth'
 import { Avatar, Icon } from './ui'
@@ -16,7 +17,7 @@ import { useEnhancedToast, ToastContainer } from './components/EnhancedToast'
 import { AppSplash, RouteLoader } from './components/PageLoader'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { GlobalSearch } from './components/GlobalSearch'
-import { APP_SHORTCUTS, buildNavSections } from './appNav'
+import { APP_SHORTCUTS, buildNavSectionsFromPermissions } from './appNav'
 import { reportError } from './observability'
 
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
@@ -53,10 +54,26 @@ function AppInner() {
 
   const u = user!
   const ability = defineAbilitiesFor(u)
-  const canReadActivity = ability.can('read', 'Activity')
-  const canManageAdmin = ability.can('manage', 'Admin')
+  // UX-Gates aus granularen Backend-Permissions (Backend erzwingt erneut, 403).
+  const canReadAudit = hasPermission(u, 'AUDIT_READ')
+  const canReadUsers = hasPermission(u, 'USER_READ')
+  const canManageAiProviders = hasPermission(u, 'AI_PROVIDER_MANAGE')
+  const canManageAiPrompts = hasPermission(u, 'AI_PROMPT_MANAGE')
+  const canReadConsent = hasPermission(u, 'CONSENT_READ')
+  const canRunEvaluations = hasPermission(u, 'AI_EVALUATION_RUN')
+  const canReadActivity = ability.can('read', 'Activity') && hasPermission(u, 'ACTIVITY_READ_SELF')
+  const isAdmin = u.role === 'ADMIN'
 
-  const sections = buildNavSections(canManageAdmin, canReadActivity)
+  const sections = buildNavSectionsFromPermissions({
+    canReadAudit,
+    canReadUsers,
+    canManageAiProviders,
+    canManageAiPrompts,
+    canReadActivity,
+    canReadConsent,
+    canRunEvaluations,
+    isAdmin,
+  })
 
   return (
     <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
@@ -227,12 +244,12 @@ function AppInner() {
                   <Route path="/datenschutz" element={<Datenschutz />} />
                   <Route
                     path="/audit"
-                    element={canManageAdmin ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
+                    element={canReadAudit ? <AuditLog /> : <Forbidden resource="das Audit Log" />}
                   />
                   <Route
                     path="/activity"
                     element={
-                      canManageAdmin ? (
+                      isAdmin ? (
                         <Navigate to="/audit" replace />
                       ) : canReadActivity ? (
                         <MyActivity />
@@ -244,7 +261,7 @@ function AppInner() {
                   <Route
                     path="/admin"
                     element={
-                      canManageAdmin ? (
+                      canReadUsers ? (
                         <Navigate to="/admin/users" replace />
                       ) : (
                         <Forbidden resource="den Admin-Bereich" />
@@ -253,24 +270,28 @@ function AppInner() {
                   />
                   <Route
                     path="/admin/users"
-                    element={canManageAdmin ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
+                    element={canReadUsers ? <AdminUsers /> : <Forbidden resource="den Admin-Bereich" />}
                   />
                   <Route
                     path="/admin/prompts"
-                    element={canManageAdmin ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />}
+                    element={
+                      canManageAiPrompts ? <AdminPrompts /> : <Forbidden resource="den Admin-Bereich" />
+                    }
                   />
                   <Route
                     path="/admin/providers"
-                    element={canManageAdmin ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />}
+                    element={
+                      canManageAiProviders ? <AdminProviders /> : <Forbidden resource="den Admin-Bereich" />
+                    }
                   />
                   <Route
                     path="/admin/consent"
-                    element={canManageAdmin ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
+                    element={canReadConsent ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
                   />
                   <Route
                     path="/admin/evaluations"
                     element={
-                      canManageAdmin ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />
+                      canRunEvaluations ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />
                     }
                   />
                   <Route path="*" element={<Navigate to="/" replace />} />

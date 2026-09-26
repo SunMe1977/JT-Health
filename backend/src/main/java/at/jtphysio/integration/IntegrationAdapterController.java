@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/integrations")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).SETTINGS_MANAGE)")
 public class IntegrationAdapterController {
 
     private final String webhookUrl;

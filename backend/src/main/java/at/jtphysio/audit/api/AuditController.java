@@ -34,7 +34,7 @@ public class AuditController {
      * Organisationweiter Audit-Log (nur ADMIN).
      */
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AUDIT_READ)")
     public Object adminLog(@RequestParam(required = false) Integer limit,
                               @RequestParam(required = false) Integer page,
                               @RequestParam(required = false) Integer size,
@@ -53,7 +53,7 @@ public class AuditController {
      * Keine Modelle, Provider, interne IDs, fremde Events.
      */
     @GetMapping("/my-activity")
-    @PreAuthorize("hasAnyRole('THERAPIST','MITARBEITER')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).ACTIVITY_READ_SELF)")
     public List<TherapistAuditEntry> myActivity(@RequestParam(required = false) Integer limit) {
         return auditLogService.ownActivity(limit);
     }

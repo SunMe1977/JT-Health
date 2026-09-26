@@ -28,19 +28,20 @@ public class PatientCommunicationController {
     }
 
     @GetMapping
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_READ)")
     public List<Communication> list(@PathVariable Long patientId) {
         return communicationService.list(securityService.organisationId(), patientId);
     }
 
     @PostMapping("/generate")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_CREATE)")
     public Communication generate(@PathVariable Long patientId, @RequestBody GenerateRequest request) {
         return communicationService.generate(securityService.organisationId(),
             securityService.username(), patientId, request.documentationId());
     }
 
     @PostMapping("/{communicationId}/approve")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_CREATE)")
     public Communication approve(@PathVariable Long patientId, @PathVariable Long communicationId,
                                  @RequestBody ApproveRequest request) {
         return communicationService.approve(securityService.organisationId(),
@@ -48,7 +49,7 @@ public class PatientCommunicationController {
     }
 
     @PostMapping("/{communicationId}/send")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_SEND)")
     public Communication send(@PathVariable Long patientId, @PathVariable Long communicationId) {
         return communicationService.send(securityService.organisationId(),
             securityService.username(), patientId, communicationId);

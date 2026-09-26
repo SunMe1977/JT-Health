@@ -32,7 +32,7 @@ import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/admin")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).SETTINGS_READ)")
 public class AdminController {
 
     private final PromptVersionRepository promptVersionRepository;
@@ -75,6 +75,7 @@ public class AdminController {
     }
 
     @GetMapping("/prompts")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_READ)")
     public List<PromptEntry> prompts() {
         return promptVersionRepository.findAll().stream()
             .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive(), p.getCreatedAt()))
@@ -82,6 +83,7 @@ public class AdminController {
     }
 
     @GetMapping("/prompts/{id}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_READ)")
     public PromptDetailEntry prompt(@PathVariable Long id) {
         PromptVersion version = promptVersionRepository.findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -92,6 +94,7 @@ public class AdminController {
 
     @PostMapping("/prompts")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_MANAGE)")
     public PromptDetailEntry createPrompt(@Valid @RequestBody CreatePromptRequest request) {
         PromptVersion saved = promptAdminService.create(securityService.organisationId(),
             securityService.username(), request.name(), request.content());
@@ -100,6 +103,7 @@ public class AdminController {
     }
 
     @PutMapping("/prompts/{id}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_MANAGE)")
     public PromptDetailEntry updatePrompt(@PathVariable Long id, @RequestBody UpdatePromptRequest request) {
         PromptVersion saved = promptAdminService.update(securityService.organisationId(),
             securityService.username(), id, request.name(), request.content(), request.active());
@@ -108,6 +112,7 @@ public class AdminController {
     }
 
     @PostMapping("/prompts/{id}/optimize")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_MANAGE)")
     public OptimizeSuggestionResponse optimizePrompt(@PathVariable Long id,
                                                      @RequestBody(required = false) OptimizeRequest request) {
         PromptEvaluationService.OptimizeSuggestion suggestion = evaluationService.optimize(
@@ -124,6 +129,7 @@ public class AdminController {
      */
     @PostMapping("/prompts/{id}/optimize-async")
     @ResponseStatus(HttpStatus.ACCEPTED)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_MANAGE)")
     public PromptOptimizeRunService.RunTicket optimizePromptAsync(@PathVariable Long id,
             @RequestBody(required = false) OptimizeRequest request) {
         return optimizeRunService.start(securityService.organisationId(), securityService.username(),
@@ -131,11 +137,13 @@ public class AdminController {
     }
 
     @GetMapping("/prompts/optimize-runs/{runId}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_MANAGE)")
     public PromptOptimizeRunService.RunState optimizeRunStatus(@PathVariable String runId) {
         return optimizeRunService.status(securityService.organisationId(), runId);
     }
 
     @GetMapping("/providers")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROVIDER_MANAGE)")
     public List<ProviderEntry> providers() {
         String current = aiClientFactory.activeProviderName();
         return aiProviderRepository.findAllByOrderByName().stream()
@@ -153,12 +161,14 @@ public class AdminController {
     }
 
     @GetMapping("/organisation/ai-consent")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).CONSENT_READ)")
     public AiConsent aiConsent() {
         Organisation organisation = requireOrganisation();
         return new AiConsent(organisation.isExternalAiConsent(), pseudonymizer.mode().name(), dataResidencyNote);
     }
 
     @PutMapping("/organisation/ai-consent")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).CONSENT_MANAGE)")
     public AiConsent updateAiConsent(@RequestBody AiConsentRequest request) {
         Organisation organisation = requireOrganisation();
         organisation.setExternalAiConsent(request.externalAiConsent());

@@ -50,6 +50,19 @@ class RbacMatrixTest {
         new Case("Patientenliste sichtbar", "therapeut", "GET", "/api/patients", null, 200),
         new Case("Patientenliste sichtbar", "mitarbeiter", "GET", "/api/patients", null, 200),
 
+        // PATIENT_CREATE / PATIENT_UPDATE: THERAPIST+ADMIN erlaubt, MITARBEITER 403
+        // (Backend-Lücke geschlossen — Frontend versteckte diese Aktionen bereits).
+        new Case("Patient anlegen (THERAPIST)", "therapeut", "POST", "/api/patients",
+            "{\"firstName\":\"Matrix\",\"lastName\":\"Therapeut\"}", 201),
+        new Case("Patient anlegen (ADMIN)", "admin", "POST", "/api/patients",
+            "{\"firstName\":\"Matrix\",\"lastName\":\"Admin\"}", 201),
+        new Case("Patient anlegen fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/patients",
+            "{\"firstName\":\"Matrix\",\"lastName\":\"Mitarbeiter\"}", 403),
+        new Case("Patient aktualisieren (THERAPIST)", "therapeut", "PATCH", "/api/patients/1",
+            "{\"contact\":{\"phone\":\"+43 660 111222\"}}", 200),
+        new Case("Patient aktualisieren fuer MITARBEITER gesperrt", "mitarbeiter", "PATCH", "/api/patients/1",
+            "{\"contact\":{\"phone\":\"+43 660 111222\"}}", 403),
+
         new Case("Dashboard sichtbar", "admin", "GET", "/api/dashboard/summary", null, 200),
         new Case("Dashboard sichtbar", "therapeut", "GET", "/api/dashboard/summary", null, 200),
         new Case("Dashboard sichtbar", "mitarbeiter", "GET", "/api/dashboard/summary", null, 200),
@@ -114,6 +127,35 @@ class RbacMatrixTest {
         new Case("KI-Modelle fuer ADMIN", "admin", "GET", "/api/ai/models", null, 200),
         new Case("KI-Modelle fuer THERAPIST", "therapeut", "GET", "/api/ai/models", null, 200),
         new Case("KI-Modelle fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/ai/models", null, 403),
+        new Case("KI-Modell wechseln fuer THERAPIST gesperrt", "therapeut", "PUT", "/api/ai/models",
+            "{\"model\":\"test-model\"}", 403),
+        new Case("KI-Modell wechseln fuer MITARBEITER gesperrt", "mitarbeiter", "PUT", "/api/ai/models",
+            "{\"model\":\"test-model\"}", 403),
+
+        // Granulare Admin-Permissions: THERAPIST/MITARBEITER überall 403.
+        new Case("Admin-Provider fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/providers", null, 403),
+        new Case("Admin-Provider fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/providers", null, 403),
+        new Case("Prompt-Liste fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/prompts", null, 403),
+        new Case("Prompt-Liste fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/prompts", null, 403),
+        new Case("Consent lesen fuer THERAPIST gesperrt", "therapeut", "GET", "/api/admin/organisation/ai-consent", null, 403),
+        new Case("Integrationen fuer THERAPIST gesperrt", "therapeut", "GET", "/api/integrations/adapters", null, 403),
+        new Case("Integrationen fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/integrations/adapters", null, 403),
+        new Case("Integrationen lesbar fuer ADMIN", "admin", "GET", "/api/integrations/adapters", null, 200),
+        new Case("Passwort-Reset fuer THERAPIST gesperrt", "therapeut", "POST", "/api/admin/users/1/password",
+            "{\"password\":\"mindestens-8-zeichen\"}", 403),
+        new Case("User-Update fuer THERAPIST gesperrt", "therapeut", "PATCH", "/api/admin/users/1",
+            "{\"displayName\":\"X\"}", 403),
+        new Case("User-Update fuer MITARBEITER gesperrt", "mitarbeiter", "PATCH", "/api/admin/users/1",
+            "{\"displayName\":\"X\"}", 403),
+
+        // Kommunikation: THERAPIST+ADMIN erlaubt, MITARBEITER 403 (lesen: alle).
+        new Case("Kommunikation lesen (alle)", "mitarbeiter", "GET", "/api/patients/1/communications", null, 200),
+        new Case("Kommunikation erzeugen fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/patients/1/communications/generate",
+            "{\"documentationId\":1}", 403),
+
+        // Notizen lesen: alle; erzenzeugen: nur THERAPIST+ADMIN.
+        new Case("Notizen lesen (MITARBEITER)", "mitarbeiter", "GET", "/api/patients/1/notes", null, 200),
+        new Case("Dokumente lesen (MITARBEITER)", "mitarbeiter", "GET", "/api/patients/1/documents", null, 200),
 
         new Case("Fremdmandant-Patient fuer alle gesperrt", "admin", "GET", "/api/patients/4", null, 404),
         new Case("Fremdmandant-Patient fuer alle gesperrt", "therapeut", "GET", "/api/patients/4", null, 404),

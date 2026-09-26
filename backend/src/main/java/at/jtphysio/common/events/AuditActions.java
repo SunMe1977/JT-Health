@@ -15,6 +15,9 @@ public final class AuditActions {
     public static final String COMMUNICATION_SENT = "COMMUNICATION_SENT";
     public static final String USER_CREATED = "USER_CREATED";
     public static final String USER_UPDATED = "USER_UPDATED";
+    public static final String USER_ROLE_CHANGED = "USER_ROLE_CHANGED";
+    public static final String USER_ENABLED = "USER_ENABLED";
+    public static final String USER_DISABLED = "USER_DISABLED";
     public static final String USER_PASSWORD_CHANGED = "USER_PASSWORD_CHANGED";
     public static final String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
     public static final String PROMPT_UPDATED = "PROMPT_UPDATED";

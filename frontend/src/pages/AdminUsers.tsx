@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, roleLabel } from '../api'
+import { ROLE_PERMISSIONS } from '../rolePermissions'
 import { useToast, Modal, Icon, Avatar } from '../ui'
-import type { AdminUser, UserContact } from '../types'
+import type { AdminUser, Role, UserContact } from '../types'
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<AdminUser[]>([])
@@ -153,6 +154,10 @@ export default function AdminUsers() {
         Benutzer
       </h2>
       <p className="muted">Benutzer anlegen, Rollen vergeben, aktivieren und Passwörter zurücksetzen.</p>
+      <p className="muted">
+        Rolle wählen → effektive Standard-Permissions werden automatisch bestimmt (Backend ist alleinige
+        Sicherheitsinstanz; diese Anzeige dient nur der Übersicht).
+      </p>
       {error && <div className="error">{error}</div>}
       <div style={{ marginBottom: 12 }}>
         <button
@@ -215,6 +220,14 @@ export default function AdminUsers() {
                     <option value="THERAPIST">Therapeut</option>
                     <option value="MITARBEITER">Mitarbeiter</option>
                   </select>
+                  <details>
+                    <summary className="muted">
+                      {(ROLE_PERMISSIONS[u.role as Role] ?? []).length} Permissions
+                    </summary>
+                    <div className="muted" style={{ maxWidth: 320, whiteSpace: 'normal' }}>
+                      {(ROLE_PERMISSIONS[u.role as Role] ?? []).join(', ')}
+                    </div>
+                  </details>
                 </td>
                 <td>{u.organisation}</td>
                 <td>

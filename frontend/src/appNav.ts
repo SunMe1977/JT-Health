@@ -39,6 +39,35 @@ export const APP_SHORTCUTS = [
 
 /** Rollenabhängige Navigation: Admin sieht Audit/Admin-Bereich, sonst Aktivität. */
 export function buildNavSections(canManageAdmin: boolean, canReadActivity: boolean): NavSection[] {
+  return buildNavSectionsFromPermissions({
+    canReadAudit: canManageAdmin,
+    canReadUsers: canManageAdmin,
+    canManageAiProviders: canManageAdmin,
+    canManageAiPrompts: canManageAdmin,
+    canReadActivity,
+    isAdmin: canManageAdmin,
+  })
+}
+
+export interface NavPermissions {
+  canReadAudit: boolean
+  canReadUsers: boolean
+  canManageAiProviders: boolean
+  canManageAiPrompts: boolean
+  canReadActivity: boolean
+  canReadConsent?: boolean
+  canRunEvaluations?: boolean
+  isAdmin: boolean
+}
+
+/**
+ * Permission-basierte Navigation (UX-Hiding, kein Enforcement).
+ * - kein AUDIT_READ → kein Audit Log
+ * - kein USER_READ → keine Benutzerverwaltung
+ * - kein AI_PROVIDER_MANAGE → keine AI-Provider
+ * - kein AI_PROMPT_MANAGE → keine Prompt-Verwaltung
+ */
+export function buildNavSectionsFromPermissions(perms: NavPermissions): NavSection[] {
   const sections: NavSection[] = [
     {
       title: 'Workspace',
@@ -51,24 +80,29 @@ export function buildNavSections(canManageAdmin: boolean, canReadActivity: boole
     },
   ]
   const adminItems: NavItem[] = []
-  if (canManageAdmin) {
-    adminItems.push(
-      { to: '/audit', label: 'Audit Log', icon: 'audit' },
-      {
+  const canManageAdmin = perms.isAdmin && perms.canReadUsers
+  if (perms.canReadAudit) {
+    adminItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
+  }
+  if (perms.canReadUsers || perms.canManageAiPrompts || perms.canManageAiProviders) {
+    const children: NavSubItem[] = []
+    if (perms.canReadUsers) children.push({ to: '/admin/users', label: 'Benutzer' })
+    if (perms.canManageAiPrompts) children.push({ to: '/admin/prompts', label: 'Prompt-Versionen' })
+    if (perms.canManageAiProviders) children.push({ to: '/admin/providers', label: 'AI-Provider' })
+    if (perms.canReadConsent ?? perms.canReadUsers)
+      children.push({ to: '/admin/consent', label: 'Datenschutz' })
+    if (perms.canRunEvaluations ?? perms.canManageAiPrompts)
+      children.push({ to: '/admin/evaluations', label: 'Regression & Tests' })
+    if (children.length > 0) {
+      adminItems.push({
         to: '/admin/users',
         label: 'Admin',
         icon: 'shield',
-        children: [
-          { to: '/admin/users', label: 'Benutzer' },
-          { to: '/admin/prompts', label: 'Prompt-Versionen' },
-          { to: '/admin/providers', label: 'AI-Provider' },
-          { to: '/admin/consent', label: 'Datenschutz' },
-          { to: '/admin/evaluations', label: 'Regression & Tests' },
-        ],
-      },
-    )
+        children,
+      })
+    }
   }
-  if (canReadActivity && !canManageAdmin) {
+  if (perms.canReadActivity && !canManageAdmin) {
     adminItems.push({ to: '/activity', label: 'Aktivitäten', icon: 'audit' })
   }
   adminItems.push({ to: '/settings', label: 'Einstellungen', icon: 'gear' })

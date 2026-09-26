@@ -80,7 +80,11 @@ export function CommandPalette() {
     if (!user || !ability) return
 
     const canManageAdmin = ability.can('manage', 'Admin')
-    const canReadActivity = ability.can('read', 'Activity')
+    const canReadActivity =
+      ability.can('read', 'Activity') &&
+      (user.permissions == null ||
+        user.permissions.length === 0 ||
+        user.permissions.includes('ACTIVITY_READ_SELF'))
 
     const allItems: CommandItem[] = [
       {

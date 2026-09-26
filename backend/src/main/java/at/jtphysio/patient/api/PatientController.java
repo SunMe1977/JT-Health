@@ -3,7 +3,8 @@ package at.jtphysio.patient.api;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -54,6 +55,7 @@ public class PatientController {
      * {@link PageResponse}-Envelope zurueckgegeben.
      */
     @GetMapping
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_READ)")
     public Object listOrPage(@RequestParam(required = false) Integer page,
                              @RequestParam(required = false) Integer size,
                              @RequestParam(required = false) String q) {
@@ -66,17 +68,20 @@ public class PatientController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_CREATE)")
     public PatientSummary createPatient(@Valid @RequestBody PatientCreateRequest request) {
         return patientService.create(securityService.organisationId(), securityService.username(),
             request.firstName(), request.lastName(), ContactFields.contactOf(request.contact()));
     }
 
     @GetMapping("/{patientId}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_READ)")
     public PatientDetail getPatient(@PathVariable Long patientId) {
         return patientQueryService.detail(securityService.organisationId(), patientId);
     }
 
     @PatchMapping("/{patientId}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_UPDATE)")
     public PatientSummary updatePatient(@PathVariable Long patientId,
                                         @Valid @RequestBody PatientUpdateRequest request) {
         return patientService.updateContact(securityService.organisationId(), securityService.username(),
@@ -85,27 +90,27 @@ public class PatientController {
 
     @PostMapping("/{patientId}/purge-data")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_ARCHIVE)")
     public void purgePatient(@PathVariable Long patientId) {
         patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
     }
 
     @DeleteMapping("/{patientId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_ARCHIVE)")
     public void deletePatient(@PathVariable Long patientId) {
         patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
     }
 
     @DeleteMapping("/{patientId}/purge")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_ARCHIVE)")
     public void purgePatientHard(@PathVariable Long patientId) {
         patientPurgeService.purge(securityService.organisationId(), securityService.username(), patientId);
     }
 
     @PostMapping("/import/csv")
-    @PreAuthorize("hasAnyRole('THERAPIST','ADMIN')")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).PATIENT_ARCHIVE)")
     public ImportResult importCsv(@RequestBody String csv) {
         if (csv == null || csv.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV darf nicht leer sein");

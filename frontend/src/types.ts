@@ -5,6 +5,8 @@ export interface LoginResponse {
   displayName: string
   role: Role
   organisation: string
+  /** Granulare Backend-Permissions (kann bei alten Sessions fehlen → Rolle als Fallback). */
+  permissions?: string[]
 }
 
 export interface UserContact {

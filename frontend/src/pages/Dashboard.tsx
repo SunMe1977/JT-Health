@@ -1,6 +1,7 @@
 import { useEffect, useState, Suspense, lazy } from 'react'
 import { Link } from 'react-router-dom'
 import { defineAbilitiesFor } from '../abilities'
+import { hasPermission } from '../rolePermissions'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
@@ -39,7 +40,7 @@ export default function Dashboard() {
   const { user } = useAuth()
   const ability = defineAbilitiesFor(user)
   const canGenerate = ability.can('generate', 'Document')
-  const canCreatePatient = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
+  const canCreatePatient = hasPermission(user, 'PATIENT_CREATE')
   const isAdmin = user != null && user.role === 'ADMIN'
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [appointments, setAppointments] = useState<DashboardAppointment[]>([])

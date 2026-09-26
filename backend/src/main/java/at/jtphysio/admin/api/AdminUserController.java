@@ -25,7 +25,7 @@ import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/admin/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).USER_READ)")
 public class AdminUserController {
 
     private final UserManagementService userManagementService;
@@ -44,6 +44,7 @@ public class AdminUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).USER_CREATE)")
     public UserEntry create(@Valid @RequestBody CreateUserRequest request) {
         AppUser saved = userManagementService.create(securityService.organisationId(),
             securityService.username(), request.username(), request.displayName(),
@@ -52,6 +53,7 @@ public class AdminUserController {
     }
 
     @PatchMapping("/{id}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).USER_UPDATE)")
     public UserEntry update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
         AppUser saved = userManagementService.update(securityService.organisationId(),
             securityService.username(), id, request.displayName(), request.role(), request.enabled(),
@@ -61,6 +63,7 @@ public class AdminUserController {
 
     @PostMapping("/{id}/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).USER_PASSWORD_RESET)")
     public void resetPassword(@PathVariable Long id, @Valid @RequestBody PasswordRequest request) {
         userManagementService.resetPassword(securityService.organisationId(),
             securityService.username(), id, request.password());

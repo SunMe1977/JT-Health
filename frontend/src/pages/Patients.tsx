@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { hasPermission } from '../rolePermissions'
 import { useAuth } from '../auth'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { PatientContact, PatientSummary } from '../types'
@@ -26,7 +27,7 @@ function hasContact(p: PatientSummary): boolean {
 export default function Patients() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const canCreate = user != null && (user.role === 'ADMIN' || user.role === 'THERAPIST')
+  const canCreate = hasPermission(user, 'PATIENT_CREATE')
 
   const [rows, setRows] = useState<PatientSummary[]>([])
   const [query, setQuery] = useState('')

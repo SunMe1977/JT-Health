@@ -17,7 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
+import at.jtphysio.user.AppPermission;
 import at.jtphysio.user.AppUserPrincipal;
+import at.jtphysio.user.RolePermissions;
 import at.jtphysio.user.UserManagementService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
@@ -150,7 +152,10 @@ public class AuthController {
 
     private LoginResponse toMeta(AppUserPrincipal principal) {
         return new LoginResponse(principal.getUsername(), principal.getDisplayName(),
-            principal.getRole().name(), principal.getOrganisationName());
+            principal.getRole().name(), principal.getOrganisationName(),
+            RolePermissions.forRole(principal.getRole()).stream()
+                .map(AppPermission::name).sorted()
+                .collect(java.util.stream.Collectors.toUnmodifiableSet()));
     }
 
     public record LoginRequest(
@@ -163,7 +168,8 @@ public class AuthController {
         String password) {
     }
 
-    public record LoginResponse(String username, String displayName, String role, String organisation) {
+    public record LoginResponse(String username, String displayName, String role, String organisation,
+                                       java.util.Set<String> permissions) {
     }
 
     public record ChangePasswordRequest(
