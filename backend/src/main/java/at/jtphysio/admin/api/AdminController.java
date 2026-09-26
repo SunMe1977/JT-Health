@@ -2,6 +2,7 @@ package at.jtphysio.admin.api;
 
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,8 @@ import at.jtphysio.admin.domain.PromptVersion;
 import at.jtphysio.admin.domain.PromptVersionRepository;
 import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.Pseudonymizer;
+import at.jtphysio.common.events.AuditActions;
+import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
 import at.jtphysio.security.SecurityService;
@@ -47,6 +50,7 @@ public class AdminController {
     private final AiClientFactory aiClientFactory;
     private final boolean deepseekCreditsExhausted;
     private final String deepseekCreditsWarning;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AdminController(PromptVersionRepository promptVersionRepository,
                            AiProviderRepository aiProviderRepository,
@@ -59,7 +63,8 @@ public class AdminController {
                            AiClientFactory aiClientFactory,
                            @org.springframework.beans.factory.annotation.Value("${app.data-residency.note}") String dataResidencyNote,
                            @org.springframework.beans.factory.annotation.Value("${app.ai.deepseek.credits-exhausted:false}") boolean deepseekCreditsExhausted,
-                            @org.springframework.beans.factory.annotation.Value("${app.ai.deepseek.credits-warning:DeepSeek-Credits aufgebraucht – bitte Kilo-Provider verwenden}") String deepseekCreditsWarning) {
+                             @org.springframework.beans.factory.annotation.Value("${app.ai.deepseek.credits-warning:DeepSeek-Credits aufgebraucht – bitte Kilo-Provider verwenden}") String deepseekCreditsWarning,
+                            ApplicationEventPublisher eventPublisher) {
         this.promptVersionRepository = promptVersionRepository;
         this.aiProviderRepository = aiProviderRepository;
         this.organisationRepository = organisationRepository;
@@ -72,6 +77,7 @@ public class AdminController {
         this.dataResidencyNote = dataResidencyNote;
         this.deepseekCreditsExhausted = deepseekCreditsExhausted;
         this.deepseekCreditsWarning = deepseekCreditsWarning;
+        this.eventPublisher = eventPublisher;
     }
 
     @GetMapping("/prompts")
@@ -171,8 +177,13 @@ public class AdminController {
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).CONSENT_MANAGE)")
     public AiConsent updateAiConsent(@RequestBody AiConsentRequest request) {
         Organisation organisation = requireOrganisation();
+        boolean before = organisation.isExternalAiConsent();
         organisation.setExternalAiConsent(request.externalAiConsent());
         organisationRepository.save(organisation);
+        eventPublisher.publishEvent(new AuditEvent(securityService.organisationId(),
+            securityService.username(), AuditActions.CONSENT_UPDATED, "ORGANISATION",
+            organisation.getId(), null, null, null,
+            "AI-Consent geändert (" + before + " -> " + request.externalAiConsent() + ")"));
         return new AiConsent(organisation.isExternalAiConsent(), pseudonymizer.mode().name(), dataResidencyNote);
     }
 

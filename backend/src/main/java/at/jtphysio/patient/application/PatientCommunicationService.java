@@ -181,9 +181,8 @@ public class PatientCommunicationService {
     }
 
     private PatientCommunication requireCommunication(Long organisationId, Long patientId, Long communicationId) {
-        return communicationRepository.findById(communicationId)
-            .filter(c -> c.getOrganisation().getId().equals(organisationId))
-            .filter(c -> c.getPatient().getId().equals(patientId))
+        return communicationRepository.findByIdAndOrganisationIdAndPatientId(communicationId, organisationId,
+                patientId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Patienteninformation nicht gefunden"));
     }

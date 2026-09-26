@@ -81,6 +81,8 @@ public class SecurityConfig {
                     "/api/auth/refresh",
                     "/api/auth/logout",
                     "/actuator/health",
+                    // K8s-Probes (liveness/readiness) — nur Health-Details, keine Daten.
+                    "/actuator/health/**",
                     "/actuator/info",
                     "/v3/api-docs/**",
                     "/swagger-ui.html",

@@ -58,6 +58,19 @@ class PromptEvaluationTest {
     }
 
     @Test
+    void scoreReviewerCannotBeSpoofed() throws Exception {
+        PromptEvaluation eval = evaluationRepository.save(
+            new PromptEvaluation(1L, 1L, "test-model", "Output ohne erwartete Marker", "FAIL", null));
+
+        mockMvc.perform(put("/api/admin/evaluations/" + eval.getId() + "/score")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"manualScore\":4,\"reviewer\":\"fremder-benutzer\",\"note\":\"x\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.reviewer").value("admin"));
+    }
+
+    @Test
     void regressionRunProducesPassResultsAndScoringWorks() throws Exception {
         MvcResult run = mockMvc.perform(post("/api/admin/evaluations/run")
                 .with(as("admin"))

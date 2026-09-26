@@ -98,4 +98,40 @@ class PatientCommunicationFlowTest {
                 .with(as("therapeut")))
             .andExpect(status().isConflict());
     }
+
+    @Test
+    void approveAndSendRequireOwnershipUnlessAdmin() throws Exception {
+        // ADMIN erzeugt (createdBy=admin) ...
+        MvcResult gen = mockMvc.perform(post("/api/patients/1/communications/generate")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"documentationId\":1}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        long communicationId = objectMapper.readTree(gen.getResponse().getContentAsString()).get("id").asLong();
+
+        // ... THERAPIST darf fremde Entwürfe weder freigeben noch versenden ...
+        mockMvc.perform(post("/api/patients/1/communications/" + communicationId + "/approve")
+                .with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"subject\":\"X\",\"body\":\"Y\"}"))
+            .andExpect(status().isForbidden());
+
+        // ... ADMIN (Owner-Bypass) darf freigeben ...
+        mockMvc.perform(post("/api/patients/1/communications/" + communicationId + "/approve")
+                .with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"subject\":\"X\",\"body\":\"Y\"}"))
+            .andExpect(status().isOk());
+
+        // ... THERAPIST darf fremde Freigaben nicht versenden ...
+        mockMvc.perform(post("/api/patients/1/communications/" + communicationId + "/send")
+                .with(as("therapeut")))
+            .andExpect(status().isForbidden());
+
+        // ... ADMIN versendet (aufraeumen, kein DRAFT-Überhang).
+        mockMvc.perform(post("/api/patients/1/communications/" + communicationId + "/send")
+                .with(as("admin")))
+            .andExpect(status().isOk());
+    }
 }

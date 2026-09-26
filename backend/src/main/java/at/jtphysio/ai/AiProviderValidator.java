@@ -33,7 +33,8 @@ public class AiProviderValidator implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         String provider = factory.activeProviderName();
         if ("mock".equals(provider)) {
-            log.info("AI-Provider: mock (kein externer Aufruf)");
+            log.warn("AI-Provider: mock (kein externer Aufruf) — NICHT für Produktion geeignet. "
+                + "Für echte KI-Aufrufe AI_PROVIDER=kilo (oder deepseek) plus API-Key konfigurieren.");
             return;
         }
         boolean keyMissing = switch (provider) {

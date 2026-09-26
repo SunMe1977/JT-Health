@@ -138,6 +138,13 @@ class DataPrivacyTest {
                 .content("{\"externalAiConsent\":true}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.externalAiConsent").value(true));
+
+        // Consent-Änderung ist auditiert (Actor, Vorher/Nachher, kein sensibler Inhalt).
+        mockMvc.perform(get("/api/audit").with(as("admin"))
+                .param("action", "CONSENT_UPDATED"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].action").value("CONSENT_UPDATED"))
+            .andExpect(jsonPath("$.content[0].entityType").value("ORGANISATION"));
     }
 
     @Test

@@ -48,6 +48,7 @@ export default function Dashboard() {
   const [recentActivity, setRecentActivity] = useState<(AuditEntry | TherapistAuditEntry)[]>([])
   const [activityError, setActivityError] = useState<string | null>(null)
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null)
+  const [draftsError, setDraftsError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
   const [showOnboarding, setShowOnboarding] = useState(
@@ -66,8 +67,11 @@ export default function Dashboard() {
       .finally(() => setLoadingSummary(false))
   }
 
-  useEffect(() => {
+  const loadAll = () => {
     loadSummary()
+    setAppointmentsError(null)
+    setDraftsError(null)
+    setActivityError(null)
     api
       .dashboardAppointments(30)
       .then(setAppointments)
@@ -75,7 +79,7 @@ export default function Dashboard() {
     api
       .dashboardOpenDocuments()
       .then(setDrafts)
-      .catch((e: Error) => setError(e.message))
+      .catch((e: Error) => setDraftsError(e.message))
     // Recent activity: myActivity für Fachrollen, Audit für AUDIT_READ
     if (canReadAudit) {
       api
@@ -89,7 +93,9 @@ export default function Dashboard() {
         .catch((e: Error) => setActivityError(e.message))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canReadAudit])
+  }
+
+  useEffect(loadAll, [canReadAudit])
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
   const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
@@ -238,7 +244,8 @@ export default function Dashboard() {
           <p className="muted" style={{ margin: '4px 0 8px' }}>
             Termine und offene Prüfungen für den Praxistag – farblich nach Dringlichkeit.
           </p>
-          {appointmentsError && <ErrorPanel message={appointmentsError} />}
+          {appointmentsError && <ErrorPanel message={appointmentsError} onRetry={loadAll} />}
+          {draftsError && <ErrorPanel message={draftsError} onRetry={loadAll} />}
           {todayList.length === 0 && drafts.length === 0 && (
             <p className="muted">Ruhiger Tag: weder Termine noch offene Entwürfe.</p>
           )}
@@ -288,45 +295,47 @@ export default function Dashboard() {
           </b>
           {todayList.length === 0 && <p className="muted">Heute keine Termine.</p>}
           {todayList.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Zeit</th>
-                  <th>Patient</th>
-                  <th>Termin</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {todayList.map((a) => {
-                  const past = new Date(a.occursAt).getTime() < Date.now()
-                  return (
-                    <tr key={a.id}>
-                      <td>
-                        {new Date(a.occursAt).toLocaleTimeString('de-DE', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </td>
-                      <td>
-                        <Link to={'/patients/' + a.patientId}>
-                          <span className="avatar-row">
-                            <Avatar name={a.patientName} size={28} />
-                            {a.patientName}
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Zeit</th>
+                    <th>Patient</th>
+                    <th>Termin</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {todayList.map((a) => {
+                    const past = new Date(a.occursAt).getTime() < Date.now()
+                    return (
+                      <tr key={a.id}>
+                        <td>
+                          {new Date(a.occursAt).toLocaleTimeString('de-DE', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </td>
+                        <td>
+                          <Link to={'/patients/' + a.patientId}>
+                            <span className="avatar-row">
+                              <Avatar name={a.patientName} size={28} />
+                              {a.patientName}
+                            </span>
+                          </Link>
+                        </td>
+                        <td className="muted">{a.reason ?? '–'}</td>
+                        <td>
+                          <span className={`badge ${past ? 'approved' : 'pending'}`}>
+                            {past ? '✓' : 'Offen'}
                           </span>
-                        </Link>
-                      </td>
-                      <td className="muted">{a.reason ?? '–'}</td>
-                      <td>
-                        <span className={`badge ${past ? 'approved' : 'pending'}`}>
-                          {past ? '✓' : 'Offen'}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
           <div className="row" style={{ marginTop: 10 }}>
             <Link className="link-btn" to="/appointments">
@@ -339,7 +348,7 @@ export default function Dashboard() {
             <Icon name="audit" />
             Aktuelle Aktivitäten
           </b>
-          {activityError && <ErrorPanel message={activityError} />}
+          {activityError && <ErrorPanel message={activityError} onRetry={loadAll} />}
           {recentActivity.length === 0 && <p className="muted">Keine aktuellen Aktivitäten.</p>}
           {recentActivity.length > 0 && (
             <ul className="timeline">

@@ -41,7 +41,8 @@ public class PatientCommunicationController {
     }
 
     @PostMapping("/{communicationId}/approve")
-    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_CREATE)")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_CREATE)"
+        + " and @perm.isCommunicationOwner(#patientId, #communicationId)")
     public Communication approve(@PathVariable Long patientId, @PathVariable Long communicationId,
                                  @RequestBody ApproveRequest request) {
         return communicationService.approve(securityService.organisationId(),
@@ -49,7 +50,8 @@ public class PatientCommunicationController {
     }
 
     @PostMapping("/{communicationId}/send")
-    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_SEND)")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).COMMUNICATION_SEND)"
+        + " and @perm.isCommunicationOwner(#patientId, #communicationId)")
     public Communication send(@PathVariable Long patientId, @PathVariable Long communicationId) {
         return communicationService.send(securityService.organisationId(),
             securityService.username(), patientId, communicationId);

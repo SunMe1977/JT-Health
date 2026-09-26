@@ -42,6 +42,9 @@ export default function Patients() {
   const [contact, setContact] = useState<PatientContact>(emptyContact)
   const [creating, setCreating] = useState(false)
   const seqRef = useRef(0)
+  const debounceRef = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(debounceRef.current), [])
 
   const load = useCallback((p: number, q: string) => {
     // Sequenznummer verwirft ueberholte Antworten bei schnellen
@@ -112,6 +115,9 @@ export default function Patients() {
         )}
       </div>
       {error && <ErrorPanel message={error} onRetry={() => load(page, query)} />}
+      <p className="muted" style={{ margin: '0 0 12px' }}>
+        Synthetische Demo-Daten — keine echten Patientendaten.
+      </p>
       {loading && <Skeleton lines={4} label="Patienten werden geladen" />}
       {!loading && (
         <p className="muted" aria-live="polite">
@@ -263,7 +269,10 @@ export default function Patients() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
-              load(0, e.target.value)
+              // Debounce: kein Request pro Tastenschlag (Backend-Last, Race-Guard bleibt).
+              window.clearTimeout(debounceRef.current)
+              const value = e.target.value
+              debounceRef.current = window.setTimeout(() => load(0, value), 250)
             }}
           />
         </div>

@@ -39,6 +39,7 @@ export default function UserPermissions() {
   const [bulk, setBulk] = useState<{ category: string; enable: boolean; count: number } | null>(null)
   const [dangerous, setDangerous] = useState<{ key: string; to: boolean } | null>(null)
   const [review, setReview] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -177,8 +178,9 @@ export default function UserPermissions() {
       <Link
         to="/admin/users"
         onClick={(e) => {
-          if (dirtyCount > 0 && !window.confirm('Ungespeicherte Änderungen verwerfen?')) {
+          if (dirtyCount > 0) {
             e.preventDefault()
+            setConfirmLeave(true)
           }
         }}
       >
@@ -258,14 +260,14 @@ export default function UserPermissions() {
 
       {tab === 'effective' && (
         <>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap', alignItems: 'center' }}>
             <Icon name="search" size={16} />
             <input
               aria-label="Search permissions"
               placeholder="Search permissions… (z.B. AI, patient)"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, minWidth: 200 }}
             />
           </div>
           {groups.length === 0 && <p className="muted">Keine Berechtigungen gefunden.</p>}
@@ -404,8 +406,25 @@ export default function UserPermissions() {
         </Modal>
       )}
 
+      {confirmLeave && (
+        <Modal title="Discard changes?" onClose={() => setConfirmLeave(false)}>
+          <p>
+            {dirtyCount} ungespeicherte Änderung{dirtyCount === 1 ? '' : 'en'} gehen verloren.
+          </p>
+          <div className="row">
+            <Link className="link-btn" to="/admin/users">
+              Verwerfen
+            </Link>
+            <button className="secondary" onClick={() => setConfirmLeave(false)}>
+              Weiter bearbeiten
+            </button>
+          </div>
+        </Modal>
+      )}
+
       {review && (
         <Modal title="Permission changes" onClose={() => setReview(false)}>
+          {' '}
           <h4>Added ({changes.added.length})</h4>
           {changes.added.length === 0 ? (
             <p className="muted">–</p>

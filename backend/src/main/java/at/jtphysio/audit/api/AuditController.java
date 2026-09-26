@@ -59,12 +59,14 @@ public class AuditController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AUDIT_READ)")
     public void updateRejected() {
         throw new ResponseStatusException(HttpStatus.METHOD_NOT_ALLOWED,
             "Audit-Eintraege sind unveraenderbar (append-only)");
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AUDIT_READ)")
     public void deleteRejected() {
         throw new ResponseStatusException(HttpStatus.METHOD_NOT_ALLOWED,
             "Audit-Eintraege sind unveraenderbar (append-only)");

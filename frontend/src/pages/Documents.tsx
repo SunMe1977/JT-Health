@@ -8,13 +8,13 @@ import type { OpenDocument } from '../types'
 function statusBadge(status: string): string {
   switch (status) {
     case 'DRAFT':
-      return 'pending'
+      return 'badge pending'
     case 'APPROVED':
-      return 'approved'
+      return 'badge approved'
     case 'REJECTED':
-      return 'rejected'
+      return 'badge rejected'
     default:
-      return 'pending'
+      return 'badge pending'
   }
 }
 

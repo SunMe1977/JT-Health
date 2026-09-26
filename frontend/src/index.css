@@ -544,7 +544,8 @@ select {
 
 input::placeholder,
 textarea::placeholder {
-  color: #94a3b8;
+  /* Kontrast ≥ 4.5:1 auf Weiß (vorher #94a3b8 ≈ 2.8:1). */
+  color: #64748b;
 }
 
 input:focus,

@@ -423,56 +423,66 @@ export function DocCompare({ draft, source }: { draft: string; source: string })
   const [mode, setMode] = useState<'draft' | 'source' | 'split'>('draft')
   const cleanDraft = normalizeLineBreaks(draft)
   const cleanSource = normalizeLineBreaks(source)
+  const modes = [
+    { key: 'draft', label: 'Entwurf', icon: 'doc' },
+    { key: 'source', label: 'Eingabe', icon: 'edit' },
+    { key: 'split', label: 'Vergleich', icon: 'search' },
+  ] as const
+  const activeIndex = modes.findIndex((m) => m.key === mode)
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    e.preventDefault()
+    const dir = e.key === 'ArrowRight' ? 1 : -1
+    const next = modes[(activeIndex + dir + modes.length) % modes.length]
+    setMode(next.key)
+    document.getElementById(`doccompare-tab-${next.key}`)?.focus()
+  }
   return (
     <div>
-      <div className="view-toggle" role="tablist" aria-label="Ansicht" style={{ margin: '10px 0' }}>
-        <button
-          role="tab"
-          aria-selected={mode === 'draft'}
-          className={mode === 'draft' ? 'active' : ''}
-          onClick={() => setMode('draft')}
-        >
-          <Icon name="doc" size={14} />
-          Entwurf
-        </button>
-        <button
-          role="tab"
-          aria-selected={mode === 'source'}
-          className={mode === 'source' ? 'active' : ''}
-          onClick={() => setMode('source')}
-        >
-          <Icon name="edit" size={14} />
-          Eingabe
-        </button>
-        <button
-          role="tab"
-          aria-selected={mode === 'split'}
-          className={mode === 'split' ? 'active' : ''}
-          onClick={() => setMode('split')}
-        >
-          <Icon name="search" size={14} />
-          Vergleich
-        </button>
+      <div
+        className="view-toggle"
+        role="tablist"
+        aria-label="Ansicht"
+        style={{ margin: '10px 0' }}
+        onKeyDown={onKeyDown}
+      >
+        {modes.map((m, i) => (
+          <button
+            key={m.key}
+            id={`doccompare-tab-${m.key}`}
+            role="tab"
+            aria-selected={mode === m.key}
+            aria-controls="doccompare-panel"
+            tabIndex={i === activeIndex ? 0 : -1}
+            className={mode === m.key ? 'active' : ''}
+            onClick={() => setMode(m.key)}
+          >
+            <Icon name={m.icon} size={14} />
+            {m.label}
+          </button>
+        ))}
       </div>
-      {mode === 'draft' && <pre className="draft">{cleanDraft}</pre>}
-      {mode === 'source' && (
-        <>
-          <b>Eingabe</b>
-          <pre className="draft">{cleanSource}</pre>
-        </>
-      )}
-      {mode === 'split' && (
-        <div className="split">
-          <div>
+      <div id="doccompare-panel" role="tabpanel" aria-label="Dokumentenansicht">
+        {mode === 'draft' && <pre className="draft">{cleanDraft}</pre>}
+        {mode === 'source' && (
+          <>
             <b>Eingabe</b>
             <pre className="draft">{cleanSource}</pre>
+          </>
+        )}
+        {mode === 'split' && (
+          <div className="split">
+            <div>
+              <b>Eingabe</b>
+              <pre className="draft">{cleanSource}</pre>
+            </div>
+            <div>
+              <b>Entwurf</b>
+              <pre className="draft">{cleanDraft}</pre>
+            </div>
           </div>
-          <div>
-            <b>Entwurf</b>
-            <pre className="draft">{cleanDraft}</pre>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

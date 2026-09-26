@@ -12,6 +12,9 @@ public interface PatientCommunicationRepository extends JpaRepository<PatientCom
 
     List<PatientCommunication> findByOrganisationIdAndPatientIdOrderByCreatedAtDesc(Long organisationId, Long patientId);
 
+    java.util.Optional<PatientCommunication> findByIdAndOrganisationIdAndPatientId(Long id, Long organisationId,
+                                                                                  Long patientId);
+
     long deleteByOrganisationIdAndPatientId(Long organisationId, Long patientId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

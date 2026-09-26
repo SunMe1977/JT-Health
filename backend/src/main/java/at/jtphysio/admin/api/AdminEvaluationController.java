@@ -109,9 +109,9 @@ public class AdminEvaluationController {
 
     @PutMapping("/{evaluationId}/score")
     public EvaluationEntry score(@PathVariable Long evaluationId, @RequestBody ScoreRequest request) {
+        // Reviewer ist immer der ausführende Benutzer (kein spoofbares Feld).
         PromptEvaluation updated = evaluationService.score(evaluationId, request.manualScore(),
-            request.reviewer() == null ? securityService.username() : request.reviewer(),
-            request.note());
+            securityService.username(), request.note());
         PromptTestCase testCase = testCaseRepository.findById(updated.getTestCaseId()).orElse(null);
         return toEntry(updated, testCase);
     }

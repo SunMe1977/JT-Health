@@ -768,19 +768,21 @@ export default function PatientDetail() {
             </h3>
             <div className="card">
               {detail.appointments.length === 0 && <p className="muted">Keine Termine vorhanden.</p>}
-              <table>
-                <tbody>
-                  {detail.appointments.map((a) => (
-                    <tr key={a.id}>
-                      <td style={{ width: 170 }}>{formatDateTime(a.occursAt)}</td>
-                      <td>{a.reason ?? '–'}</td>
-                      <td className="muted" style={{ width: 160 }}>
-                        von {a.createdBy ?? '–'} · {formatDate(a.createdAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-scroll">
+                <table>
+                  <tbody>
+                    {detail.appointments.map((a) => (
+                      <tr key={a.id}>
+                        <td style={{ width: 170 }}>{formatDateTime(a.occursAt)}</td>
+                        <td>{a.reason ?? '–'}</td>
+                        <td className="muted" style={{ width: 160 }}>
+                          von {a.createdBy ?? '–'} · {formatDate(a.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <div className="row" style={{ marginTop: 12 }}>
                 <label htmlFor="appointment-at" className="sr-only">
                   Terminzeitpunkt

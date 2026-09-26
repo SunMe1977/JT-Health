@@ -118,6 +118,10 @@ Objekt-Level zusätzlich (beide Bedingungen müssen gelten):
     + " and @perm.isDocumentOwner(#patientId, #documentId)")
 ```
 
+Gleiches Muster für Patientenkommunikation (`isCommunicationOwner`):
+Approve/Send erfordern neben `COMMUNICATION_CREATE/SEND` die Erstellerschaft
+(ADMIN-Bypass, Fremd-Org → 404).
+
 Abgesicherte Endpunkte (alle bisherigen `hasRole`/`hasAnyRole` ersetzt; Rest:
 nur Kommentare):
 
@@ -131,7 +135,8 @@ nur Kommentare):
 - `PatientCommunicationController`: list → `COMMUNICATION_READ`;
   generate/approve → `COMMUNICATION_CREATE`; send → `COMMUNICATION_SEND`.
 - `AuditController`: `GET /api/audit` → `AUDIT_READ`;
-  `GET /api/audit/my-activity` → `ACTIVITY_READ_SELF`.
+  `GET /api/audit/my-activity` → `ACTIVITY_READ_SELF`; `PUT/DELETE /{id}`
+  (immer 405, append-only) → `AUDIT_READ`.
 - `AiModelController`: `GET /models` → `AI_MODEL_READ`; `PUT /models` →
   `AI_PROVIDER_MANAGE`.
 - `AdminUserController`: Klasse → `USER_READ`; create → `USER_CREATE`; update →
@@ -139,7 +144,7 @@ nur Kommentare):
 - `AdminController`: Klasse → `SETTINGS_READ` (Baseline); prompts GET →
   `AI_PROMPT_READ`; prompts create/update/optimize(-async)/status →
   `AI_PROMPT_MANAGE`; providers → `AI_PROVIDER_MANAGE`; ai-consent GET/PUT →
-  `CONSENT_READ/MANAGE`.
+  `CONSENT_READ/MANAGE` (PUT auditiert `CONSENT_UPDATED`).
 - `AdminEvaluationController` + `AdminPromptEvaluationController` →
   `AI_EVALUATION_RUN`.
 - `IntegrationAdapterController` → `SETTINGS_MANAGE`.
