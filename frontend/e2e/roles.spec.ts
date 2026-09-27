@@ -69,8 +69,8 @@ test.describe('Rollen & Zugriff (Frontend)', () => {
     await page.goto('/admin/users')
 
     // Permissions Overview oben.
-    await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Roles' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Users', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible()
     // Listenspalten: letzte Aktivität + effektive Berechtigungen.
     await expect(page.getByRole('columnheader', { name: 'Letzte Aktivität' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: 'Berechtigungen' })).toBeVisible()

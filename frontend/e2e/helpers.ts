@@ -32,6 +32,10 @@ export async function loginAsRole(page: Page, role: DemoRole) {
 }
 
 export async function loginAs(page: Page, username: string, password: string) {
+  // Frischer Start: Falls der Test zuvor als andere Rolle angemeldet war,
+  // ist /login als eingeloggter User nicht erreichbar (NotFound/Redirect).
+  // Cookies loeschen stellt sicher, dass das Login-Formular erscheint.
+  await page.context().clearCookies()
   await page.goto('/login')
   await page.getByLabel('Benutzername').fill(username)
   await page.getByLabel('Passwort').fill(password)

@@ -27,7 +27,7 @@ test.describe('Demo-Seiten: Dashboard, Termine, AI-Dokumentation', () => {
     await page.goto('/documents')
     await expect(page.getByRole('heading', { name: 'AI Dokumentation' })).toBeVisible()
     await expect(page.getByText('Lukas Berger').first()).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Prüfen →' }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: /Entwurf für .* prüfen/ }).first()).toBeVisible()
   })
 
   test('Patienten-Cards mit Suche und Neuer-Patient-Dialog', async ({ page }) => {
