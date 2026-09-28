@@ -105,18 +105,40 @@ public class PromptEvaluationService {
         List<PromptEvaluation> batch = new ArrayList<>();
 
         for (PromptTestCase testCase : testCaseRepository.findAllByOrderById()) {
-            AiResult result;
-            try {
-                result = client.generate(new AiRequest(
-                    patientRef, testCase.getInputNotes(), version.getContent()), model);
-            } catch (RuntimeException e) {
+            AiRequest request = new AiRequest(
+                patientRef, testCase.getInputNotes(), version.getContent());
+            AiResult result = null;
+            RuntimeException failure = null;
+            boolean retried = false;
+            for (int attempt = 0; attempt < 2 && result == null; attempt++) {
+                if (attempt > 0) {
+                    retried = true;
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+                try {
+                    result = client.generate(request, model);
+                } catch (RuntimeException e) {
+                    failure = e;
+                    if (isClientError(e)) {
+                        break;
+                    }
+                }
+            }
+            if (result == null) {
                 // Ein fehlgeschlagener Einzelfall (z. B. Provider-Timeout,
                 // Rate-Limit) darf den Gesamtlauf nicht abbrechen: als ERROR
                 // speichern und mit dem naechsten Testfall fortfahren.
+                RuntimeException cause =
+                    failure != null ? failure : new RuntimeException("KI-Aufruf fehlgeschlagen");
                 PromptEvaluation failed = new PromptEvaluation(version.getId(), testCase.getId(),
                     null, null, "ERROR", reviewer);
                 failed.setExpectedOutput(testCase.getExpectedOutput());
-                failed.setNote(providerFailureNote(e));
+                failed.setNote(providerFailureNote(cause, retried));
                 batch.add(evaluationRepository.save(failed));
                 continue;
             }
@@ -293,12 +315,27 @@ public class PromptEvaluationService {
         return current;
     }
 
-    private String providerFailureNote(RuntimeException e) {
+    private String providerFailureNote(RuntimeException e, boolean retried) {
         String detail = e instanceof ResponseStatusException rse ? rse.getReason() : e.getMessage();
+        String suffix = retried ? " (trotz Wiederholung)" : "";
         if (detail == null || detail.isBlank()) {
-            return "KI-Aufruf fehlgeschlagen";
+            return "KI-Aufruf fehlgeschlagen" + suffix;
         }
-        return detail.length() > 500 ? detail.substring(0, 500) : detail;
+        String shortDetail = detail.length() > 500 ? detail.substring(0, 500) : detail;
+        return shortDetail + suffix;
+    }
+
+    /**
+     * Echte Client-Fehler (400/401/403/404/405/422, z. B. falsches Modell, fehlende
+     * Einwilligung) werden nicht wiederholt — transiente Fehler (Rate-Limit, Timeout,
+     * 502) schon, siehe Retry-Schleife in {@link #evaluate}.
+     */
+    private static final java.util.Set<Integer> NO_RETRY_STATUS =
+        java.util.Set.of(400, 401, 403, 404, 405, 422);
+
+    private boolean isClientError(RuntimeException e) {
+        return e instanceof ResponseStatusException rse
+            && NO_RETRY_STATUS.contains(rse.getStatusCode().value());
     }
 
     private String regressionStatus(String expectedOutput, String actualOutput) {

@@ -256,6 +256,13 @@ export default function AdminEvaluations() {
                               '\n\nDer KI-Output enthaelt nicht alle erwarteten Abschnitte. ' +
                               'Tipp: Prompt schaerfen oder Testfall-Marker anpassen.'}
                           </pre>
+                          {(!e.missingMarkers || e.missingMarkers.length === 0) && (
+                            <p className="muted" style={{ fontSize: 12 }}>
+                              Status veraltet: Die Testfall-Marker wurden seit diesem Lauf geändert — gegen
+                              die aktuellen Marker fehlt nichts mehr. Neu laufen lassen oder als gültig
+                              übernehmen.
+                            </p>
+                          )}
                         </div>
                       )}
                       <div>
