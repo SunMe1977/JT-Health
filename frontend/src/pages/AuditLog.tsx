@@ -8,9 +8,12 @@ import type { AuditEntry } from '../types'
 // nicht im Dropdown — bewusst kein Distinct-Endpoint (kein Vollscan).
 const ACTION_CODES = [
   'LOGIN',
+  'LOGIN_FAILED',
+  'ACCESS_DENIED',
   'PATIENT_CREATED',
   'PATIENT_PURGED',
   'AI_DOCUMENT_GENERATED',
+  'AI_FALLBACK_USED',
   'DOCUMENT_APPROVED',
   'DOCUMENT_REJECTED',
   'COMMUNICATION_GENERATED',

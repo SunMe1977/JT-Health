@@ -30,6 +30,7 @@ const AdminProviders = lazy(() => import('./pages/AdminProviders'))
 const AdminConsent = lazy(() => import('./pages/AdminConsent'))
 const AdminEvaluations = lazy(() => import('./pages/AdminEvaluations'))
 const AiGovernance = lazy(() => import('./pages/AiGovernance'))
+const SecurityCenter = lazy(() => import('./pages/SecurityCenter'))
 const Appointments = lazy(() => import('./pages/Appointments'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -314,6 +315,14 @@ function AppInner() {
                     }
                   />
                   <Route
+                    path="/admin/ai-governance"
+                    element={canGovernAi ? <AiGovernance /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
+                    path="/admin/security"
+                    element={canReadAudit ? <SecurityCenter /> : <Forbidden resource="den Admin-Bereich" />}
+                  />
+                  <Route
                     path="/admin/consent"
                     element={canReadConsent ? <AdminConsent /> : <Forbidden resource="den Admin-Bereich" />}
                   />
@@ -322,10 +331,6 @@ function AppInner() {
                     element={
                       canRunEvaluations ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />
                     }
-                  />
-                  <Route
-                    path="/admin/ai-governance"
-                    element={canGovernAi ? <AiGovernance /> : <Forbidden resource="den Admin-Bereich" />}
                   />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

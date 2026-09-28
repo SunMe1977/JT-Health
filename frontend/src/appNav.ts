@@ -85,7 +85,13 @@ export function buildNavSectionsFromPermissions(perms: NavPermissions): NavSecti
   if (perms.canReadAudit) {
     adminItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
   }
-  if (perms.canReadUsers || perms.canManageAiPrompts || perms.canManageAiProviders || perms.canGovernAi) {
+  if (
+    perms.canReadUsers ||
+    perms.canManageAiPrompts ||
+    perms.canManageAiProviders ||
+    perms.canGovernAi ||
+    perms.canReadAudit
+  ) {
     const children: NavSubItem[] = []
     if (perms.canReadUsers) children.push({ to: '/admin/users', label: 'Benutzer' })
     if (perms.canManageAiPrompts) children.push({ to: '/admin/prompts', label: 'Prompt-Versionen' })
@@ -101,6 +107,7 @@ export function buildNavSectionsFromPermissions(perms: NavPermissions): NavSecti
         perms.canManageAiPrompts ||
         (perms.canRunEvaluations ?? false))
     if (canGovernAi) children.push({ to: '/admin/ai-governance', label: 'AI-Governance' })
+    if (perms.canReadAudit) children.push({ to: '/admin/security', label: 'Security & Audit' })
     if (children.length > 0) {
       adminItems.push({
         to: '/admin/users',

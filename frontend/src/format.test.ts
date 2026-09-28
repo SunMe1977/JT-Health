@@ -25,6 +25,12 @@ describe('auditActionLabel', () => {
     expect(auditActionLabel('DOCUMENT_APPROVED')).toBe('Freigegeben')
   })
 
+  it('kennt Security-Events und Fallback', () => {
+    expect(auditActionLabel('LOGIN_FAILED')).toBe('Login fehlgeschlagen')
+    expect(auditActionLabel('ACCESS_DENIED')).toBe('Zugriff verweigert')
+    expect(auditActionLabel('AI_FALLBACK_USED')).toBe('KI-Fallback verwendet')
+  })
+
   it('fällt lesbar auf den Code zurück', () => {
     expect(auditActionLabel('IRGENDWAS')).toBe('Irgendwas')
     expect(auditActionLabel('GENERATE')).toBe('KI-Entwurf erstellt')
@@ -37,6 +43,12 @@ describe('auditActionClass', () => {
     expect(auditActionClass('DOCUMENT_REJECTED')).toBe('rejected')
     expect(auditActionClass('DOCUMENT_APPROVED')).toBe('approved')
     expect(auditActionClass('LOGIN')).toBe('action')
+  })
+
+  it('markiert Security-Verletzungen als rejected', () => {
+    expect(auditActionClass('LOGIN_FAILED')).toBe('rejected')
+    expect(auditActionClass('ACCESS_DENIED')).toBe('rejected')
+    expect(auditActionClass('AI_FALLBACK_USED')).toBe('rejected')
   })
 })
 

@@ -83,4 +83,15 @@ class AdminApiSecurityTest {
         mockMvc.perform(get("/api/admin/prompts").with(as("therapeut")))
             .andExpect(status().isForbidden());
     }
+
+    @Test
+    void deniedAuthorizationCreatesAccessDeniedAuditEvent() throws Exception {
+        mockMvc.perform(get("/api/admin/prompts").with(as("therapeut")))
+            .andExpect(status().isForbidden());
+
+        // ACCESS_DENIED ist organisationsweit für ADMIN sichtbar (AUDIT_READ).
+        mockMvc.perform(get("/api/audit").param("action", "ACCESS_DENIED").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.action=='ACCESS_DENIED' && @.actor=='therapeut')]").exists());
+    }
 }

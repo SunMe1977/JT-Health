@@ -3,6 +3,19 @@ package at.jtphysio.common.events;
 public final class AuditActions {
 
     public static final String LOGIN = "LOGIN";
+    /**
+     * Fehlgeschlagene Anmeldung bei bekanntem Benutzernamen (organisationsweit
+     * zugeordnet). Unbekannte Benutzernamen koennen keiner Organisation zugeordnet
+     * werden und erzeugen bewusst kein Event (kein Rate-Limit-Bypass, keine
+     * benutzerübergreifenden Rückschlüsse).
+     */
+    public static final String LOGIN_FAILED = "LOGIN_FAILED";
+    /**
+     * Abgewiesene Autorisierung: ein authentifizierter Benutzer rief einen Endpunkt
+     * ohne die erforderliche Permission auf (HTTP 403). Wird an der zentralen
+     * Auswertungsstelle {@code PermissionService} protokolliert.
+     */
+    public static final String ACCESS_DENIED = "ACCESS_DENIED";
     public static final String PATIENT_CREATED = "PATIENT_CREATED";
     public static final String PATIENT_UPDATED = "PATIENT_UPDATED";
     public static final String PATIENT_PURGE = "PATIENT_PURGE";

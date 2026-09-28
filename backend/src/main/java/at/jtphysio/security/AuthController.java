@@ -16,10 +16,14 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.user.AppPermission;
 import at.jtphysio.user.AppUserPrincipal;
+import at.jtphysio.user.AppUserRepository;
 import at.jtphysio.user.UserManagementService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.http.Cookie;
@@ -33,6 +37,8 @@ import jakarta.validation.constraints.Size;
 @RequestMapping("/api/auth")
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
@@ -42,6 +48,7 @@ public class AuthController {
     private final UserManagementService userManagementService;
     private final RevokedJwtStore revokedJwtStore;
     private final PermissionService permissionService;
+    private final AppUserRepository appUserRepository;
 
     public AuthController(AuthenticationManager authenticationManager,
                             JwtService jwtService,
@@ -51,7 +58,8 @@ public class AuthController {
                             ApplicationEventPublisher eventPublisher,
                             UserManagementService userManagementService,
                             RevokedJwtStore revokedJwtStore,
-                            PermissionService permissionService) {
+                            PermissionService permissionService,
+                            AppUserRepository appUserRepository) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -61,6 +69,7 @@ public class AuthController {
         this.userManagementService = userManagementService;
         this.revokedJwtStore = revokedJwtStore;
         this.permissionService = permissionService;
+        this.appUserRepository = appUserRepository;
     }
 
     @PostMapping("/login")
@@ -82,7 +91,29 @@ public class AuthController {
 
             return toMeta(principal);
         } catch (AuthenticationException e) {
+            auditFailedLogin(request.username());
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Ungueltige Anmeldedaten");
+        }
+    }
+
+    /**
+     * Protokolliert eine fehlgeschlagene Anmeldung als {@code LOGIN_FAILED}-Event —
+     * aber nur, wenn der Benutzername einer bekannten Organisation zugeordnet werden
+     * kann. Unbekannte Benutzernamen erzeugen bewusst kein Event (keine
+     * organisationsübergreifenden Rückschlüsse, kein User-Enumeration-Orakel im
+     * Audit-Log fremder Mandanten). Schlägt niemals fehl (fail-safe).
+     */
+    private void auditFailedLogin(String username) {
+        try {
+            if (username == null || username.isBlank()) {
+                return;
+            }
+            appUserRepository.findByUsername(username.trim()).ifPresent(user -> eventPublisher
+                .publishEvent(new AuditEvent(user.getOrganisation().getId(), username.trim(),
+                    AuditActions.LOGIN_FAILED, "AUTH", null, null, null, null,
+                    "Login fehlgeschlagen (username=" + username.trim() + ")")));
+        } catch (RuntimeException e) {
+            log.warn("LOGIN_FAILED-Audit konnte nicht gespeichert werden", e);
         }
     }
 

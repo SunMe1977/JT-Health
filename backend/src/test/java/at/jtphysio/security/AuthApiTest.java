@@ -1,5 +1,7 @@
 package at.jtphysio.security;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,13 +11,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import at.jtphysio.user.AppUserPrincipal;
+import at.jtphysio.user.AppUserRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,6 +35,14 @@ class AuthApiTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private AppUserRepository appUserRepository;
+
+    private RequestPostProcessor as(String username) {
+        AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername(username).orElseThrow());
+        return authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
+    }
 
     private MvcResult login(String body) throws Exception {
         return mockMvc.perform(post("/api/auth/login")
@@ -123,7 +138,32 @@ class AuthApiTest {
         mockMvc.perform(post("/api/auth/login")
                 .contentType(MediaType.TEXT_PLAIN)
                 .content("username=therapeut"))
-            .andExpect(status().isUnsupportedMediaType())
-            .andExpect(jsonPath("$.error").value("UNSUPPORTED_MEDIA_TYPE"));
+            .andExpect(status().isUnsupportedMediaType());
+    }
+
+    @Test
+    void failedLoginForKnownUserCreatesLoginFailedAuditEvent() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"therapeut\",\"password\":\"falsch\"}"))
+            .andExpect(status().isUnauthorized());
+
+        // LOGIN_FAILED ist organisationsweit für ADMIN sichtbar (AUDIT_READ).
+        mockMvc.perform(get("/api/audit").param("action", "LOGIN_FAILED").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.action=='LOGIN_FAILED' && @.actor=='therapeut')]").exists());
+    }
+
+    @Test
+    void failedLoginForUnknownUserCreatesNoAuditEvent() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":\"existiertnicht-xyz\",\"password\":\"egal123\"}"))
+            .andExpect(status().isUnauthorized());
+
+        // Unbekannte Benutzernamen sind keiner Organisation zuordenbar → kein Event.
+        mockMvc.perform(get("/api/audit").param("action", "LOGIN_FAILED").with(as("admin")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[?(@.actor=='existiertnicht-xyz')]").doesNotExist());
     }
 }

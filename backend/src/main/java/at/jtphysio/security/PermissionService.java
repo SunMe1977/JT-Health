@@ -3,10 +3,15 @@ package at.jtphysio.security;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import at.jtphysio.common.events.AuditActions;
+import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.user.AppPermission;
 import at.jtphysio.user.AppUserPrincipal;
 import at.jtphysio.user.RolePermissions;
@@ -29,6 +34,14 @@ import at.jtphysio.user.RolePermissions;
  */
 @Service("permissionService")
 public class PermissionService {
+
+    private static final Logger log = LoggerFactory.getLogger(PermissionService.class);
+
+    private final ApplicationEventPublisher eventPublisher;
+
+    public PermissionService(ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     /**
      * Effektive Permissions eines Principals: Rolle + individuelle Overrides.
@@ -54,9 +67,32 @@ public class PermissionService {
         }
         Object principal = authentication.getPrincipal();
         if (principal instanceof AppUserPrincipal appPrincipal) {
-            return effectivePermissions(appPrincipal).contains(permission);
+            boolean granted = effectivePermissions(appPrincipal).contains(permission);
+            if (!granted) {
+                auditDenial(appPrincipal, permission);
+            }
+            return granted;
         }
         return false;
+    }
+
+    /**
+     * Protokolliert eine abgewiesene Autorisierung als {@code ACCESS_DENIED}-Event.
+     * Reine Beobachtung: schlägt niemals fehl (fail-safe) und verändert das
+     * Autorisierungsergebnis nicht. Anonyme/unauthentifizierte Aufrufe werden
+     * nicht protokolliert (keine Organisationszuordnung möglich, 401-Pfad).
+     */
+    private void auditDenial(AppUserPrincipal principal, AppPermission permission) {
+        try {
+            eventPublisher.publishEvent(new AuditEvent(
+                principal.getOrganisationId(), principal.getUsername(), AuditActions.ACCESS_DENIED,
+                "AUTH", null, null, null, null,
+                "Zugriff verweigert: fehlende Permission " + permission.name()
+                    + " (username=" + principal.getUsername() + ")"));
+        } catch (RuntimeException e) {
+            log.warn("ACCESS_DENIED-Audit konnte nicht gespeichert werden (username={})",
+                principal.getUsername(), e);
+        }
     }
 
     /** Prüfung gegen den aktuellen SecurityContext (für Services/Tests). */
