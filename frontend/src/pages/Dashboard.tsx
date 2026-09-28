@@ -6,6 +6,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
 import DemoPlayer from '../DemoPlayer'
+import './Patient360.css'
 import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type {
   AuditEntry,
@@ -51,6 +52,7 @@ export default function Dashboard() {
   const [draftsError, setDraftsError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(
     () => window.localStorage.getItem('jth-onboarding-dismissed') !== '1',
   )
@@ -62,6 +64,7 @@ export default function Dashboard() {
       .then((s) => {
         setSummary(s)
         setError(null)
+        setUpdatedAt(new Date().toISOString())
       })
       .catch((e: Error) => setError(e.message))
       .finally(() => setLoadingSummary(false))
@@ -99,8 +102,22 @@ export default function Dashboard() {
 
   const todayCount = appointments.filter((a) => isToday(a.occursAt)).length
   const todayList = appointments.filter((a) => isToday(a.occursAt)).slice(0, 8)
+  const weekCount = appointments.filter((a) => {
+    const t = new Date(a.occursAt).getTime() - Date.now()
+    return t >= -60_000 && t <= 7 * 24 * 3_600_000
+  }).length
+  const oldestDraftAt = drafts.length ? drafts.map((d) => d.createdAt).sort()[0] : null
   const dashboardLoading = loadingSummary && !summary
   const hasDashboardError = Boolean(error || appointmentsError || draftsError || activityError)
+  const sources: { label: string; ok: boolean }[] = [
+    { label: 'Praxisdaten', ok: !error },
+    { label: 'Termine', ok: !appointmentsError },
+    { label: 'KI-Entwürfe', ok: !draftsError },
+    { label: 'Aktivitäten', ok: !activityError },
+  ]
+  const updatedLabel = updatedAt
+    ? new Date(updatedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    : null
 
   return (
     <>
@@ -122,6 +139,12 @@ export default function Dashboard() {
               month: 'long',
               year: 'numeric',
             })}
+            {updatedLabel ? ` · Stand ${updatedLabel} Uhr` : ''}
+          </div>
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="secondary" onClick={loadAll} disabled={dashboardLoading}>
+              {dashboardLoading ? 'Wird aktualisiert …' : 'Aktualisieren'}
+            </button>
           </div>
         </div>
         <div className="practice-pulse" aria-label="Praxisstatus">
@@ -150,6 +173,76 @@ export default function Dashboard() {
           </span>
         </div>
       </section>
+      {!dashboardLoading && !hasDashboardError && (
+        <div
+          className={
+            drafts.length > 0
+              ? 'p360-attention p360-attention-warn'
+              : todayCount > 0
+                ? 'p360-attention p360-attention-info'
+                : 'p360-attention p360-attention-ok'
+          }
+          role="status"
+        >
+          <Icon name={drafts.length > 0 ? 'approval' : todayCount > 0 ? 'calendar' : 'check'} size={22} />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            {drafts.length > 0 ? (
+              <>
+                <b>
+                  {drafts.length} {drafts.length === 1 ? 'Entwurf wartet' : 'Entwürfe warten'} auf fachliche
+                  Prüfung
+                </b>
+                <div className="muted">
+                  Ältester Entwurf vom {oldestDraftAt ? formatDateTime(oldestDraftAt) : '–'} · Freigabe bleibt
+                  beim Menschen.
+                </div>
+              </>
+            ) : todayCount > 0 ? (
+              <>
+                <b>
+                  {todayCount} {todayCount === 1 ? 'Termin' : 'Termine'} heute
+                </b>
+                <div className="muted">Dokumentation ist aktuell — der Tag kann kommen.</div>
+              </>
+            ) : (
+              <>
+                <b>Ruhiger Tag — keine offenen Aufgaben</b>
+                <div className="muted">Keine Entwürfe zur Prüfung, keine Termine heute.</div>
+              </>
+            )}
+          </div>
+          {drafts.length > 0 ? (
+            <Link className="link-btn" to="/documents">
+              Jetzt prüfen →
+            </Link>
+          ) : (
+            <Link className="link-btn" to="/appointments">
+              Termine ansehen →
+            </Link>
+          )}
+        </div>
+      )}
+      <div className="card" style={{ marginBottom: 16 }} aria-label="Systemstatus">
+        <div className="patient-row">
+          <b>
+            <span className="dot" aria-hidden="true" />
+            Systemstatus: {hasDashboardError ? 'Teilweise eingeschränkt' : 'Alle Systeme betriebsbereit'}
+          </b>
+          {updatedLabel && <span className="muted">Stand {updatedLabel} Uhr</span>}
+        </div>
+        <div className="row" style={{ marginTop: 8, gap: 16, flexWrap: 'wrap' }}>
+          {sources.map((s) => (
+            <span key={s.label} className="muted" style={{ fontSize: 13 }}>
+              <span
+                className="dot"
+                aria-hidden="true"
+                style={{ background: s.ok ? 'var(--success)' : 'var(--danger)' }}
+              />{' '}
+              {s.label}: {s.ok ? 'OK' : 'gestört'}
+            </span>
+          ))}
+        </div>
+      </div>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}
       {loadingSummary && !summary && <Skeleton lines={4} label="Kennzahlen werden geladen" />}
       {canGenerate && <DemoPlayer />}
@@ -196,6 +289,9 @@ export default function Dashboard() {
               Patienten
             </h3>
             <div className="value">{summary.patients}</div>
+            <span className="muted" style={{ fontSize: 12 }}>
+              in dieser Organisation
+            </span>
             <span className="stat-link-hint">Ansehen →</span>
           </Link>
           <Link className="card stat" to="/appointments" aria-label="Zu den Terminen">
@@ -204,6 +300,9 @@ export default function Dashboard() {
               Termine heute
             </h3>
             <div className="value">{todayCount}</div>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {weekCount} in den nächsten 7 Tagen
+            </span>
             <span className="stat-link-hint">Ansehen →</span>
           </Link>
           <Link className="card stat" to="/documents" aria-label="Zu den Dokumentationsentwürfen">
@@ -212,6 +311,11 @@ export default function Dashboard() {
               Dokumentationsentwürfe
             </h3>
             <div className="value">{summary.openDocuments}</div>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {summary.openDocuments === 0
+                ? 'nichts zu prüfen'
+                : `ältester vom ${oldestDraftAt ? formatDateTime(oldestDraftAt) : '–'}`}
+            </span>
             <span className="stat-link-hint">Prüfen →</span>
           </Link>
           <Link className="card stat" to="/documents" aria-label="Zu den ausstehenden Freigaben">
@@ -220,6 +324,9 @@ export default function Dashboard() {
               Freigaben ausstehend
             </h3>
             <div className="value">{summary.pendingApprovals}</div>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {summary.pendingApprovals === 0 ? 'alles freigegeben' : 'menschliche Prüfung nötig'}
+            </span>
             <span className="stat-link-hint">Freigeben →</span>
           </Link>
         </div>
@@ -233,7 +340,28 @@ export default function Dashboard() {
             : drafts.length === 0
               ? 'keine offenen Entwürfe'
               : `${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
+          {updatedLabel ? ` · Stand ${updatedLabel} Uhr` : ''}
         </p>
+      )}
+      {summary && (
+        <div className="row" aria-label="Wichtige Aktionen" style={{ marginBottom: 16, flexWrap: 'wrap' }}>
+          {canCreatePatient && (
+            <Link className="link-btn" to="/patients">
+              <Icon name="plus" size={14} />
+              Patient anlegen
+            </Link>
+          )}
+          {canGenerate && drafts.length > 0 && (
+            <Link className="link-btn" to="/documents">
+              <Icon name="doc" size={14} />
+              Entwürfe prüfen ({drafts.length})
+            </Link>
+          )}
+          <Link className="link-btn" to="/appointments">
+            <Icon name="calendar" size={14} />
+            Alle Termine
+          </Link>
+        </div>
       )}
 
       <Suspense fallback={<Skeleton lines={3} label="Termine-Diagramm wird geladen" />}>
@@ -295,6 +423,16 @@ export default function Dashboard() {
               </li>
             ))}
           </ul>
+          <div className="row" style={{ marginTop: 10 }}>
+            <Link className="link-btn" to="/appointments">
+              Alle Termine →
+            </Link>
+            {drafts.length > 0 && (
+              <Link className="link-btn" to="/documents">
+                Alle Entwürfe →
+              </Link>
+            )}
+          </div>
         </div>
         <div className="card">
           <b>

@@ -41,7 +41,13 @@ describe('buildNavSections', () => {
       [false, false],
     ] as const) {
       const workspace = buildNavSections(admin, activity).find((s) => s.title === 'Workspace')
-      expect(workspace?.items.map((i) => i.to)).toEqual(['/', '/patients', '/appointments', '/documents'])
+      expect(workspace?.items.map((i) => i.to)).toEqual([
+        '/',
+        '/work',
+        '/patients',
+        '/appointments',
+        '/documents',
+      ])
     }
   })
 })

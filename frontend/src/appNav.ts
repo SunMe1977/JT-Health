@@ -74,6 +74,7 @@ export function buildNavSectionsFromPermissions(perms: NavPermissions): NavSecti
       title: 'Workspace',
       items: [
         { to: '/', label: 'Dashboard', icon: 'home', end: true },
+        { to: '/work', label: 'My Work', icon: 'check' },
         { to: '/patients', label: 'Patienten', icon: 'users' },
         { to: '/appointments', label: 'Termine', icon: 'calendar' },
         { to: '/documents', label: 'AI Dokumentation', icon: 'doc' },

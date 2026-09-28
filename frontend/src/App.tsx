@@ -35,6 +35,7 @@ const Appointments = lazy(() => import('./pages/Appointments'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Documents = lazy(() => import('./pages/Documents'))
+const MyWork = lazy(() => import('./pages/MyWork'))
 const MyActivity = lazy(() => import('./pages/MyActivity'))
 const PatientDetail = lazy(() => import('./pages/PatientDetail'))
 const Patients = lazy(() => import('./pages/Patients'))
@@ -261,6 +262,7 @@ function AppInner() {
               <PageTransition>
                 <Routes>
                   <Route path="/" element={<Dashboard />} />
+                  <Route path="/work" element={<MyWork />} />
                   <Route path="/patients" element={<Patients />} />
                   <Route path="/patients/:id" element={<PatientDetail />} />
                   <Route path="/appointments" element={<Appointments />} />
