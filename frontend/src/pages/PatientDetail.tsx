@@ -7,7 +7,7 @@ import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
-import type { Communication, Document, PatientContact, PatientDetail } from '../types'
+import type { Communication, Document, PatientContact, PatientDetail, PromptOption } from '../types'
 import './Patient360.css'
 
 /**
@@ -90,6 +90,8 @@ export default function PatientDetail() {
 
   const [generating, setGenerating] = useState(false)
   const [selectedModel, setSelectedModel] = useState('')
+  const [promptOptions, setPromptOptions] = useState<PromptOption[]>([])
+  const [selectedPromptId, setSelectedPromptId] = useState<number | ''>('')
   const [tab, setTab] = useState<PatientTab>('overview')
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
@@ -132,6 +134,17 @@ export default function PatientDetail() {
         })
         .catch(() => undefined)
     }
+    // Master-Prompt-Auswahl fuer alle mit Generierungsrecht (nur Metadaten, nie Inhalte).
+    if (ability.can('generate', 'Document')) {
+      api
+        .aiPromptOptions()
+        .then((options) => {
+          setPromptOptions(options)
+          const active = options.find((o) => o.active) ?? options[0]
+          if (active) setSelectedPromptId(active.id)
+        })
+        .catch(() => undefined)
+    }
   }
 
   useEffect(() => {
@@ -148,6 +161,8 @@ export default function PatientDetail() {
     setNewNote('')
     setGenerating(false)
     setSelectedModel('')
+    setPromptOptions([])
+    setSelectedPromptId('')
     setActiveDoc(null)
     setEditable(false)
     setDocBusy(false)
@@ -195,7 +210,8 @@ export default function PatientDetail() {
     try {
       const canManageModels = hasPermission(user, 'AI_PROVIDER_MANAGE')
       const model = canManageModels ? selectedModel : undefined
-      const doc = await api.generateDocument(patientId, notesInput.trim(), model)
+      const promptVersionId = selectedPromptId === '' ? undefined : selectedPromptId
+      const doc = await api.generateDocument(patientId, notesInput.trim(), model, promptVersionId)
       setActiveDoc(doc)
       setEditable(false)
       setNotesInput('')
@@ -895,6 +911,28 @@ export default function PatientDetail() {
                   value={notesInput}
                   onChange={(e) => setNotesInput(e.target.value)}
                 />
+                {promptOptions.length > 0 && (
+                  <>
+                    <label htmlFor="prompt-select" style={{ marginTop: 10 }}>
+                      Master-Prompt (Vorlage für diesen Fall)
+                    </label>
+                    <select
+                      id="prompt-select"
+                      value={selectedPromptId}
+                      onChange={(e) =>
+                        setSelectedPromptId(e.target.value === '' ? '' : Number(e.target.value))
+                      }
+                      style={{ maxWidth: 480 }}
+                    >
+                      {promptOptions.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                          {o.active ? ' (Standard)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
                 <div className="row" style={{ marginTop: 10 }}>
                   <button onClick={generate} disabled={generating || !notesInput.trim()}>
                     <Icon name="sparkles" size={15} />

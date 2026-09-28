@@ -21,6 +21,7 @@ import type {
   PermissionsOverview,
   PromptEntry,
   PromptDetail,
+  PromptOption,
   OptimizeSuggestion,
   Role,
   RoleEntry,
@@ -193,10 +194,14 @@ export const api = {
   addNote: (patientId: number, body: string) =>
     request(`/patients/${patientId}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
 
-  generateDocument: (patientId: number, sourceNotes: string, model?: string) =>
+  generateDocument: (patientId: number, sourceNotes: string, model?: string, promptVersionId?: number) =>
     request<Document>(`/patients/${patientId}/documents/generate`, {
       method: 'POST',
-      body: JSON.stringify(model ? { sourceNotes, model } : { sourceNotes }),
+      body: JSON.stringify({
+        sourceNotes,
+        ...(model != null ? { model } : {}),
+        ...(promptVersionId != null ? { promptVersionId } : {}),
+      }),
     }),
   approveDocument: (patientId: number, documentId: number, content: string) =>
     request<Document>(`/patients/${patientId}/documents/${documentId}/approve`, {
@@ -250,6 +255,12 @@ export const api = {
   permissionsOverview: () => request<PermissionsOverview>('/admin/permissions/overview'),
   adminPrompts: () => request<PromptEntry[]>('/admin/prompts'),
   adminPrompt: (id: number) => request<PromptDetail>(`/admin/prompts/${id}`),
+  adminCreatePrompt: (name: string, content: string) =>
+    request<PromptDetail>('/admin/prompts', {
+      method: 'POST',
+      body: JSON.stringify({ name, content }),
+    }),
+  aiPromptOptions: () => request<PromptOption[]>('/admin/prompts/options'),
   adminUpdatePrompt: (id: number, update: { name: string; content: string; active: boolean }) =>
     request<PromptDetail>(`/admin/prompts/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
   optimizePrompt: (id: number, model?: string) =>

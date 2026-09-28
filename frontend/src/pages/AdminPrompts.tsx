@@ -14,6 +14,10 @@ export default function AdminPrompts() {
   const [editTestResults, setEditTestResults] = useState<PromptEvaluation[] | null>(null)
   const [editOptimizing, setEditOptimizing] = useState(false)
   const [editSuggestion, setEditSuggestion] = useState<OptimizeSuggestion | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newContent, setNewContent] = useState('')
+  const [createBusy, setCreateBusy] = useState(false)
   const { notify } = useToast()
 
   useEffect(() => {
@@ -70,6 +74,28 @@ export default function AdminPrompts() {
     }
   }
 
+  const createPrompt = async () => {
+    if (createBusy) return
+    if (!newName.trim() || !newContent.trim()) {
+      setError('Name und Inhalt dürfen nicht leer sein')
+      return
+    }
+    setCreateBusy(true)
+    setError(null)
+    try {
+      const created = await api.adminCreatePrompt(newName.trim(), newContent.trim())
+      setPrompts(await api.adminPrompts())
+      setShowCreate(false)
+      setNewName('')
+      setNewContent('')
+      notify(`Master-Prompt ${created.name} v${created.version} angelegt`, 'success')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Prompt konnte nicht angelegt werden')
+    } finally {
+      setCreateBusy(false)
+    }
+  }
+
   const testPromptInEdit = async () => {
     if (!promptEdit || editTestBusy) return
     setEditTestBusy(true)
@@ -123,6 +149,17 @@ export default function AdminPrompts() {
             Aktivierung exklusiv — jede Änderung steht im Audit-Log.
           </>
         }
+        actions={
+          <button
+            onClick={() => {
+              setNewName('')
+              setNewContent('')
+              setShowCreate(true)
+            }}
+          >
+            Neuer Master-Prompt
+          </button>
+        }
       />
       {error && <div className="error">{error}</div>}
       <div className="table-scroll">
@@ -156,6 +193,45 @@ export default function AdminPrompts() {
           </tbody>
         </table>
       </div>
+
+      {showCreate && (
+        <Modal title="Neuer Master-Prompt" onClose={() => !createBusy && setShowCreate(false)}>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="new-prompt-name">Name (z. B. Arztbrief, Befund Kurz)</label>
+              <input
+                id="new-prompt-name"
+                value={newName}
+                maxLength={200}
+                onChange={(e) => setNewName(e.target.value)}
+                autoComplete="off"
+              />
+            </div>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label htmlFor="new-prompt-content">Inhalt (System-Prompt)</label>
+              <textarea
+                id="new-prompt-content"
+                rows={12}
+                value={newContent}
+                onChange={(e) => setNewContent(e.target.value)}
+                placeholder="Du bist eine unterstützende KI für eine Physiotherapie-Praxis …"
+              />
+            </div>
+          </div>
+          <p className="muted">
+            Wird als neue Version 1 angelegt (bei gleichem Namen als Folgeversion) und ist zunächst inaktiv —
+            Therapeuten wählen ihn danach pro Fall in der Generierung aus.
+          </p>
+          <div className="row" style={{ marginTop: 12 }}>
+            <button disabled={createBusy} onClick={() => void createPrompt()}>
+              {createBusy ? 'Wird angelegt …' : 'Master-Prompt anlegen'}
+            </button>
+            <button className="secondary" disabled={createBusy} onClick={() => setShowCreate(false)}>
+              Abbrechen
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {promptView && (
         <Modal title={`${promptView.name} v${promptView.version}`} onClose={() => setPromptView(null)}>

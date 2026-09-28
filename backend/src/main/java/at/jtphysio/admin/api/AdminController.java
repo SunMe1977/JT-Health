@@ -88,6 +88,27 @@ public class AdminController {
             .toList();
     }
 
+    /**
+     * Master-Prompt-Auswahl fuer die Dokumentations-Erstellung (Selectbox auf der
+     * Patientenseite). Bewusst nur Metadaten — niemals Prompt-Inhalte: Therapeuten
+     * duerfen die Vorlage waehlen (DOCUMENT_GENERATE_AI), aber nicht lesen
+     * (dazu braucht es AI_PROMPT_READ). Aktive Version zuerst.
+     */
+    @GetMapping("/prompts/options")
+    @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_GENERATE_AI)")
+    public List<PromptOption> promptOptions() {
+        return promptVersionRepository.findAll().stream()
+            .map(p -> new PromptOption(p.getId(), p.getName(), p.getVersion(), p.isActive(), p.label()))
+            .sorted((a, b) -> {
+                if (a.active() != b.active()) {
+                    return a.active() ? -1 : 1;
+                }
+                int byName = a.name().compareToIgnoreCase(b.name());
+                return byName != 0 ? byName : Integer.compare(a.version(), b.version());
+            })
+            .toList();
+    }
+
     @GetMapping("/prompts/{id}")
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_READ)")
     public PromptDetailEntry prompt(@PathVariable Long id) {
@@ -194,6 +215,9 @@ public class AdminController {
 
     public record PromptEntry(Long id, String name, int version, boolean active,
                               java.time.LocalDateTime createdAt) {
+    }
+
+    public record PromptOption(Long id, String name, int version, boolean active, String label) {
     }
 
     public record PromptDetailEntry(Long id, String name, int version, boolean active, String content,

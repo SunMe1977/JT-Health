@@ -234,6 +234,15 @@ export interface PromptEntry {
   active: boolean
 }
 
+/** Master-Prompt-Auswahl fuer die Generierung: Metadaten only, nie Inhalte. */
+export interface PromptOption {
+  id: number
+  name: string
+  version: number
+  active: boolean
+  label: string
+}
+
 export interface PromptDetail {
   id: number
   name: string

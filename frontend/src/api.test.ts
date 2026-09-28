@@ -95,6 +95,12 @@ describe('api URL- und Body-Bau', () => {
       sourceNotes: 'notizen',
       model: 'mymodel',
     })
+    fetchMock.mockClear()
+    await api.generateDocument(7, 'notizen', undefined, 42)
+    expect(JSON.parse((fetchMock.mock.calls[0][1]?.body as string) ?? '')).toEqual({
+      sourceNotes: 'notizen',
+      promptVersionId: 42,
+    })
   })
 
   it('wirft ApiError mit Server-Message bei 4xx', async () => {

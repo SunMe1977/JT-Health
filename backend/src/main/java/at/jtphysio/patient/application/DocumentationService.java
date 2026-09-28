@@ -78,12 +78,23 @@ public class DocumentationService {
      * der potenziell langsame Provider-Aufruf dazwischen.
      */
     public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes) {
-        return generate(organisationId, actor, patientId, sourceNotes, null);
+        return generate(organisationId, actor, patientId, sourceNotes, null, null);
     }
 
     public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes,
                              String model) {
-        GenerateContext ctx = tx.execute(status -> prepare(organisationId, patientId, sourceNotes));
+        return generate(organisationId, actor, patientId, sourceNotes, model, null);
+    }
+
+    /**
+     * Erzeugt den KI-Entwurf, optional mit explizit gewaehlter Master-Prompt-Version
+     * (Selectbox auf der Patientenseite). Ohne Auswahl gilt die aktive Version
+     * (Bestand). Unbekannte Versionen liefern 404 statt stillen Fallback.
+     */
+    public Document generate(Long organisationId, String actor, Long patientId, String sourceNotes,
+                             String model, Long promptVersionId) {
+        GenerateContext ctx = tx.execute(status -> prepare(organisationId, patientId, sourceNotes,
+            promptVersionId));
         if (ctx == null) {
             throw new IllegalStateException("Vorbereitung der KI-Erstellung fehlgeschlagen");
         }
@@ -116,10 +127,15 @@ public class DocumentationService {
         return tx.execute(status -> persist(organisationId, actor, patientId, ctx, result, fallback));
     }
 
-    private GenerateContext prepare(Long organisationId, Long patientId, String sourceNotes) {
+    private GenerateContext prepare(Long organisationId, Long patientId, String sourceNotes,
+                                      Long promptVersionId) {
         Patient patient = requirePatient(organisationId, patientId);
-        PromptInfo prompt = promptCatalog.findActive()
-            .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
+        PromptInfo prompt = promptVersionId != null
+            ? promptCatalog.findById(promptVersionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Prompt-Version nicht gefunden"))
+            : promptCatalog.findActive()
+                .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
         boolean externalConsent = patient.getOrganisation().isExternalAiConsent();
         String patientRef = pseudonymizer.patientReference(organisationId, patientId,
             patientName(patient), externalConsent);

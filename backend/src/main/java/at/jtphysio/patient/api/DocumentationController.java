@@ -41,7 +41,8 @@ public class DocumentationController {
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_GENERATE_AI)")
     public Document generate(@PathVariable Long patientId, @Valid @RequestBody GenerateRequest request) {
         return documentationService.generate(securityService.organisationId(),
-            securityService.username(), patientId, request.sourceNotes(), request.model());
+            securityService.username(), patientId, request.sourceNotes(), request.model(),
+            request.promptVersionId());
     }
 
     @PostMapping("/{documentId}/approve")
@@ -64,7 +65,8 @@ public class DocumentationController {
         @Size(max = 20000, message = "Behandlungsnotizen sind zu lang")
         String sourceNotes,
         @Size(max = 200, message = "Modellname ist zu lang")
-        String model) {
+        String model,
+        Long promptVersionId) {
     }
 
     public record ApproveRequest(
