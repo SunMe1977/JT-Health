@@ -5,6 +5,7 @@ import { hasPermission } from '../rolePermissions'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
+import { t, useT, LOCALES, getLang } from '../i18n'
 import DemoPlayer from '../DemoPlayer'
 import './Patient360.css'
 import { ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
@@ -24,9 +25,9 @@ const AppointmentChart = lazy(() =>
 
 function greeting(): string {
   const hour = new Date().getHours()
-  if (hour < 11) return 'Guten Morgen'
-  if (hour < 18) return 'Guten Tag'
-  return 'Guten Abend'
+  if (hour < 11) return t('dash.greet.morning')
+  if (hour < 18) return t('dash.greet.day')
+  return t('dash.greet.evening')
 }
 
 function isToday(value: string): boolean {
@@ -39,6 +40,7 @@ function isToday(value: string): boolean {
 
 export default function Dashboard() {
   const { user } = useAuth()
+  useT()
   const ability = defineAbilitiesFor(user)
   const canGenerate = ability.can('generate', 'Document')
   const canCreatePatient = hasPermission(user, 'PATIENT_CREATE')
@@ -122,13 +124,13 @@ export default function Dashboard() {
   const dashboardLoading = loadingSummary && !summary
   const hasDashboardError = Boolean(error || appointmentsError || draftsError || activityError)
   const sources: { label: string; ok: boolean }[] = [
-    { label: 'Praxisdaten', ok: !error },
-    { label: 'Termine', ok: !appointmentsError },
-    { label: 'KI-Entwürfe', ok: !draftsError },
-    { label: 'Aktivitäten', ok: !activityError },
+    { label: t('dash.sys.data'), ok: !error },
+    { label: t('dash.sys.appointments'), ok: !appointmentsError },
+    { label: t('dash.sys.drafts'), ok: !draftsError },
+    { label: t('dash.sys.activity'), ok: !activityError },
   ]
   const updatedLabel = updatedAt
-    ? new Date(updatedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    ? new Date(updatedAt).toLocaleTimeString(LOCALES[getLang()], { hour: '2-digit', minute: '2-digit' })
     : null
 
   return (
@@ -136,26 +138,25 @@ export default function Dashboard() {
       <section className="dashboard-hero" aria-labelledby="dashboard-title">
         <div className="dashboard-hero-copy">
           <span className="eyebrow">
-            <span className="pulse-dot" /> Praxisübersicht · Live
+            <span className="pulse-dot" /> {t('dash.eyebrow')}
           </span>
           <h1 id="dashboard-title">
-            {greeting()}
-            {user ? `, ${user.displayName}` : ''}.
+            {t('dash.title', { greeting: greeting(), name: user ? user.displayName : '' })}
           </h1>
-          <p>Alles Wesentliche für einen ruhigen, gut dokumentierten Praxistag.</p>
+          <p>{t('dash.subtitle')}</p>
           <div className="dashboard-date">
             <Icon name="calendar" size={14} />
-            {new Date().toLocaleDateString('de-DE', {
+            {new Date().toLocaleDateString(LOCALES[getLang()], {
               weekday: 'long',
               day: 'numeric',
               month: 'long',
               year: 'numeric',
             })}
-            {updatedLabel ? ` · Stand ${updatedLabel} Uhr` : ''}
+            {updatedLabel ? ` · ${t('dash.updatedAt', { time: updatedLabel })}` : ''}
           </div>
           <div className="row" style={{ marginTop: 10 }}>
             <button className="secondary" onClick={loadAll} disabled={dashboardLoading}>
-              {dashboardLoading ? 'Wird aktualisiert …' : 'Aktualisieren'}
+              {dashboardLoading ? t('dash.refreshing') : t('dash.refresh')}
             </button>
           </div>
         </div>
@@ -164,24 +165,26 @@ export default function Dashboard() {
             <Icon name="sparkles" size={20} />
           </div>
           <div>
-            <span className="eyebrow">Praxis-Puls</span>
+            <span className="eyebrow">{t('dash.pulse')}</span>
             <strong>
               {todayCount === 0
-                ? 'Bereit für den Tag'
-                : `${todayCount} ${todayCount === 1 ? 'Termin' : 'Termine'} heute`}
+                ? t('dash.ready')
+                : todayCount === 1
+                  ? t('dash.todayOne')
+                  : t('dash.todayMany', { n: todayCount })}
             </strong>
             <span className="pulse-caption" aria-live="polite">
               {dashboardLoading
-                ? 'Praxisdaten werden geladen …'
+                ? t('dash.loading')
                 : draftsError
-                  ? 'KI-Status derzeit nicht verfügbar'
+                  ? t('dash.aiDown')
                   : drafts.length === 0
-                    ? 'Keine offenen KI-Prüfungen'
-                    : `${drafts.length} Entwürfe warten auf dich`}
+                    ? t('dash.noDrafts')
+                    : t('dash.draftsOpen', { n: drafts.length })}
             </span>
           </div>
           <span className="pulse-status">
-            <span className="pulse-dot" /> {hasDashboardError ? 'Prüfen' : 'Stabil'}
+            <span className="pulse-dot" /> {hasDashboardError ? t('dash.check') : t('dash.stable')}
           </span>
         </div>
       </section>
@@ -201,51 +204,50 @@ export default function Dashboard() {
             {drafts.length > 0 ? (
               <>
                 <b>
-                  {drafts.length} {drafts.length === 1 ? 'Entwurf wartet' : 'Entwürfe warten'} auf fachliche
-                  Prüfung
+                  {drafts.length === 1 ? t('dash.att.draftsOne') : t('dash.att.drafts', { n: drafts.length })}
                 </b>
                 <div className="muted">
-                  Ältester Entwurf vom {oldestDraftAt ? formatDateTime(oldestDraftAt) : '–'} · Freigabe bleibt
-                  beim Menschen.
+                  {t('dash.att.human')}{' '}
+                  {t('dash.att.newest', { when: oldestDraftAt ? formatDateTime(oldestDraftAt) : '–' })}
                 </div>
               </>
             ) : todayCount > 0 ? (
               <>
                 <b>
-                  {todayCount} {todayCount === 1 ? 'Termin' : 'Termine'} heute
+                  {todayCount === 1 ? t('dash.att.todayOne') : t('dash.att.todayMany', { n: todayCount })}
                 </b>
-                <div className="muted">Dokumentation ist aktuell — der Tag kann kommen.</div>
+                <div className="muted">{t('dash.att.dayOk')}</div>
               </>
             ) : (
               <>
-                <b>Ruhiger Tag — keine offenen Aufgaben</b>
-                <div className="muted">Keine Entwürfe zur Prüfung, keine Termine heute.</div>
+                <b>{t('dash.att.calm')}</b>
+                <div className="muted">{t('dash.att.calmSub')}</div>
               </>
             )}
           </div>
           {drafts.length > 0 ? (
             <Link className="link-btn" to="/documents">
-              Jetzt prüfen →
+              {t('dash.att.reviewNow')}
             </Link>
           ) : (
             <Link className="link-btn" to="/appointments">
-              Termine ansehen →
+              {t('dash.att.viewDay')}
             </Link>
           )}
         </div>
       )}
-      <div className="card" style={{ marginBottom: 16 }} aria-label="Systemstatus">
+      <div className="card" style={{ marginBottom: 16 }} aria-label={t('dash.sys.title')}>
         <div className="patient-row">
           <b>
             <span className="dot" aria-hidden="true" />
-            Systemstatus:{' '}
+            {t('dash.sys.title')}:{' '}
             {appHealth === 'down'
-              ? 'Nicht verfügbar'
+              ? t('dash.sys.down')
               : hasDashboardError
-                ? 'Teilweise eingeschränkt'
-                : 'Alle Systeme betriebsbereit'}
+                ? t('dash.sys.degraded')
+                : t('dash.sys.ok')}
           </b>
-          {updatedLabel && <span className="muted">Stand {updatedLabel} Uhr</span>}
+          {updatedLabel && <span className="muted">{t('dash.updatedAt', { time: updatedLabel })}</span>}
         </div>
         <div className="row" style={{ marginTop: 8, gap: 16, flexWrap: 'wrap' }}>
           {sources.map((s) => (
@@ -255,7 +257,7 @@ export default function Dashboard() {
                 aria-hidden="true"
                 style={{ background: s.ok ? 'var(--success)' : 'var(--danger)' }}
               />{' '}
-              {s.label}: {s.ok ? 'OK' : 'gestört'}
+              {s.label}: {s.ok ? t('dash.sys.okShort') : t('dash.sys.broken')}
             </span>
           ))}
           <span className="muted" style={{ fontSize: 13 }}>
@@ -271,7 +273,8 @@ export default function Dashboard() {
                       : 'var(--warning)',
               }}
             />{' '}
-            Anwendung: {appHealth === 'up' ? 'Operational' : appHealth === 'down' ? 'Unavailable' : 'Warning'}
+            {t('dash.sys.app')}:{' '}
+            {appHealth === 'up' ? 'Operational' : appHealth === 'down' ? 'Unavailable' : 'Warning'}
           </span>
           <span className="muted" style={{ fontSize: 13 }}>
             <span
@@ -279,29 +282,29 @@ export default function Dashboard() {
               aria-hidden="true"
               style={{ background: error ? 'var(--danger)' : 'var(--success)' }}
             />{' '}
-            Datenbank: {error ? 'Unavailable' : 'Operational (über API geprüft)'}
+            {t('dash.sys.db')}: {error ? 'Unavailable' : t('dash.sys.dbOk')}
           </span>
           {apiVersion && (
             <span className="muted" style={{ fontSize: 13 }}>
-              Systemversion: {apiVersion}
+              {t('dash.sys.version')}: {apiVersion}
             </span>
           )}
           {updatedLabel && (
             <span className="muted" style={{ fontSize: 13 }}>
-              Letzte erfolgreiche Aktualisierung: {updatedLabel} Uhr
+              {t('dash.sys.lastSync')}: {updatedLabel}
             </span>
           )}
         </div>
       </div>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}
-      {loadingSummary && !summary && <Skeleton lines={4} label="Kennzahlen werden geladen" />}
+      {loadingSummary && !summary && <Skeleton lines={4} label={t('dash.loading')} />}
       {canGenerate && <DemoPlayer />}
       {showOnboarding && (
         <div className="card onboarding">
           <div className="patient-row">
             <b>
               <Icon name="sparkles" />
-              Erste Schritte in der Praxis
+              {t('dash.onboarding.title')}
             </b>
             <button
               className="secondary"
@@ -310,23 +313,21 @@ export default function Dashboard() {
                 setShowOnboarding(false)
               }}
             >
-              Ausblenden
+              {t('dash.onboarding.hide')}
             </button>
           </div>
           <ol>
             {canCreatePatient && (
               <li>
-                <Link to="/patients">Patient anlegen oder suchen</Link> – Stammdaten und Termine verwalten.
+                <Link to="/patients">{t('dash.onboarding.s1')}</Link> – {t('dash.onboarding.s1b')}
               </li>
             )}
-            {canGenerate && <li>Behandlungsnotizen erfassen und einen KI-Entwurf erstellen lassen.</li>}
+            {canGenerate && <li>{t('dash.onboarding.s2')}</li>}
             <li>
-              <Link to="/documents">Offene Entwürfe prüfen</Link> – fachliche Freigabe bleibt immer beim
-              Menschen.
+              <Link to="/documents">{t('dash.onboarding.s3')}</Link> – {t('dash.onboarding.s3b')}
             </li>
             <li>
-              <Link to="/appointments">Termine im Blick behalten</Link> – Wochenübersicht und anstehende
-              Besuche.
+              <Link to="/appointments">{t('dash.onboarding.s4')}</Link> – {t('dash.onboarding.s4b')}
             </li>
           </ol>
         </div>
@@ -336,61 +337,63 @@ export default function Dashboard() {
           <Link className="card stat" to="/patients" aria-label="Zu den Patienten">
             <h3>
               <Icon name="users" />
-              Patienten
+              {t('dash.stat.patients')}
             </h3>
             <div className="value">{summary.patients}</div>
             <span className="muted" style={{ fontSize: 12 }}>
-              in dieser Organisation
+              {t('dash.kpi.org')}
             </span>
-            <span className="stat-link-hint">Ansehen →</span>
+            <span className="stat-link-hint">{t('dash.view')}</span>
           </Link>
           <Link className="card stat" to="/appointments" aria-label="Zu den Terminen">
             <h3>
               <Icon name="calendar" />
-              Termine heute
+              {t('dash.stat.today')}
             </h3>
             <div className="value">{todayCount}</div>
             <span className="muted" style={{ fontSize: 12 }}>
-              {weekCount} in den nächsten 7 Tagen
+              {t('dash.kpi.week', { n: weekCount })}
             </span>
-            <span className="stat-link-hint">Ansehen →</span>
+            <span className="stat-link-hint">{t('dash.view')}</span>
           </Link>
           <Link className="card stat" to="/documents" aria-label="Zu den Dokumentationsentwürfen">
             <h3>
               <Icon name="doc" />
-              Dokumentationsentwürfe
+              {t('dash.stat.drafts')}
             </h3>
             <div className="value">{summary.openDocuments}</div>
             <span className="muted" style={{ fontSize: 12 }}>
               {summary.openDocuments === 0
-                ? 'nichts zu prüfen'
-                : `ältester vom ${oldestDraftAt ? formatDateTime(oldestDraftAt) : '–'}`}
+                ? t('dash.kpi.noneToReview')
+                : t('dash.kpi.oldest', { when: oldestDraftAt ? formatDateTime(oldestDraftAt) : '–' })}
             </span>
-            <span className="stat-link-hint">Prüfen →</span>
+            <span className="stat-link-hint">{t('dash.review')}</span>
           </Link>
           <Link className="card stat" to="/documents" aria-label="Zu den ausstehenden Freigaben">
             <h3>
               <Icon name="approval" />
-              Freigaben ausstehend
+              {t('dash.stat.approvals')}
             </h3>
             <div className="value">{summary.pendingApprovals}</div>
             <span className="muted" style={{ fontSize: 12 }}>
-              {summary.pendingApprovals === 0 ? 'alles freigegeben' : 'menschliche Prüfung nötig'}
+              {summary.pendingApprovals === 0 ? t('dash.kpi.allApproved') : t('dash.kpi.humanNeeded')}
             </span>
-            <span className="stat-link-hint">Freigeben →</span>
+            <span className="stat-link-hint">{t('dash.approve')}</span>
           </Link>
         </div>
       )}
       {summary && (
         <p className="status-line" aria-live="polite">
           <span className="dot" aria-hidden="true" />
-          AI-Status:{' '}
+          {t('dash.aiStatus')}{' '}
           {draftsError
-            ? 'derzeit nicht verfügbar'
+            ? t('dash.aiDown')
             : drafts.length === 0
-              ? 'keine offenen Entwürfe'
-              : `${drafts.length} ${drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} in fachlicher Prüfung`}
-          {updatedLabel ? ` · Stand ${updatedLabel} Uhr` : ''}
+              ? t('dash.aiNone')
+              : drafts.length === 1
+                ? t('dash.aiOne')
+                : t('dash.aiMany', { n: drafts.length })}
+          {updatedLabel ? ` · ${t('dash.updatedAt', { time: updatedLabel })}` : ''}
         </p>
       )}
       {summary && (
@@ -398,23 +401,23 @@ export default function Dashboard() {
           {canCreatePatient && (
             <Link className="link-btn" to="/patients">
               <Icon name="plus" size={14} />
-              Patient anlegen
+              {t('dash.actions.newPatient')}
             </Link>
           )}
           {canGenerate && drafts.length > 0 && (
             <Link className="link-btn" to="/documents">
               <Icon name="doc" size={14} />
-              Entwürfe prüfen ({drafts.length})
+              {t('dash.actions.review', { n: drafts.length })}
             </Link>
           )}
           <Link className="link-btn" to="/appointments">
             <Icon name="calendar" size={14} />
-            Alle Termine
+            {t('dash.actions.appointments')}
           </Link>
         </div>
       )}
 
-      <Suspense fallback={<Skeleton lines={3} label="Termine-Diagramm wird geladen" />}>
+      <Suspense fallback={<Skeleton lines={3} label={t('dash.chartLoading')} />}>
         <AppointmentChart appointments={appointments} />
       </Suspense>
 
@@ -425,16 +428,14 @@ export default function Dashboard() {
         <div className="card">
           <b>
             <Icon name="audit" />
-            Tagesablauf
+            {t('dash.day.title')}
           </b>
           <p className="muted" style={{ margin: '4px 0 8px' }}>
-            Termine und offene Prüfungen für den Praxistag – farblich nach Dringlichkeit.
+            {t('dash.day.subtitle')}
           </p>
           {appointmentsError && <ErrorPanel message={appointmentsError} onRetry={loadAll} />}
           {draftsError && <ErrorPanel message={draftsError} onRetry={loadAll} />}
-          {todayList.length === 0 && drafts.length === 0 && (
-            <p className="muted">Ruhiger Tag: weder Termine noch offene Entwürfe.</p>
-          )}
+          {todayList.length === 0 && drafts.length === 0 && <p className="muted">{t('dash.day.calm')}</p>}
           <ul className="timeline">
             {todayList
               .slice()
@@ -444,14 +445,14 @@ export default function Dashboard() {
                 return (
                   <li key={`t-${a.id}`}>
                     <span className="timeline-time">
-                      {new Date(a.occursAt).toLocaleTimeString('de-DE', {
+                      {new Date(a.occursAt).toLocaleTimeString(LOCALES[getLang()], {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
                     </span>
                     <div className="timeline-body">
                       <span className={`badge ${past ? 'approved' : 'pending'}`}>
-                        {past ? 'Erledigt' : 'Anstehend'}
+                        {past ? t('dash.day.done') : t('dash.day.upcoming')}
                       </span>
                       <span>
                         <Link to={`/patients/${a.patientId}`}>{a.patientName}</Link>
@@ -463,9 +464,9 @@ export default function Dashboard() {
               })}
             {drafts.slice(0, 5).map((d) => (
               <li key={`d-${d.id}`}>
-                <span className="timeline-time">Prüfung</span>
+                <span className="timeline-time">{t('dash.day.review')}</span>
                 <div className="timeline-body">
-                  <span className="badge pending">Freigabe offen</span>
+                  <span className="badge pending">{t('dash.day.pending')}</span>
                   <span>
                     <Link to={`/patients/${d.patientId}`}>{d.patientName}</Link>
                   </span>
@@ -475,11 +476,11 @@ export default function Dashboard() {
           </ul>
           <div className="row" style={{ marginTop: 10 }}>
             <Link className="link-btn" to="/appointments">
-              Alle Termine →
+              {t('dash.day.allAppointments')}
             </Link>
             {drafts.length > 0 && (
               <Link className="link-btn" to="/documents">
-                Alle Entwürfe →
+                {t('dash.day.allDrafts')}
               </Link>
             )}
           </div>
@@ -487,18 +488,18 @@ export default function Dashboard() {
         <div className="card">
           <b>
             <Icon name="calendar" />
-            Heute
+            {t('dash.today.title')}
           </b>
-          {todayList.length === 0 && <p className="muted">Heute keine Termine.</p>}
+          {todayList.length === 0 && <p className="muted">{t('dash.today.none')}</p>}
           {todayList.length > 0 && (
             <div className="table-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th>Zeit</th>
-                    <th>Patient</th>
-                    <th>Termin</th>
-                    <th>Status</th>
+                    <th>{t('dash.today.time')}</th>
+                    <th>{t('dash.today.patient')}</th>
+                    <th>{t('dash.today.reason')}</th>
+                    <th>{t('dash.today.status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -507,7 +508,7 @@ export default function Dashboard() {
                     return (
                       <tr key={a.id}>
                         <td>
-                          {new Date(a.occursAt).toLocaleTimeString('de-DE', {
+                          {new Date(a.occursAt).toLocaleTimeString(LOCALES[getLang()], {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
@@ -523,7 +524,7 @@ export default function Dashboard() {
                         <td className="muted">{a.reason ?? '–'}</td>
                         <td>
                           <span className={`badge ${past ? 'approved' : 'pending'}`}>
-                            {past ? 'Erledigt' : 'Offen'}
+                            {past ? t('dash.day.done') : t('dash.today.open')}
                           </span>
                         </td>
                       </tr>
@@ -535,17 +536,17 @@ export default function Dashboard() {
           )}
           <div className="row" style={{ marginTop: 10 }}>
             <Link className="link-btn" to="/appointments">
-              Alle Termine
+              {t('dash.actions.appointments')}
             </Link>
           </div>
         </div>
         <div className="card">
           <b>
             <Icon name="audit" />
-            Aktuelle Aktivitäten
+            {t('dash.activity.title')}
           </b>
           {activityError && <ErrorPanel message={activityError} onRetry={loadAll} />}
-          {recentActivity.length === 0 && <p className="muted">Keine aktuellen Aktivitäten.</p>}
+          {recentActivity.length === 0 && <p className="muted">{t('dash.activity.none')}</p>}
           {recentActivity.length > 0 && (
             <ul className="timeline">
               {recentActivity.map((entry, i) => {
@@ -575,7 +576,7 @@ export default function Dashboard() {
           )}
           <div className="row" style={{ marginTop: 10 }}>
             <Link className="link-btn" to={canReadAudit ? '/audit' : '/activity'}>
-              {canReadAudit ? 'Audit Log ansehen →' : 'Alle Aktivitäten →'}
+              {canReadAudit ? t('dash.activity.audit') : t('dash.activity.all')}
             </Link>
           </div>
         </div>

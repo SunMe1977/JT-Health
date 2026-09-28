@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Avatar, PageHeader } from '../ui'
+import { t, useT } from '../i18n'
 import type { AiConsent } from '../types'
 
 export default function AdminConsent() {
+  useT()
   const [consent, setConsent] = useState<AiConsent | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -32,7 +34,7 @@ export default function AdminConsent() {
       setConsent(updated)
       setSaved(true)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Speichern')
+      setError(e instanceof Error ? e.message : t('consent.saveError'))
     } finally {
       setSaving(false)
     }
@@ -40,11 +42,7 @@ export default function AdminConsent() {
 
   return (
     <>
-      <PageHeader
-        icon="shield"
-        title="Datenschutz & KI-Verarbeitung"
-        context="Einwilligung des Mandanten zur Verarbeitung durch externe KI-Provider."
-      />
+      <PageHeader icon="shield" title={t('consent.title')} context={t('consent.context')} />
       {error && (
         <div className="error" role="alert">
           {error}
@@ -53,10 +51,10 @@ export default function AdminConsent() {
       {saved && !error && (
         <p className="status-line" role="status">
           <span className="dot" aria-hidden="true" />
-          Einwilligung gespeichert.
+          {t('consent.saved')}
         </p>
       )}
-      {loading && <div className="muted">Einwilligungsstatus wird geladen …</div>}
+      {loading && <div className="muted">{t('consent.loading')}</div>}
       <div className="card" style={{ maxWidth: 600 }}>
         {consent ? (
           <>
@@ -65,7 +63,7 @@ export default function AdminConsent() {
               <div style={{ flex: 1 }}>
                 <p style={{ margin: '0 0 8px' }}>
                   <span className={`badge ${consent.externalAiConsent ? 'approved' : 'pending'}`}>
-                    {consent.externalAiConsent ? 'Externe KI freigegeben' : 'Nur Mock / lokal'}
+                    {consent.externalAiConsent ? t('consent.external') : t('consent.local')}
                   </span>
                 </p>
                 <label
@@ -79,12 +77,10 @@ export default function AdminConsent() {
                     aria-describedby="consent-hint"
                     style={{ width: 20, height: 20, accentColor: 'var(--primary)' }}
                   />
-                  Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
+                  {t('consent.label')}
                 </label>
                 <p id="consent-hint" className="muted" style={{ fontSize: 13 }}>
-                  {saving
-                    ? 'Speichert …'
-                    : 'Ohne Einwilligung bleibt der lokale Mock-Provider aktiv – es werden keine Daten an externe KI-Dienste gesendet.'}
+                  {saving ? t('consent.saving') : t('consent.hint')}
                 </p>
               </div>
             </div>
@@ -98,17 +94,17 @@ export default function AdminConsent() {
               }}
             >
               <div className="field">
-                <span className="field-label">Pseudonymisierungs-Modus</span>
+                <span className="field-label">{t('consent.pseudo')}</span>
                 <span style={{ color: 'var(--text)', fontWeight: 500 }}>{consent.pseudonymizationMode}</span>
               </div>
               <div className="field">
-                <span className="field-label">Hinweis Datenresidenz</span>
+                <span className="field-label">{t('consent.residency')}</span>
                 <span style={{ color: 'var(--text)', fontWeight: 500 }}>{consent.dataResidencyNote}</span>
               </div>
             </div>
           </>
         ) : (
-          !loading && <div className="muted">Keine Einstellungsdaten geladen.</div>
+          !loading && <div className="muted">{t('consent.noData')}</div>
         )}
       </div>
     </>

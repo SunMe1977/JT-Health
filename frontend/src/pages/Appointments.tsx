@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { formatDateTime } from '../format'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, PageHeader } from '../ui'
+import { LOCALES, getLang, t, useT } from '../i18n'
 import type { DashboardAppointment } from '../types'
 
 function startOfWeek(date: Date): Date {
@@ -24,6 +25,7 @@ function dayKey(date: Date): string {
 }
 
 export default function Appointments() {
+  useT()
   const [rows, setRows] = useState<DashboardAppointment[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -55,13 +57,13 @@ export default function Appointments() {
     return map
   }, [rows])
 
-  const weekLabel = `${weekDays[0].toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} – ${weekDays[6].toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}`
+  const weekLabel = `${weekDays[0].toLocaleDateString(LOCALES[getLang()], { day: '2-digit', month: '2-digit' })} – ${weekDays[6].toLocaleDateString(LOCALES[getLang()], { day: '2-digit', month: '2-digit', year: 'numeric' })}`
 
   return (
     <>
       <PageHeader
         icon="calendar"
-        title="Termine"
+        title={t('nav.appointments')}
         actions={
           <div className="view-toggle" role="tablist" aria-label="Ansicht">
             <button
@@ -70,7 +72,7 @@ export default function Appointments() {
               className={view === 'list' ? 'active' : ''}
               onClick={() => setView('list')}
             >
-              Liste
+              {t('appts.list')}
             </button>
             <button
               role="tab"
@@ -78,19 +80,19 @@ export default function Appointments() {
               className={view === 'week' ? 'active' : ''}
               onClick={() => setView('week')}
             >
-              Woche
+              {t('appts.week')}
             </button>
           </div>
         }
-        context="Anstehende Termine der nächsten 30 Tage – eigene Organisation."
+        context={t('appts.context')}
       />
       {error && <ErrorPanel message={error} onRetry={load} />}
-      {loading && <Skeleton lines={5} label="Termine werden geladen" />}
+      {loading && <Skeleton lines={5} label={t('appts.loading')} />}
       {!loading && rows.length === 0 && (
         <EmptyState
-          title="Keine anstehenden Termine"
-          hint="Sobald Termine angelegt werden, erscheinen sie hier und im Dashboard."
-          actionLabel="Zu den Patienten"
+          title={t('appts.emptyTitle')}
+          hint={t('appts.emptyHint')}
+          actionLabel={t('appts.toPatients')}
           actionTo="/patients"
           icon="calendar"
         />
@@ -100,10 +102,10 @@ export default function Appointments() {
           <table>
             <thead>
               <tr>
-                <th>Zeitpunkt</th>
-                <th>Patient</th>
-                <th>Grund</th>
-                <th>Status</th>
+                <th>{t('appts.col.time')}</th>
+                <th>{t('appts.col.patient')}</th>
+                <th>{t('appts.col.reason')}</th>
+                <th>{t('appts.col.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -122,7 +124,9 @@ export default function Appointments() {
                     </td>
                     <td className="muted">{a.reason ?? '–'}</td>
                     <td>
-                      <span className={`badge ${past ? 'approved' : 'pending'}`}>{past ? '✓' : 'Offen'}</span>
+                      <span className={`badge ${past ? 'approved' : 'pending'}`}>
+                        {past ? t('appts.done') : t('appts.open')}
+                      </span>
                     </td>
                   </tr>
                 )
@@ -135,14 +139,14 @@ export default function Appointments() {
         <>
           <div className="row" style={{ marginBottom: 12 }}>
             <button className="secondary" onClick={() => setWeekStart(addDays(weekStart, -7))}>
-              ← Vorwoche
+              {t('appts.prevWeek')}
             </button>
             <strong>{weekLabel}</strong>
             <button className="secondary" onClick={() => setWeekStart(addDays(weekStart, 7))}>
-              Nächste Woche →
+              {t('appts.nextWeek')}
             </button>
             <button className="secondary" onClick={() => setWeekStart(startOfWeek(new Date()))}>
-              Diese Woche
+              {t('appts.thisWeek')}
             </button>
           </div>
           <div className="cal-grid">
@@ -152,12 +156,16 @@ export default function Appointments() {
               return (
                 <div key={day.toISOString()} className={`cal-day${isToday ? ' today' : ''}`}>
                   <b>
-                    {day.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })}
+                    {day.toLocaleDateString(LOCALES[getLang()], {
+                      weekday: 'short',
+                      day: '2-digit',
+                      month: '2-digit',
+                    })}
                   </b>
                   {events.length === 0 && <span className="muted">–</span>}
                   {events.map((a) => (
                     <Link key={a.id} className="cal-event" to={`/patients/${a.patientId}`}>
-                      {new Date(a.occursAt).toLocaleTimeString('de-DE', {
+                      {new Date(a.occursAt).toLocaleTimeString(LOCALES[getLang()], {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}{' '}

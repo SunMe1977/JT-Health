@@ -63,7 +63,7 @@ describe('groupByCategory', () => {
 
   it('unbekannte Kategorie fällt ans Ende', () => {
     expect(categoryMeta('NEU').order).toBe(99)
-    expect(categoryMeta('AI').label).toBe('AI')
+    expect(categoryMeta('AI').label).toBe('KI')
   })
 })
 

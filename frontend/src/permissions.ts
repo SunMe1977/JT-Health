@@ -1,5 +1,6 @@
 import type { IconName } from './ui'
 import type { PermissionCatalogEntry, PermissionDetailEntry, PermissionSource, Role } from './types'
+import { t } from './i18n'
 
 /**
  * Zentrales UI-Modul für Permissions (Darstellung only, keine Security-Logik).
@@ -34,7 +35,9 @@ export const CATEGORY_ORDER: CategoryMeta[] = [
 const categoryMetaByKey = new Map(CATEGORY_ORDER.map((c) => [c.key, c]))
 
 export function categoryMeta(key: string): CategoryMeta {
-  return categoryMetaByKey.get(key) ?? { key, label: key, icon: 'shield' as IconName, order: 99 }
+  const base = categoryMetaByKey.get(key) ?? { key, label: key, icon: 'shield' as IconName, order: 99 }
+  const label = t(`cat.${key}`)
+  return { ...base, label: label === `cat.${key}` ? base.label : label }
 }
 
 /** Herkunft → Anzeige (Badge-Text + Ton). */

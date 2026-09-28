@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { normalizeLineBreaks } from './format'
+import { t, useT } from './i18n'
 
 /* ---------- Icons (inline SVG, dekorativ) ---------- */
 
@@ -200,6 +201,7 @@ let toastSeq = 1
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
+  useT()
 
   const notify = useCallback((message: string, kind: Toast['kind'] = 'info') => {
     const id = toastSeq++
@@ -234,7 +236,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <div className="toast-content">{toast.message}</div>
               <button
                 className="toast-close"
-                aria-label="Mitteilung schließen"
+                aria-label={t('ui.toast.close')}
                 onClick={() => setToasts((list) => list.filter((x) => x.id !== toast.id))}
               >
                 ×
@@ -261,6 +263,7 @@ export function Modal({
   const boxRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const previousFocus = useRef<HTMLElement | null>(null)
+  useT()
 
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null
@@ -304,7 +307,7 @@ export function Modal({
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={boxRef}>
         <div className="patient-row">
           <b id={titleId}>{title}</b>
-          <button className="secondary" aria-label="Dialog schließen" onClick={onClose}>
+          <button className="secondary" aria-label={t('ui.modal.close')} onClick={onClose}>
             ×
           </button>
         </div>
@@ -472,19 +475,25 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 
 /* ---------- Struktur-Check (KI-Herkunft sichtbar machen) ---------- */
 
-const CHECK_SECTIONS = ['Befund', 'Behandlung', 'Verlauf', 'Empfehlung']
-
 export function MarkerChecklist({ text }: { text: string | null | undefined }) {
+  useT()
   const hay = normalizeLineBreaks(text ?? '')
+  // Generated texts are German; the check accepts the German marker or its translation.
+  const sections = [
+    { canonical: 'Befund', label: t('ui.struct.befund') },
+    { canonical: 'Behandlung', label: t('ui.struct.behandlung') },
+    { canonical: 'Verlauf', label: t('ui.struct.verlauf') },
+    { canonical: 'Empfehlung', label: t('ui.struct.empfehlung') },
+  ]
   return (
     <div className="marker-check">
-      <b>Struktur-Check</b>
+      <b>{t('ui.struct.title')}</b>
       <ul>
-        {CHECK_SECTIONS.map((s) => {
-          const ok = hay.includes(s)
+        {sections.map((s) => {
+          const ok = hay.includes(s.canonical) || hay.includes(s.label)
           return (
-            <li key={s} className={ok ? 'ok' : 'missing'}>
-              <span aria-hidden="true">{ok ? '✓' : '○'}</span> {s}
+            <li key={s.canonical} className={ok ? 'ok' : 'missing'}>
+              <span aria-hidden="true">{ok ? '✓' : '○'}</span> {s.label}
             </li>
           )
         })}
@@ -497,12 +506,13 @@ export function MarkerChecklist({ text }: { text: string | null | undefined }) {
 
 export function DocCompare({ draft, source }: { draft: string; source: string }) {
   const [mode, setMode] = useState<'draft' | 'source' | 'split'>('draft')
+  useT()
   const cleanDraft = normalizeLineBreaks(draft)
   const cleanSource = normalizeLineBreaks(source)
   const modes = [
-    { key: 'draft', label: 'Entwurf', icon: 'doc' },
-    { key: 'source', label: 'Eingabe', icon: 'edit' },
-    { key: 'split', label: 'Vergleich', icon: 'search' },
+    { key: 'draft', label: t('ui.compare.draft'), icon: 'doc' },
+    { key: 'source', label: t('ui.compare.source'), icon: 'edit' },
+    { key: 'split', label: t('ui.compare.split'), icon: 'search' },
   ] as const
   const activeIndex = modes.findIndex((m) => m.key === mode)
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -518,7 +528,7 @@ export function DocCompare({ draft, source }: { draft: string; source: string })
       <div
         className="view-toggle"
         role="tablist"
-        aria-label="Ansicht"
+        aria-label={t('ui.compare.view')}
         style={{ margin: '10px 0' }}
         onKeyDown={onKeyDown}
       >
@@ -538,22 +548,22 @@ export function DocCompare({ draft, source }: { draft: string; source: string })
           </button>
         ))}
       </div>
-      <div id="doccompare-panel" role="tabpanel" aria-label="Dokumentenansicht">
+      <div id="doccompare-panel" role="tabpanel" aria-label={t('ui.compare.panel')}>
         {mode === 'draft' && <pre className="draft">{cleanDraft}</pre>}
         {mode === 'source' && (
           <>
-            <b>Eingabe</b>
+            <b>{t('ui.compare.source')}</b>
             <pre className="draft">{cleanSource}</pre>
           </>
         )}
         {mode === 'split' && (
           <div className="split">
             <div>
-              <b>Eingabe</b>
+              <b>{t('ui.compare.source')}</b>
               <pre className="draft">{cleanSource}</pre>
             </div>
             <div>
-              <b>Entwurf</b>
+              <b>{t('ui.compare.draft')}</b>
               <pre className="draft">{cleanDraft}</pre>
             </div>
           </div>
@@ -568,12 +578,13 @@ export function DocCompare({ draft, source }: { draft: string; source: string })
 export function ErrorPanel({
   message,
   onRetry,
-  retryLabel = 'Erneut versuchen',
+  retryLabel = t('shared.retry'),
 }: {
   message: string
   onRetry?: () => void
   retryLabel?: string
 }) {
+  useT()
   return (
     <div className="error" role="alert">
       {message}

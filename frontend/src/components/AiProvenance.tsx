@@ -1,5 +1,6 @@
 import { Icon } from '../ui'
 import { documentStatusLabel, formatDateTime } from '../format'
+import { t, useT } from '../i18n'
 import type { Document } from '../types'
 
 /**
@@ -13,19 +14,19 @@ import type { Document } from '../types'
 
 /** Compact one-line provenance for a generated document. */
 export function AiProvenanceLine({ doc }: { doc: Document }) {
+  useT()
   return (
     <span>
-      <span
-        className="badge action"
-        title="Dieser Inhalt wurde von einer KI erstellt und braucht eine menschliche Prüfung"
-      >
-        KI-generiert
+      <span className="badge action" title={t('wf.note')}>
+        {t('prov.badge')}
       </span>{' '}
       <span className="muted">
         {formatDateTime(doc.createdAt)} · {doc.aiProvider}/{doc.aiModel} · Prompt {doc.promptVersion ?? '–'} ·{' '}
         {documentStatusLabel(doc.status)}
-        {doc.status === 'APPROVED' && doc.approvedBy ? ` · geprüft von ${doc.approvedBy}` : ''}
-        {doc.status === 'DRAFT' ? ' · Prüfung ausstehend' : ''}
+        {doc.status === 'APPROVED' && doc.approvedBy
+          ? ` · ${t('prov.reviewedBy', { by: doc.approvedBy })}`
+          : ''}
+        {doc.status === 'DRAFT' ? ` · ${t('prov.pending')}` : ''}
       </span>
     </span>
   )
@@ -37,7 +38,11 @@ export function aiProvenanceSuffix(doc: {
   aiModel: string
   promptVersion: string | null
 }): string {
-  return `KI-generiert (${doc.aiProvider}/${doc.aiModel}) · Prompt ${doc.promptVersion ?? '–'}`
+  return t('prov.suffix', {
+    provider: doc.aiProvider,
+    model: doc.aiModel,
+    prompt: doc.promptVersion ?? '–',
+  })
 }
 
 export interface WorkflowStage {
@@ -57,12 +62,13 @@ export function AiWorkflowBanner({
   stage: number
   compact?: boolean
 }) {
+  useT()
   const steps = [
-    { label: 'KI-Entwurf erstellt', icon: 'sparkles' as const, human: false },
-    { label: 'Menschliche Prüfung', icon: 'search' as const, human: true },
-    { label: 'Bearbeitet / Übernommen / Abgelehnt', icon: 'edit' as const, human: true },
-    { label: 'Freigegeben', icon: 'approval' as const, human: true },
-    { label: 'Audit-Ereignis', icon: 'audit' as const, human: false },
+    { label: t('wf.s1'), icon: 'sparkles' as const, human: false },
+    { label: t('wf.s2'), icon: 'search' as const, human: true },
+    { label: t('wf.s3'), icon: 'edit' as const, human: true },
+    { label: t('wf.s4'), icon: 'approval' as const, human: true },
+    { label: t('wf.s5'), icon: 'audit' as const, human: false },
   ]
   return (
     <div>
@@ -82,17 +88,11 @@ export function AiWorkflowBanner({
             </span>
             <span className="gov-step-num">{i + 1}</span>
             <span>{s.label}</span>
-            {s.human && <span className="gov-human-tag">Mensch</span>}
+            {s.human && <span className="gov-human-tag">{t('wf.human')}</span>}
           </li>
         ))}
       </ol>
-      {!compact && (
-        <p className="gov-note">
-          Die KI erstellt ausschließlich Entwürfe — jede klinische Verwendung erfordert eine menschliche
-          Freigabe. Abgelehnte Entwürfe werden nie verwendet. Jeder Schritt wird als unveränderbares
-          Audit-Ereignis protokolliert. Autonome klinische Entscheidungen gibt es nicht.
-        </p>
-      )}
+      {!compact && <p className="gov-note">{t('wf.note')}</p>}
     </div>
   )
 }

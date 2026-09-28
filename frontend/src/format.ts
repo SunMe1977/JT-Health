@@ -1,8 +1,10 @@
+import { LOCALES, getLang, t } from './i18n'
+
 export function formatDateTime(value: string | null | undefined): string {
   if (!value) return '–'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString('de-DE', {
+  return date.toLocaleString(LOCALES[getLang()], {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -15,7 +17,7 @@ export function formatDate(value: string | null | undefined): string {
   if (!value) return '–'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString('de-DE')
+  return date.toLocaleDateString(LOCALES[getLang()])
 }
 
 export function todayLocal(): string {
@@ -25,17 +27,17 @@ export function todayLocal(): string {
 }
 
 const AUDIT_ACTION_LABELS: Record<string, string> = {
-  LOGIN: 'Login',
-  LOGIN_FAILED: 'Login fehlgeschlagen',
-  ACCESS_DENIED: 'Zugriff verweigert',
-  PATIENT_CREATED: 'Patient angelegt',
-  PATIENT_PURGED: 'Patientendaten gelöscht (Purge)',
-  AI_DOCUMENT_GENERATED: 'KI-Entwurf erstellt',
-  AI_FALLBACK_USED: 'KI-Fallback verwendet',
-  DOCUMENT_APPROVED: 'Freigegeben',
-  DOCUMENT_REJECTED: 'Abgelehnt',
-  COMMUNICATION_GENERATED: 'Patienteninfo erstellt',
-  COMMUNICATION_SENT: 'Patienteninfo versendet',
+  LOGIN: 'audit.LOGIN',
+  LOGIN_FAILED: 'audit.LOGIN_FAILED',
+  ACCESS_DENIED: 'audit.ACCESS_DENIED',
+  PATIENT_CREATED: 'audit.PATIENT_CREATED',
+  PATIENT_PURGED: 'audit.PATIENT_PURGED',
+  AI_DOCUMENT_GENERATED: 'audit.AI_DOCUMENT_GENERATED',
+  AI_FALLBACK_USED: 'audit.AI_FALLBACK_USED',
+  DOCUMENT_APPROVED: 'audit.DOCUMENT_APPROVED',
+  DOCUMENT_REJECTED: 'audit.DOCUMENT_REJECTED',
+  COMMUNICATION_GENERATED: 'audit.COMMUNICATION_GENERATED',
+  COMMUNICATION_SENT: 'audit.COMMUNICATION_SENT',
 }
 
 const AUDIT_ACTION_CLASS: Record<string, string> = {
@@ -57,7 +59,7 @@ export function auditActionLabel(action: string): string {
   const normalized = action
     .replace(/^GENERATE$/, 'AI_DOCUMENT_GENERATED')
     .replace(/^APPROVE$/, 'DOCUMENT_APPROVED')
-  if (AUDIT_ACTION_LABELS[normalized]) return AUDIT_ACTION_LABELS[normalized]
+  if (AUDIT_ACTION_LABELS[normalized]) return t(AUDIT_ACTION_LABELS[normalized])
   return normalized
     .toLowerCase()
     .replace(/_/g, ' ')
@@ -82,64 +84,54 @@ export interface AuditSentenceInput {
  * secondary information. Unknown actions fall back to the generic label.
  */
 export function auditSentence(e: AuditSentenceInput): string {
-  const patient = e.patientId != null ? ` (Patient #${e.patientId})` : ''
+  const id = e.entityId ?? e.patientId ?? '–'
+  const patient = e.patientId != null ? t('audit.patientRef', { id: e.patientId }) : ''
+  const vars = { actor: e.actor, id, patient }
   switch (e.action) {
     case 'LOGIN':
-      return `${e.actor} hat sich angemeldet`
     case 'LOGIN_FAILED':
-      return `Anmeldung fehlgeschlagen für ${e.actor}`
     case 'ACCESS_DENIED':
-      return `Zugriff verweigert für ${e.actor}`
     case 'PATIENT_CREATED':
-      return `${e.actor} hat Patient #${e.entityId ?? e.patientId ?? '–'} angelegt`
     case 'PATIENT_UPDATED':
-      return `${e.actor} hat Patient #${e.entityId ?? e.patientId ?? '–'} bearbeitet`
     case 'PATIENT_PURGED':
     case 'PATIENT_PURGE':
-      return `${e.actor} hat Patientendaten gelöscht (Patient #${e.entityId ?? e.patientId ?? '–'})`
     case 'AI_DOCUMENT_GENERATED':
-      return `${e.actor} hat einen KI-Entwurf erstellt${patient}`
     case 'AI_FALLBACK_USED':
-      return `KI-Fallback verwendet${patient} (Mock statt externem Provider)`
     case 'DOCUMENT_APPROVED':
-      return `${e.actor} hat Dokumentation #${e.entityId ?? '–'} freigegeben${patient}`
     case 'DOCUMENT_REJECTED':
-      return `${e.actor} hat Dokumentation #${e.entityId ?? '–'} abgelehnt${patient}`
     case 'COMMUNICATION_GENERATED':
-      return `${e.actor} hat Patienteninformation #${e.entityId ?? '–'} erstellt${patient}`
     case 'COMMUNICATION_SENT':
-      return `${e.actor} hat Patienteninformation #${e.entityId ?? '–'} versendet${patient}`
     case 'USER_CREATED':
-      return `${e.actor} hat einen Benutzer angelegt`
     case 'USER_ROLE_CHANGED':
-      return `${e.actor} hat eine Benutzerrolle geändert`
+    case 'CONSENT_UPDATED':
+    case 'AI_MODEL_CHANGED':
+      return t(`audit.s.${e.action === 'PATIENT_PURGE' ? 'PATIENT_PURGED' : e.action}`, vars)
     case 'USER_ENABLED':
     case 'USER_DISABLED':
-      return `${e.actor} hat einen Benutzerstatus geändert`
+    case 'USER_PASSWORD_CHANGED':
+    case 'USER_PASSWORD_RESET':
+      return t('audit.s.USER_STATUS', vars)
+    case 'USER_UPDATED':
     case 'USER_PERMISSION_GRANTED':
     case 'USER_PERMISSION_REVOKED':
-      return `${e.actor} hat eine Berechtigung geändert`
-    case 'CONSENT_UPDATED':
-      return `${e.actor} hat die KI-Einwilligung geändert`
-    case 'AI_MODEL_CHANGED':
-      return `${e.actor} hat das KI-Modell geändert`
+      return t('audit.s.USER_PERMISSION', vars)
     default:
       return `${e.actor}: ${auditActionLabel(e.action)}`
   }
 }
 
 const DOCUMENT_STATUS_LABELS: Record<string, string> = {
-  DRAFT: 'Entwurf',
-  APPROVED: 'Freigegeben',
-  REJECTED: 'Abgelehnt',
+  DRAFT: 'docstatus.DRAFT',
+  APPROVED: 'docstatus.APPROVED',
+  REJECTED: 'docstatus.REJECTED',
 }
 
 export function documentStatusLabel(status: string): string {
-  return DOCUMENT_STATUS_LABELS[status] ?? status
+  return DOCUMENT_STATUS_LABELS[status] ? t(DOCUMENT_STATUS_LABELS[status]) : status
 }
 
 export function documentStatusHint(status: string): string {
-  if (status === 'DRAFT') return 'Entwurf – fachliche Prüfung erforderlich'
+  if (status === 'DRAFT') return t('docstatus.hint')
   return documentStatusLabel(status)
 }
 

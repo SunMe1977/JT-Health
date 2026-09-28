@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { documentStatusLabel, formatDateTime } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
+import { t, useT } from '../i18n'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon, PageHeader } from '../ui'
 import type { OpenDocument } from '../types'
 
@@ -20,6 +21,7 @@ function statusBadge(status: string): string {
 }
 
 export default function Documents() {
+  useT()
   const [rows, setRows] = useState<OpenDocument[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -55,22 +57,21 @@ export default function Documents() {
     <>
       <PageHeader
         icon="doc"
-        title="AI Dokumentation"
+        title={t('nav.documents')}
         context={
           <>
             <span className="dot" aria-hidden="true" />
-            Offene KI-Entwürfe – fachliche Prüfung erforderlich. Freigegebene oder abgelehnte Dokumentationen
-            finden sich in der Patientenakte (Verlauf).
+            {t('docs.context')}
           </>
         }
       />
       {error && <ErrorPanel message={error} onRetry={load} />}
-      {loading && <Skeleton lines={4} label="Entwürfe werden geladen" />}
+      {loading && <Skeleton lines={4} label={t('docs.loading')} />}
       {!loading && rows.length === 0 && (
         <EmptyState
-          title="Keine offenen Entwürfe"
-          hint="Alle Dokumentationen sind freigegeben. Neue Entwürfe entstehen auf der Patientenseite."
-          actionLabel="Zu den Patienten"
+          title={t('docs.emptyTitle')}
+          hint={t('docs.emptyHint')}
+          actionLabel={t('appts.toPatients')}
           actionTo="/patients"
           icon="doc"
         />
@@ -79,23 +80,23 @@ export default function Documents() {
         <>
           <div className="filters">
             <div>
-              <label htmlFor="doc-search">Suche</label>
+              <label htmlFor="doc-search">{t('docs.search')}</label>
               <input
                 id="doc-search"
-                placeholder="Entwürfe durchsuchen …"
+                placeholder={t('docs.searchPh')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
             <div>
-              <label htmlFor="doc-status">Status</label>
+              <label htmlFor="doc-status">{t('docs.status')}</label>
               <select id="doc-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="ALL">Alle offenen</option>
-                <option value="DRAFT">Entwurf</option>
+                <option value="ALL">{t('docs.allOpen')}</option>
+                <option value="DRAFT">{t('docstatus.DRAFT')}</option>
               </select>
             </div>
           </div>
-          {visible.length === 0 && <div className="card muted">Keine Treffer für diese Filter.</div>}
+          {visible.length === 0 && <div className="card muted">{t('docs.noHit')}</div>}
           <div className="grid">
             {visible.map((d) => (
               <div className="card document-card" key={d.id}>
@@ -114,10 +115,10 @@ export default function Documents() {
                   <Link
                     className="link-btn"
                     to={`/patients/${d.patientId}`}
-                    aria-label={`Entwurf für ${d.patientName} prüfen`}
+                    aria-label={t('docs.reviewLabel', { name: d.patientName })}
                   >
                     <Icon name="doc" size={14} />
-                    Prüfen →
+                    {t('docs.review')}
                   </Link>
                 </div>
               </div>

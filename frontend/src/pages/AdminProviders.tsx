@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Icon, PageHeader } from '../ui'
+import { t, useT } from '../i18n'
 import type { AiModels, ProviderEntry } from '../types'
 
 export default function AdminProviders() {
+  useT()
   const [providers, setProviders] = useState<ProviderEntry[]>([])
   const [aiModels, setAiModels] = useState<AiModels | null>(null)
   const [selectedModel, setSelectedModel] = useState('')
@@ -40,31 +42,24 @@ export default function AdminProviders() {
 
   return (
     <>
-      <PageHeader
-        icon="sparkles"
-        title="AI-Provider"
-        context="Verfügbare KI-Anbieter und Standard-Modell für Dokumentation & Regression."
-      />
+      <PageHeader icon="sparkles" title={t('providers.title')} context={t('providers.context')} />
       {error && <div className="error">{error}</div>}
       {providers.find((p) => p.name === 'deepseek')?.warning && (
         <div className="error" role="alert">
           ⚠ DeepSeek: {providers.find((p) => p.name === 'deepseek')?.warning}
-          {providers.find((p) => p.name === 'deepseek')?.current &&
-            ' – DeepSeek ist aktuell als AI_PROVIDER ausgewaehlt.'}
+          {providers.find((p) => p.name === 'deepseek')?.current && ` – ${t('providers.deepseekSelected')}`}
         </div>
       )}
       {providers.find((p) => p.current) && (
         <p className="muted">
-          Aktiver Provider (AI_PROVIDER): <strong>{providers.find((p) => p.current)?.name}</strong>
+          {t('providers.activeProvider')} <strong>{providers.find((p) => p.current)?.name}</strong>
           {' · '}
-          Modell: {providers.find((p) => p.current)?.model ?? '–'}
+          {t('providers.model')} {providers.find((p) => p.current)?.model ?? '–'}
         </p>
       )}
       {aiModels && aiModels.models.length > 0 && providers.some((p) => p.name === 'kilo') && (
         <div className="card" style={{ marginBottom: 12 }}>
-          <label htmlFor="kilo-model-select">
-            Kilo-Modell (Auswahl für Dokumentation & Regression, sobald AI_PROVIDER=kilo)
-          </label>
+          <label htmlFor="kilo-model-select">{t('providers.kiloLabel')}</label>
           <select
             id="kilo-model-select"
             value={selectedModel}
@@ -77,7 +72,7 @@ export default function AdminProviders() {
             {aiModels.models.map((m) => (
               <option key={m} value={m}>
                 {m}
-                {m === aiModels.defaultModel ? ' (gespeichert)' : ''}
+                {m === aiModels.defaultModel ? ` ${t('providers.saved')}` : ''}
               </option>
             ))}
           </select>
@@ -88,18 +83,16 @@ export default function AdminProviders() {
               disabled={modelSaving || !selectedModel || selectedModel === aiModels.defaultModel}
             >
               <Icon name="check" size={15} />
-              {modelSaving ? 'Speichert …' : 'Modell speichern'}
+              {modelSaving ? t('providers.saving') : t('providers.saveModel')}
             </button>
-            {modelSaved && <span className="muted">Gespeichert ✓ (bleibt nach Reload erhalten)</span>}
+            {modelSaved && <span className="muted">{t('providers.savedOk')}</span>}
           </div>
           <p className="muted" style={{ marginBottom: 0 }}>
-            Konfigurierbar via KILO_MODELS (Komma-Liste, nur Free-Modelle) · Standard via KILO_MODEL (
-            {aiModels.defaultModel})
+            {t('providers.kiloNote', { model: aiModels.defaultModel })}
           </p>
           {selectedModel.startsWith('nvidia/') && (
             <p className="muted" style={{ marginBottom: 0 }}>
-              Hinweis: NVIDIA-Free-Modell (Trial) – Eingaben werden pseudonymisiert übertragen, keine
-              Klarnamen.
+              {t('providers.nvidiaNote')}
             </p>
           )}
         </div>
@@ -108,12 +101,12 @@ export default function AdminProviders() {
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Modell</th>
-              <th>Basis-URL</th>
-              <th>Aktiv</th>
-              <th>Ausgewaehlt</th>
-              <th>Hinweis</th>
+              <th>{t('providers.col.name')}</th>
+              <th>{t('providers.col.model')}</th>
+              <th>{t('providers.col.url')}</th>
+              <th>{t('providers.col.active')}</th>
+              <th>{t('providers.col.selected')}</th>
+              <th>{t('providers.col.note')}</th>
             </tr>
           </thead>
           <tbody>
@@ -122,8 +115,8 @@ export default function AdminProviders() {
                 <td>{p.name}</td>
                 <td>{p.model ?? '–'}</td>
                 <td>{p.baseUrl ?? '–'}</td>
-                <td>{p.active ? 'Ja' : 'Nein'}</td>
-                <td>{p.current ? 'Ja (AI_PROVIDER)' : '–'}</td>
+                <td>{p.active ? t('providers.yes') : t('providers.no')}</td>
+                <td>{p.current ? t('providers.yesProvider') : '–'}</td>
                 <td>
                   {p.warning ? (
                     <span className="badge rejected" title={p.warning}>

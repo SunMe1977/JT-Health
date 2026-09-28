@@ -5,6 +5,7 @@ import type {
   OpenDocument,
   TherapistAuditEntry,
 } from './types'
+import { t } from './i18n'
 
 /**
  * Workflow & Task Management — pure derivation layer (no backend task entity).
@@ -49,6 +50,35 @@ export const KIND_LABEL: Record<TaskKind, string> = {
   'send-comm': 'Kommunikation versenden',
   appointment: 'Termin',
   'overdue-appointment': 'Überfälliger Termin',
+}
+
+const STAGE_KEYS = [
+  'work.stage.created',
+  'work.stage.assigned',
+  'work.stage.inProgress',
+  'work.stage.review',
+  'work.stage.approved',
+  'work.stage.done',
+] as const
+
+const KIND_KEYS: Record<TaskKind, string> = {
+  'review-draft': 'work.kind.reviewDraft',
+  'rework-draft': 'work.kind.rework',
+  'verify-draft': 'work.kind.verify',
+  'review-comm': 'work.kind.reviewComm',
+  'send-comm': 'work.kind.sendComm',
+  appointment: 'work.kind.appointment',
+  'overdue-appointment': 'work.kind.overdueAppt',
+}
+
+/** Localized stage label for the UI (falls back to the German constant). */
+export function stageLabel(index: StageIndex): string {
+  return t(STAGE_KEYS[index] ?? 'work.stage.created')
+}
+
+/** Localized task-kind label for the UI. */
+export function kindLabel(kind: TaskKind): string {
+  return t(KIND_KEYS[kind])
 }
 
 export interface WorkTask {

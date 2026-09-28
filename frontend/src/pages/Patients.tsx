@@ -4,6 +4,7 @@ import { api } from '../api'
 import { hasPermission } from '../rolePermissions'
 import { useAuth } from '../auth'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon, PageHeader } from '../ui'
+import { t, useT } from '../i18n'
 import type { PatientContact, PatientSummary } from '../types'
 
 const PAGE_SIZE = 24
@@ -26,6 +27,7 @@ function hasContact(p: PatientSummary): boolean {
 
 export default function Patients() {
   const { user } = useAuth()
+  useT()
   const navigate = useNavigate()
   const canCreate = hasPermission(user, 'PATIENT_CREATE')
 
@@ -91,7 +93,7 @@ export default function Patients() {
       setContact(emptyContact())
       navigate(`/patients/${created.id}`)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Fehler beim Anlegen')
+      setError(e instanceof Error ? e.message : t('patients.createError'))
     } finally {
       setCreating(false)
     }
@@ -104,62 +106,56 @@ export default function Patients() {
     <>
       <PageHeader
         icon="users"
-        title="Patienten"
-        context="Synthetische Demo-Daten — keine echten Patientendaten."
+        title={t('nav.patients')}
+        context={t('patients.context')}
         actions={
           canCreate ? (
             <button onClick={() => setShowNew((v) => !v)} disabled={creating}>
               <Icon name="plus" size={15} />
-              Neuer Patient
+              {t('patients.new')}
             </button>
           ) : undefined
         }
       />
       {error && <ErrorPanel message={error} onRetry={() => load(page, query)} />}
-      {loading && <Skeleton lines={4} label="Patienten werden geladen" />}
+      {loading && <Skeleton lines={4} label={t('patients.loading')} />}
       {!loading && (
         <p className="muted" aria-live="polite">
-          {totalElements === 1 ? '1 Patient' : `${totalElements} Patienten`}
-          {searching ? ` für „${needle}“` : ' insgesamt'}
+          {totalElements === 1 ? t('patients.countOne') : t('patients.countMany', { n: totalElements })}
+          {searching ? ` ${t('patients.forQuery', { q: needle })}` : ` ${t('patients.total')}`}
         </p>
       )}
       {!loading && rows.length === 0 && (
         <EmptyState
-          title={
-            totalElements === 0 && !searching ? 'Keine Patienten vorhanden' : 'Keine Treffer für diese Suche'
-          }
-          hint={
-            totalElements === 0 && !searching && canCreate
-              ? 'Lege den ersten Patienten an, um zu starten.'
-              : undefined
-          }
-          actionLabel={totalElements === 0 && !searching && canCreate ? '+ Neuer Patient' : undefined}
+          title={totalElements === 0 && !searching ? t('patients.emptyNone') : t('patients.emptyNoHit')}
+          hint={totalElements === 0 && !searching && canCreate ? t('patients.emptyHint') : undefined}
+          actionLabel={totalElements === 0 && !searching && canCreate ? t('patients.newCta') : undefined}
           onAction={totalElements === 0 && !searching && canCreate ? () => setShowNew(true) : undefined}
           icon="users"
         />
       )}
       {showNew && (
         <div className="card" style={{ marginBottom: 16 }}>
-          <b>Neuer Patient</b>
+          <b>{t('patients.new')}</b>
           <div className="form-grid" style={{ marginTop: 12 }}>
             <div className="field">
               <label htmlFor="new-first">
-                Vorname <span className="required">*</span>
+                {t('person.firstName')} <span className="required">*</span>
               </label>
               <input
                 id="new-first"
-                placeholder="Vorname"
+                placeholder={t('person.firstName')}
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
               />
             </div>
             <div className="field">
               <label htmlFor="new-last">
-                Nachname <span className="required">*</span>
+                {t('person.lastName')} <span className="required">*</span>
               </label>
               <input
                 id="new-last"
-                placeholder="Nachname"
+                placeholder={t('person.lastName')}
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
               />
@@ -167,28 +163,28 @@ export default function Patients() {
           </div>
           <div className="form-grid" style={{ marginTop: 8 }}>
             <div className="field">
-              <label htmlFor="new-street">Straße und Hausnummer</label>
+              <label htmlFor="new-street">{t('contact.street')}</label>
               <input
                 id="new-street"
-                placeholder="Straße und Hausnummer"
+                placeholder={t('contact.street')}
                 value={contact.street ?? ''}
                 onChange={(e) => setContactField('street', e.target.value)}
               />
             </div>
             <div className="field" style={{ maxWidth: 140 }}>
-              <label htmlFor="new-zip">PLZ</label>
+              <label htmlFor="new-zip">{t('contact.zip')}</label>
               <input
                 id="new-zip"
-                placeholder="PLZ"
+                placeholder={t('contact.zip')}
                 value={contact.zipCode ?? ''}
                 onChange={(e) => setContactField('zipCode', e.target.value)}
               />
             </div>
             <div className="field">
-              <label htmlFor="new-city">Ort</label>
+              <label htmlFor="new-city">{t('contact.city')}</label>
               <input
                 id="new-city"
-                placeholder="Ort"
+                placeholder={t('contact.city')}
                 value={contact.city ?? ''}
                 onChange={(e) => setContactField('city', e.target.value)}
               />
@@ -196,26 +192,26 @@ export default function Patients() {
           </div>
           <div className="form-grid" style={{ marginTop: 8 }}>
             <div className="field">
-              <label htmlFor="new-phone">Telefon</label>
+              <label htmlFor="new-phone">{t('contact.phone')}</label>
               <input
                 id="new-phone"
-                placeholder="Telefon"
+                placeholder={t('contact.phone')}
                 value={contact.phone ?? ''}
                 onChange={(e) => setContactField('phone', e.target.value)}
               />
             </div>
             <div className="field">
-              <label htmlFor="new-email">E-Mail</label>
+              <label htmlFor="new-email">{t('contact.email')}</label>
               <input
                 id="new-email"
                 type="email"
-                placeholder="E-Mail"
+                placeholder={t('contact.email')}
                 value={contact.email ?? ''}
                 onChange={(e) => setContactField('email', e.target.value)}
               />
             </div>
             <div className="field">
-              <label htmlFor="new-birthdate">Geburtsdatum</label>
+              <label htmlFor="new-birthdate">{t('contact.birth')}</label>
               <input
                 id="new-birthdate"
                 type="date"
@@ -226,19 +222,19 @@ export default function Patients() {
           </div>
           <div className="form-grid" style={{ marginTop: 8 }}>
             <div className="field">
-              <label htmlFor="new-emergency-name">Notfallkontakt (Name)</label>
+              <label htmlFor="new-emergency-name">{t('contact.emName')}</label>
               <input
                 id="new-emergency-name"
-                placeholder="Notfallkontakt (Name)"
+                placeholder={t('contact.emName')}
                 value={contact.emergencyContactName ?? ''}
                 onChange={(e) => setContactField('emergencyContactName', e.target.value)}
               />
             </div>
             <div className="field">
-              <label htmlFor="new-emergency-phone">Notfallkontakt (Telefon)</label>
+              <label htmlFor="new-emergency-phone">{t('contact.emPhone')}</label>
               <input
                 id="new-emergency-phone"
-                placeholder="Notfallkontakt (Telefon)"
+                placeholder={t('contact.emPhone')}
                 value={contact.emergencyContactPhone ?? ''}
                 onChange={(e) => setContactField('emergencyContactPhone', e.target.value)}
               />
@@ -247,23 +243,23 @@ export default function Patients() {
           <div className="form-actions" style={{ marginTop: 12 }}>
             <button onClick={create} disabled={creating || !firstName.trim() || !lastName.trim()}>
               <Icon name="plus" size={15} />
-              {creating ? 'Wird angelegt …' : 'Anlegen'}
+              {creating ? t('patients.creating') : t('patients.create')}
             </button>
           </div>
           <p className="muted" style={{ marginBottom: 0, marginTop: 8 }}>
-            Alle Kontaktfelder sind optional und können später ergänzt werden.
+            {t('patients.contactOptional')}
           </p>
         </div>
       )}
       <div className="search">
         <label htmlFor="patient-search" className="sr-only">
-          Patienten suchen
+          {t('nav.patients')}
         </label>
         <div className="search-field">
           <Icon name="search" size={16} />
           <input
             id="patient-search"
-            placeholder="Patienten suchen …"
+            placeholder={t('patients.searchPh')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -291,11 +287,11 @@ export default function Patients() {
                 </span>
               )}
               <span className={`badge ${hasContact(p) ? 'approved' : 'pending'}`}>
-                {hasContact(p) ? 'Kontakt vorhanden' : 'Kontakt ergänzen'}
+                {hasContact(p) ? t('patients.hasContact') : t('patients.noContact')}
               </span>
               <div className="card-foot">
                 <Link className="link-btn" to={`/patients/${p.id}`}>
-                  Details →
+                  {t('patients.details')}
                 </Link>
               </div>
             </div>
@@ -305,17 +301,17 @@ export default function Patients() {
       {!loading && totalPages > 1 && (
         <div className="pager">
           <button className="secondary" disabled={page <= 0} onClick={() => load(page - 1, query)}>
-            ← Zurück
+            {t('shared.back')}
           </button>
           <span className="muted">
-            Seite {page + 1} von {totalPages} · {totalElements} Patienten
+            {t('patients.page', { page: page + 1, pages: totalPages, n: totalElements })}
           </span>
           <button
             className="secondary"
             disabled={page + 1 >= totalPages}
             onClick={() => load(page + 1, query)}
           >
-            Weiter →
+            {t('patients.next')}
           </button>
         </div>
       )}

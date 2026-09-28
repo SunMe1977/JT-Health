@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { api, onUnauthenticated } from './api'
+import { t } from './i18n'
 import type { LoginResponse } from './types'
 
 interface AuthContextValue {
@@ -52,7 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await api.logout()
       setUser(null)
     } catch (e) {
-      setLogoutError(e instanceof Error && e.message ? e.message : 'Abmeldung fehlgeschlagen')
+      setLogoutError(e instanceof Error && e.message ? e.message : t('auth.logoutFailed'))
     } finally {
       setLoggingOut(false)
     }

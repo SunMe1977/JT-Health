@@ -31,6 +31,7 @@ import type {
   UserContact,
   UserPermissionsDetail,
 } from './types'
+import { t } from './i18n'
 
 // Versionierte API-Basis (stabile v1): Der Backend-Filter leitet /api/v1/*
 // transparent auf die kanonischen Handler weiter; Antworten tragen
@@ -83,27 +84,27 @@ export class ApiError extends Error {
 function friendlyHttpMessage(status: number): string {
   switch (status) {
     case 400:
-      return 'Ungültige Eingabe. Bitte Angaben prüfen.'
+      return t('api.err.400')
     case 401:
-      return 'Sitzung abgelaufen. Bitte erneut anmelden.'
+      return t('api.err.401')
     case 403:
-      return 'Keine Berechtigung für diese Aktion.'
+      return t('api.err.403')
     case 404:
-      return 'Eintrag nicht gefunden.'
+      return t('api.err.404')
     case 409:
-      return 'Aktion nicht möglich – Status hat sich geändert. Bitte neu laden.'
+      return t('api.err.409')
     case 413:
-      return 'Eingabe zu groß. Bitte kleinere Datei wählen.'
+      return t('api.err.413')
     case 415:
-      return 'Dateiformat wird nicht unterstützt.'
+      return t('api.err.415')
     case 429:
-      return 'Zu viele Anfragen. Bitte kurz warten.'
+      return t('api.err.429')
     case 502:
-      return 'KI-Dienst derzeit nicht erreichbar. Bitte später erneut versuchen.'
+      return t('api.err.502')
     case 504:
-      return 'Anfrage hat zu lange gedauert. Bitte erneut versuchen.'
+      return t('api.err.504')
     default:
-      return status >= 500 ? 'Serverfehler. Bitte später erneut versuchen.' : `Fehler ${status}`
+      return status >= 500 ? t('api.err.500') : t('api.err.other', { status })
   }
 }
 

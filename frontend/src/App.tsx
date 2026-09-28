@@ -2,7 +2,6 @@ import { Fragment, Suspense, lazy, useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { defineAbilitiesFor } from './abilities'
 import { hasPermission } from './rolePermissions'
-import { roleLabel } from './api'
 import { useAuth } from './auth'
 import { Avatar, Icon } from './ui'
 import Forbidden from './pages/Forbidden'
@@ -19,6 +18,7 @@ import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { GlobalSearch } from './components/GlobalSearch'
 import { APP_SHORTCUTS, buildNavSectionsFromPermissions } from './appNav'
 import { reportError } from './observability'
+import { LANGS, getLang, setLang, t, useT } from './i18n'
 
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
 // Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
@@ -47,14 +47,15 @@ function RouteFallback() {
 }
 
 function NotFound() {
+  useT()
   return (
     <div className="card" role="alert" style={{ maxWidth: 560 }}>
-      <h2>Seite nicht gefunden</h2>
+      <h2>{t('app.notFound.title')}</h2>
       <p className="muted" style={{ marginBottom: 12 }}>
-        Diese Adresse gibt es in JT Health nicht. Bitte über die Navigation fortfahren.
+        {t('app.notFound.body')}
       </p>
       <Link className="link-btn" to="/">
-        ← Zum Dashboard
+        {t('app.notFound.home')}
       </Link>
     </div>
   )
@@ -70,6 +71,8 @@ function AppInner() {
 
   // Keyboard shortcuts
   useKeyboardShortcuts(APP_SHORTCUTS)
+  // Language subscription (nav labels + shell re-render on switch).
+  useT()
 
   const u = user!
   const ability = defineAbilitiesFor(u)
@@ -100,7 +103,7 @@ function AppInner() {
   return (
     <div className={`shell${navCollapsed ? ' nav-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''}`}>
       <a className="skip-link" href="#main-content">
-        Zum Inhalt springen
+        {t('app.skip')}
       </a>
       <aside className="sidebar" data-tour="sidebar">
         <div className="sidebar-brand">
@@ -109,7 +112,7 @@ function AppInner() {
           </span>
           <div className="brand-text">
             <b>JT Health</b>
-            <span>AI Practice Platform</span>
+            <span>{t('brand.sub')}</span>
           </div>
         </div>
         <nav aria-label="Hauptnavigation">
@@ -154,56 +157,77 @@ function AppInner() {
             <div className="sidebar-user-text">
               <b>{u.displayName}</b>
               <span>
-                {roleLabel(u.role)} · {u.organisation}
+                {t(`role.${u.role}`)} · {u.organisation}
               </span>
             </div>
           </div>
           <details className="profile-menu" data-tour="user-menu">
-            <summary>Profil & Konto</summary>
+            <summary>{t('app.profile')}</summary>
             <div className="muted" style={{ padding: '4px 8px' }}>
-              Angemeldet als {u.username} (Rolle: {roleLabel(u.role)})
+              {t('app.loggedInAs', { username: u.username, role: t(`role.${u.role}`) })}
             </div>
             <Link to="/settings">
               <Icon name="gear" size={13} />
-              Einstellungen
+              {t('nav.settings')}
             </Link>
           </details>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <label className="sr-only" htmlFor="language-select">
+              {t('app.language')}
+            </label>
+            <select
+              id="language-select"
+              value={getLang()}
+              onChange={(e) => setLang(e.target.value as Parameters<typeof setLang>[0])}
+              aria-label={t('app.language')}
+              style={{ minHeight: 36 }}
+            >
+              {LANGS.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
             <button
               className="secondary"
-              aria-label={`Aktuell: ${theme === 'system' ? 'System' : theme === 'dark' ? 'Dark' : 'Light'}. Klicken zum Wechseln.`}
+              aria-label={t('app.theme.current', { theme: t(`app.theme.${theme}`) })}
               onClick={() => setTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light')}
-              title={`Theme: ${theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System'}`}
+              title={t('app.theme.title', { theme: t(`app.theme.${theme}`) })}
               data-tour="theme-toggle"
             >
               <Icon name={theme === 'dark' ? 'sun' : theme === 'light' ? 'moon' : 'monitor'} size={15} />
               <span className="nav-label">
-                {theme === 'light' ? 'Dark Mode' : theme === 'dark' ? 'System Theme' : 'Light Mode'}
+                {theme === 'light'
+                  ? t('app.theme.toDark')
+                  : theme === 'dark'
+                    ? t('app.theme.toSystem')
+                    : t('app.theme.toLight')}
               </span>
             </button>
             <button
               className="secondary"
-              aria-label="Abmelden"
+              aria-label={t('app.logout')}
               onClick={() => void logout()}
               disabled={loggingOut}
             >
               <Icon name="logout" size={15} />
-              <span className="nav-label">{loggingOut ? 'Abmelden …' : 'Abmelden'}</span>
+              <span className="nav-label">{loggingOut ? t('app.loggingOut') : t('app.logout')}</span>
             </button>
           </div>
           <div className="muted" style={{ fontSize: 12, padding: '4px 8px' }}>
-            <Link to="/impressum">Impressum</Link> · <Link to="/datenschutz">Datenschutz</Link>
+            <Link to="/impressum">{t('app.imprint')}</Link> ·{' '}
+            <Link to="/datenschutz">{t('nav.consent')}</Link>
           </div>
           {logoutError && (
             <div className="error" role="alert">
-              {logoutError} Die Sitzung konnte nicht serverseitig beendet werden.
+              {logoutError} {t('app.sessionEndFailed')}
               <button
                 className="secondary"
                 style={{ marginLeft: 12 }}
                 onClick={() => void logout()}
                 disabled={loggingOut}
               >
-                {loggingOut ? 'Wird beendet …' : 'Erneut versuchen'}
+                {loggingOut ? t('app.loggingOut') : t('shared.retry')}
               </button>
             </div>
           )}
@@ -213,14 +237,14 @@ function AppInner() {
         <header className="topbar" role="banner">
           <button
             className="icon-btn desktop-nav-toggle"
-            aria-label={navCollapsed ? 'Navigation einblenden' : 'Navigation ausblenden'}
+            aria-label={navCollapsed ? t('app.nav.show') : t('app.nav.hide')}
             onClick={() => setNavCollapsed((v) => !v)}
           >
             <Icon name="menu" size={20} />
           </button>
           <button
             className="icon-btn mobile-nav-toggle"
-            aria-label={mobileNavOpen ? 'Navigation schließen' : 'Navigation öffnen'}
+            aria-label={mobileNavOpen ? t('app.nav.close') : t('app.nav.open')}
             aria-expanded={mobileNavOpen}
             onClick={() => setMobileNavOpen((v) => !v)}
           >
@@ -231,7 +255,7 @@ function AppInner() {
             <GlobalSearch />
           </div>
           <div className="userbox">
-            <span className="role">{roleLabel(u.role)}</span>
+            <span className="role">{t(`role.${u.role}`)}</span>
             <span className="muted">{u.displayName}</span>
           </div>
         </header>

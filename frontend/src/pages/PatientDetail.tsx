@@ -7,6 +7,7 @@ import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
+import { LOCALES, getLang, t, useT } from '../i18n'
 import type { Communication, Document, PatientContact, PatientDetail, PromptOption } from '../types'
 import './Patient360.css'
 
@@ -35,15 +36,15 @@ function DocBadges({ doc }: { doc: Document }) {
     <span className="p360-badges">
       {doc.status === 'DRAFT' && (
         <>
-          <span className="badge draft">Draft</span>
-          <span className="badge pending">Under Review</span>
+          <span className="badge draft">{t('docbadge.draft')}</span>
+          <span className="badge pending">{t('docbadge.review')}</span>
         </>
       )}
-      {doc.status === 'APPROVED' && <span className="badge approved">Approved</span>}
-      {doc.status === 'REJECTED' && <span className="badge rejected">Rejected</span>}
+      {doc.status === 'APPROVED' && <span className="badge approved">{t('docbadge.approved')}</span>}
+      {doc.status === 'REJECTED' && <span className="badge rejected">{t('docbadge.rejected')}</span>}
       {edited && (
-        <span className="badge action" title="Der freigegebene Text weicht vom KI-Entwurf ab">
-          Edited
+        <span className="badge action" title={t('docbadge.editedHint')}>
+          {t('docbadge.edited')}
         </span>
       )}
     </span>
@@ -54,21 +55,22 @@ type PatientTab = 'overview' | 'docs' | 'appointments' | 'comm' | 'history' | 'p
 
 const TAB_DEFS: {
   id: PatientTab
-  label: string
+  labelKey: string
   icon: 'home' | 'doc' | 'calendar' | 'chat' | 'audit' | 'shield'
 }[] = [
-  { id: 'overview', label: 'Übersicht', icon: 'home' },
-  { id: 'docs', label: 'Dokumentation', icon: 'doc' },
-  { id: 'appointments', label: 'Termine', icon: 'calendar' },
-  { id: 'comm', label: 'Kommunikation', icon: 'chat' },
-  { id: 'history', label: 'Verlauf', icon: 'audit' },
-  { id: 'permissions', label: 'Berechtigungen', icon: 'shield' },
+  { id: 'overview', labelKey: 'p360.tab.overview', icon: 'home' },
+  { id: 'docs', labelKey: 'p360.tab.docs', icon: 'doc' },
+  { id: 'appointments', labelKey: 'p360.tab.appointments', icon: 'calendar' },
+  { id: 'comm', labelKey: 'p360.tab.comm', icon: 'chat' },
+  { id: 'history', labelKey: 'p360.tab.history', icon: 'audit' },
+  { id: 'permissions', labelKey: 'p360.tab.permissions', icon: 'shield' },
 ]
 
 export default function PatientDetail() {
   const { id } = useParams()
   const patientId = Number(id)
   const { user } = useAuth()
+  useT()
   const ability = defineAbilitiesFor(user)
   const canGenerate = ability.can('generate', 'Document')
   const canWriteNotes = ability.can('create', 'Note')
@@ -119,7 +121,7 @@ export default function PatientDetail() {
         setLoadError(null)
       })
       .catch((e: unknown) => {
-        if (!isAbort(e)) setLoadError(messageOf(e, 'Patient konnte nicht geladen werden'))
+        if (!isAbort(e)) setLoadError(messageOf(e, t('p360.loadError')))
       })
     api
       .communications(patientId, signal)
@@ -200,7 +202,7 @@ export default function PatientDetail() {
         </div>
       )
     }
-    return <Skeleton lines={6} label="Patient wird geladen" />
+    return <Skeleton lines={6} label={t('p360.loading')} />
   }
 
   const generate = async () => {
@@ -217,7 +219,7 @@ export default function PatientDetail() {
       setNotesInput('')
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei der KI-Erstellung'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.docs.genError')))
     } finally {
       setGenerating(false)
     }
@@ -233,7 +235,7 @@ export default function PatientDetail() {
       setEditable(false)
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei Freigabe'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.docs.approveError')))
     } finally {
       setDocBusy(false)
     }
@@ -249,7 +251,7 @@ export default function PatientDetail() {
       setEditable(false)
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Ablehnen'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.docs.rejectError')))
     } finally {
       setDocBusy(false)
     }
@@ -265,7 +267,7 @@ export default function PatientDetail() {
       setAppointmentAt(todayLocal())
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Anlegen'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.appt.createError')))
     } finally {
       setAppointmentBusy(false)
     }
@@ -280,7 +282,7 @@ export default function PatientDetail() {
       setNewNote('')
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Speichern'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.notes.saveError')))
     } finally {
       setNoteBusy(false)
     }
@@ -304,7 +306,7 @@ export default function PatientDetail() {
       setCommBody(comm.body)
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Erstellen der Patienteninfo'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.comm.genError')))
     } finally {
       setCommBusy(false)
     }
@@ -334,7 +336,7 @@ export default function PatientDetail() {
       setCommBody(updated.body)
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler bei Freigabe der Patienteninfo'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.comm.approveError')))
     } finally {
       setCommBusy(false)
     }
@@ -351,14 +353,18 @@ export default function PatientDetail() {
       setActiveComm(null)
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, 'Fehler beim Versand'))
+      if (!isAbort(e)) setActionError(messageOf(e, t('p360.comm.sendError')))
     } finally {
       setCommBusy(false)
     }
   }
 
   const commStatusLabel = (status: Communication['status']) =>
-    status === 'DRAFT' ? 'Entwurf' : status === 'APPROVED' ? 'Freigegeben' : 'Versendet'
+    status === 'DRAFT'
+      ? t('p360.comm.st.draft')
+      : status === 'APPROVED'
+        ? t('p360.comm.st.approved')
+        : t('p360.comm.st.sent')
 
   const startContactEdit = () => {
     if (!detail) return
@@ -391,7 +397,7 @@ export default function PatientDetail() {
       setEditingContact(false)
       setContactDraft(null)
     } catch (e: unknown) {
-      setActionError(messageOf(e, 'Stammdaten konnten nicht gespeichert werden'))
+      setActionError(messageOf(e, t('p360.contact.saveError')))
     } finally {
       setContactBusy(false)
     }
@@ -433,8 +439,8 @@ export default function PatientDetail() {
     ...detail.appointments.map((a) => ({
       at: a.occursAt,
       badge: 'action' as const,
-      label: 'Termin',
-      text: `${a.reason ?? 'Termin'} · von ${a.createdBy ?? '–'}`,
+      label: t('p360.hist.appt'),
+      text: `${a.reason ?? t('p360.hist.appt')} · ${t('p360.docs.from', { by: a.createdBy ?? '–' })}`,
     })),
     ...detail.documents.map((d) => ({
       at: d.createdAt,
@@ -444,14 +450,14 @@ export default function PatientDetail() {
           : d.status === 'REJECTED'
             ? ('rejected' as const)
             : ('pending' as const),
-      label: `Dokumentation (${documentStatusLabel(d.status)})`,
-      text: `von ${d.createdBy ?? '–'}${d.approvedBy ? ` · freigegeben von ${d.approvedBy}` : ''} · ${aiProvenanceSuffix(d)}`,
+      label: t('p360.hist.doc', { status: documentStatusLabel(d.status) }),
+      text: `${t('p360.docs.from', { by: d.createdBy ?? '–' })}${d.approvedBy ? ` · ${t('p360.docs.approvedBy', { by: d.approvedBy })}` : ''} · ${aiProvenanceSuffix(d)}`,
     })),
     ...detail.notes.map((n) => ({
       at: n.createdAt,
       badge: 'action' as const,
-      label: 'Notiz',
-      text: `${n.body} · von ${n.author ?? '–'}`,
+      label: t('p360.hist.note'),
+      text: `${n.body} · ${t('p360.docs.from', { by: n.author ?? '–' })}`,
     })),
     ...comms.map((c) => ({
       at: c.createdAt,
@@ -461,7 +467,7 @@ export default function PatientDetail() {
           : c.status === 'APPROVED'
             ? ('pending' as const)
             : ('action' as const),
-      label: `Patienteninfo: ${c.subject} (${commStatusLabel(c.status)})`,
+      label: t('p360.hist.comm', { subject: c.subject, status: commStatusLabel(c.status) }),
       text: c.deliveryMethod,
     })),
   ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
@@ -469,12 +475,12 @@ export default function PatientDetail() {
   return (
     <>
       <Link className="back-link" to="/patients">
-        ← Patienten
+        ← {t('nav.patients')}
       </Link>
 
       {/* 360° hero: identity + live status badges */}
       <div className="card patient-header p360-hero" style={{ marginBottom: 12 }}>
-        <span className="p360-eyebrow">Patient 360° · Zentrale Arbeitsfläche</span>
+        <span className="p360-eyebrow">{t('p360.eyebrow')}</span>
         <div className="p360-hero-top" style={{ marginTop: 6 }}>
           <span className="avatar-row">
             <Avatar name={`${detail.firstName} ${detail.lastName}`} size={48} />
@@ -484,26 +490,30 @@ export default function PatientDetail() {
               </h2>
               <p className="muted" style={{ margin: 4, fontSize: 14 }}>
                 {detail.organisation}
-                {lastActivity ? ` · letzte Aktivität ${formatDateTime(lastActivity)}` : ''}
+                {lastActivity ? ` · ${t('p360.lastActivity', { when: formatDateTime(lastActivity) })}` : ''}
               </p>
             </div>
           </span>
           <span className="p360-badges" aria-label="Patientenstatus" style={{ marginLeft: 'auto' }}>
             {drafts.length > 0 ? (
               <span className="badge pending">
-                {drafts.length} {drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} · Under Review
+                {drafts.length === 1
+                  ? t('p360.draftsReviewOne')
+                  : t('p360.draftsReview', { n: drafts.length })}
               </span>
             ) : (
-              <span className="badge approved">Dokumentation aktuell</span>
+              <span className="badge approved">{t('p360.docsCurrent')}</span>
             )}
             {pendingComms.length > 0 && (
-              <span className="badge action">{pendingComms.length} Kommunikation offen</span>
+              <span className="badge action">{t('p360.commsOpen', { n: pendingComms.length })}</span>
             )}
             {nextAppt && (
-              <span className="badge action">Nächster Termin {formatDateTime(nextAppt.occursAt)}</span>
+              <span className="badge action">
+                {t('p360.nextAppt', { when: formatDateTime(nextAppt.occursAt) })}
+              </span>
             )}
             {rejectedDocs.length > 0 && (
-              <span className="badge rejected">{rejectedDocs.length} abgelehnt</span>
+              <span className="badge rejected">{t('p360.rejected', { n: rejectedDocs.length })}</span>
             )}
           </span>
         </div>
@@ -515,42 +525,51 @@ export default function PatientDetail() {
           <Icon name="approval" size={22} />
           <div style={{ flex: 1, minWidth: 220 }}>
             <b>
-              {drafts.length} {drafts.length === 1 ? 'KI-Entwurf wartet' : 'KI-Entwürfe warten'} auf fachliche
-              Prüfung
+              {drafts.length === 1
+                ? t('p360.att.reviewTitle')
+                : t('p360.att.reviewTitleMany', { n: drafts.length })}
             </b>
             <div className="muted">
-              Menschliche Freigabe erforderlich — kein Entwurf darf ohne Prüfung verwendet werden. Neuester
-              Entwurf:{' '}
-              {formatDateTime(
-                drafts
-                  .map((d) => d.createdAt)
-                  .sort()
-                  .slice(-1)[0],
-              )}
+              {t('p360.att.reviewSub')}{' '}
+              {t('p360.att.reviewNewest', {
+                when: formatDateTime(
+                  drafts
+                    .map((d) => d.createdAt)
+                    .sort()
+                    .slice(-1)[0],
+                ),
+              })}
             </div>
           </div>
           <button onClick={() => goTo('docs')}>
             <Icon name="doc" size={15} />
-            Jetzt prüfen
+            {t('p360.att.reviewNow')}
           </button>
         </div>
       ) : pendingComms.length > 0 ? (
         <div className="p360-attention p360-attention-info" role="status">
           <Icon name="chat" size={22} />
           <div style={{ flex: 1, minWidth: 220 }}>
-            <b>{pendingComms.length} Patienteninformation wartet auf Freigabe</b>
-            <div className="muted">Dokumentation ist aktuell — Kommunikation ist der nächste Schritt.</div>
+            <b>
+              {pendingComms.length === 1
+                ? t('p360.att.commTitle')
+                : t('p360.att.commTitleMany', { n: pendingComms.length })}
+            </b>
+            <div className="muted">{t('p360.att.commSub')}</div>
           </div>
-          <button onClick={() => goTo('comm')}>Ansehen</button>
+          <button onClick={() => goTo('comm')}>{t('p360.att.view')}</button>
         </div>
       ) : (
         <div className="p360-attention p360-attention-ok" role="status">
           <Icon name="check" size={22} />
           <div style={{ flex: 1, minWidth: 220 }}>
-            <b>Alles freigegeben — keine offenen Prüfungen</b>
+            <b>{t('p360.att.calmTitle')}</b>
             <div className="muted">
-              {approvedDocs.length} freigegebene Dokumentationen · {detail.notes.length} Notizen ·{' '}
-              {detail.appointments.length} Termine
+              {t('p360.att.calmSub', {
+                docs: approvedDocs.length,
+                notes: detail.notes.length,
+                appts: detail.appointments.length,
+              })}
             </div>
           </div>
         </div>
@@ -561,30 +580,30 @@ export default function PatientDetail() {
         {canGenerate && (
           <button className="secondary" onClick={() => goTo('docs', 'notes-input')}>
             <Icon name="sparkles" size={14} />
-            KI-Entwurf erstellen
+            {t('p360.act.gen')}
           </button>
         )}
         {drafts.length > 0 && canApproveDocs && (
           <button className="secondary" onClick={() => goTo('docs')}>
             <Icon name="approval" size={14} />
-            Prüfung öffnen ({drafts.length})
+            {t('p360.act.review', { n: drafts.length })}
           </button>
         )}
         {canWriteNotes && (
           <button className="secondary" onClick={() => goTo('overview', 'new-note')}>
             <Icon name="plus" size={14} />
-            Notiz anlegen
+            {t('p360.act.note')}
           </button>
         )}
         {canCreateAppointment && (
           <button className="secondary" onClick={() => goTo('appointments', 'appointment-at')}>
             <Icon name="calendar" size={14} />
-            Neuer Termin
+            {t('p360.act.newAppt')}
           </button>
         )}
         <button className="secondary" onClick={() => goTo('history')}>
           <Icon name="audit" size={14} />
-          Verlauf ansehen
+          {t('p360.act.history')}
         </button>
       </div>
 
@@ -598,29 +617,29 @@ export default function PatientDetail() {
       )}
 
       <div className="tabs" role="tablist" aria-label="Patientenbereiche">
-        {TAB_DEFS.map((t) => (
+        {TAB_DEFS.map((td) => (
           <button
-            key={t.id}
+            key={td.id}
             role="tab"
-            id={`patient-tab-${t.id}`}
-            aria-selected={tab === t.id}
+            id={`patient-tab-${td.id}`}
+            aria-selected={tab === td.id}
             aria-controls="patient-panel"
-            tabIndex={tab === t.id ? 0 : -1}
+            tabIndex={tab === td.id ? 0 : -1}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowRight') moveTab(t.id, 1)
-              if (e.key === 'ArrowLeft') moveTab(t.id, -1)
+              if (e.key === 'ArrowRight') moveTab(td.id, 1)
+              if (e.key === 'ArrowLeft') moveTab(td.id, -1)
             }}
-            className={tab === t.id ? 'active' : ''}
-            onClick={() => setTab(t.id)}
+            className={tab === td.id ? 'active' : ''}
+            onClick={() => setTab(td.id)}
           >
-            <Icon name={t.icon} size={14} />
-            {t.label}
-            {t.id === 'docs' && drafts.length > 0 && (
+            <Icon name={td.icon} size={14} />
+            {t(td.labelKey)}
+            {td.id === 'docs' && drafts.length > 0 && (
               <span className="badge pending" style={{ marginLeft: 6 }}>
                 {drafts.length}
               </span>
             )}
-            {t.id === 'comm' && pendingComms.length > 0 && (
+            {td.id === 'comm' && pendingComms.length > 0 && (
               <span className="badge action" style={{ marginLeft: 6 }}>
                 {pendingComms.length}
               </span>
@@ -632,26 +651,26 @@ export default function PatientDetail() {
       <div id="patient-panel" role="tabpanel" tabIndex={0}>
         {tab === 'overview' && (
           <>
-            <div className="p360-status-grid" aria-label="Aktueller Status">
+            <div className="p360-status-grid" aria-label={t('p360.status.drafts')}>
               <div className="p360-status-cell">
                 <div className="p360-num">{drafts.length}</div>
-                <div className="p360-cap">Entwürfe zur Prüfung</div>
+                <div className="p360-cap">{t('p360.status.drafts')}</div>
               </div>
               <div className="p360-status-cell">
                 <div className="p360-num">{approvedDocs.length}</div>
-                <div className="p360-cap">Freigegebene Dokumente</div>
+                <div className="p360-cap">{t('p360.status.approved')}</div>
               </div>
               <div className="p360-status-cell">
                 <div className="p360-num">{detail.notes.length}</div>
-                <div className="p360-cap">Notizen</div>
+                <div className="p360-cap">{t('p360.status.notes')}</div>
               </div>
               <div className="p360-status-cell">
                 <div className="p360-num">{upcomingAppointments.length}</div>
-                <div className="p360-cap">Anstehende Termine</div>
+                <div className="p360-cap">{t('p360.status.upcoming')}</div>
               </div>
               <div className="p360-status-cell">
                 <div className="p360-num">{comms.length}</div>
-                <div className="p360-cap">Kommunikationen</div>
+                <div className="p360-cap">{t('p360.status.comms')}</div>
               </div>
             </div>
 
@@ -659,19 +678,19 @@ export default function PatientDetail() {
               <div className="patient-row">
                 <b>
                   <Icon name="users" size={15} />
-                  Stammdaten
+                  {t('p360.contact.title')}
                 </b>
                 {canEditContact && !editingContact && (
                   <button className="secondary" onClick={startContactEdit}>
                     <Icon name="edit" size={14} />
-                    Bearbeiten
+                    {t('p360.contact.edit')}
                   </button>
                 )}
               </div>
               {!editingContact ? (
                 <dl className="meta-grid" style={{ marginTop: 10 }}>
                   <div>
-                    <dt>Adresse</dt>
+                    <dt>{t('contact.address')}</dt>
                     <dd>
                       {[detail.street, [detail.zipCode, detail.city].filter(Boolean).join(' ')]
                         .filter((v) => v != null && v !== '')
@@ -680,19 +699,19 @@ export default function PatientDetail() {
                     </dd>
                   </div>
                   <div>
-                    <dt>Telefon</dt>
+                    <dt>{t('contact.phone')}</dt>
                     <dd>{detail.phone ?? '–'}</dd>
                   </div>
                   <div>
-                    <dt>E-Mail</dt>
+                    <dt>{t('contact.email')}</dt>
                     <dd>{detail.email ?? '–'}</dd>
                   </div>
                   <div>
-                    <dt>Geburtsdatum</dt>
+                    <dt>{t('contact.birth')}</dt>
                     <dd>{detail.birthDate ? formatDate(detail.birthDate) : '–'}</dd>
                   </div>
                   <div>
-                    <dt>Notfallkontakt</dt>
+                    <dt>{t('contact.emName')}</dt>
                     <dd>
                       {detail.emergencyContactName ?? '–'}
                       {detail.emergencyContactPhone ? ` · ${detail.emergencyContactPhone}` : ''}
@@ -704,7 +723,7 @@ export default function PatientDetail() {
                   <>
                     <div className="row" style={{ marginTop: 10 }}>
                       <div>
-                        <label htmlFor="contact-street">Straße und Hausnummer</label>
+                        <label htmlFor="contact-street">{t('contact.street')}</label>
                         <input
                           id="contact-street"
                           value={contactDraft.street ?? ''}
@@ -712,7 +731,7 @@ export default function PatientDetail() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-zip">PLZ</label>
+                        <label htmlFor="contact-zip">{t('contact.zip')}</label>
                         <input
                           id="contact-zip"
                           value={contactDraft.zipCode ?? ''}
@@ -720,7 +739,7 @@ export default function PatientDetail() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-city">Ort</label>
+                        <label htmlFor="contact-city">{t('contact.city')}</label>
                         <input
                           id="contact-city"
                           value={contactDraft.city ?? ''}
@@ -728,7 +747,7 @@ export default function PatientDetail() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-country">Land</label>
+                        <label htmlFor="contact-country">{t('contact.country')}</label>
                         <input
                           id="contact-country"
                           value={contactDraft.country ?? ''}
@@ -738,7 +757,7 @@ export default function PatientDetail() {
                     </div>
                     <div className="row" style={{ marginTop: 8 }}>
                       <div>
-                        <label htmlFor="contact-phone">Telefon</label>
+                        <label htmlFor="contact-phone">{t('contact.phone')}</label>
                         <input
                           id="contact-phone"
                           value={contactDraft.phone ?? ''}
@@ -746,7 +765,7 @@ export default function PatientDetail() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-email">E-Mail</label>
+                        <label htmlFor="contact-email">{t('contact.email')}</label>
                         <input
                           id="contact-email"
                           type="email"
@@ -755,7 +774,7 @@ export default function PatientDetail() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-birthdate">Geburtsdatum</label>
+                        <label htmlFor="contact-birthdate">{t('contact.birth')}</label>
                         <input
                           id="contact-birthdate"
                           type="date"
@@ -766,7 +785,7 @@ export default function PatientDetail() {
                     </div>
                     <div className="row" style={{ marginTop: 8 }}>
                       <div>
-                        <label htmlFor="contact-emergency-name">Notfallkontakt (Name)</label>
+                        <label htmlFor="contact-emergency-name">{t('contact.emName')}</label>
                         <input
                           id="contact-emergency-name"
                           value={contactDraft.emergencyContactName ?? ''}
@@ -774,7 +793,7 @@ export default function PatientDetail() {
                         />
                       </div>
                       <div>
-                        <label htmlFor="contact-emergency-phone">Notfallkontakt (Telefon)</label>
+                        <label htmlFor="contact-emergency-phone">{t('contact.emPhone')}</label>
                         <input
                           id="contact-emergency-phone"
                           value={contactDraft.emergencyContactPhone ?? ''}
@@ -784,7 +803,7 @@ export default function PatientDetail() {
                     </div>
                     <div className="row" style={{ marginTop: 12 }}>
                       <button disabled={contactBusy} onClick={() => void saveContact()}>
-                        {contactBusy ? 'Speichert …' : 'Speichern'}
+                        {contactBusy ? t('p360.contact.saving') : t('p360.contact.save')}
                       </button>
                       <button
                         className="secondary"
@@ -794,7 +813,7 @@ export default function PatientDetail() {
                           setContactDraft(null)
                         }}
                       >
-                        Abbrechen
+                        {t('p360.contact.cancel')}
                       </button>
                     </div>
                   </>
@@ -804,29 +823,34 @@ export default function PatientDetail() {
 
             {(detail.emergencyContactName || drafts.length > 0 || pendingComms.length > 0) && (
               <div className="p360-important" role="note" aria-label="Wichtige Informationen">
-                <b>Wichtig</b>
+                <b>{t('p360.important')}</b>
                 <ul className="p360-cap-list" style={{ marginTop: 4 }}>
                   {detail.emergencyContactName && (
                     <li>
-                      Notfallkontakt: {detail.emergencyContactName}
-                      {detail.emergencyContactPhone ? ` (${detail.emergencyContactPhone})` : ''}
+                      {t('p360.important.emergency', {
+                        name:
+                          detail.emergencyContactPhone != null && detail.emergencyContactPhone !== ''
+                            ? `${detail.emergencyContactName} (${detail.emergencyContactPhone})`
+                            : (detail.emergencyContactName ?? ''),
+                      })}
                     </li>
                   )}
                   {drafts.length > 0 && (
                     <li>
-                      {drafts.length} {drafts.length === 1 ? 'Entwurf wartet' : 'Entwürfe warten'} auf
-                      fachliche Prüfung —{' '}
+                      {drafts.length === 1
+                        ? t('p360.important.draftOne')
+                        : t('p360.important.drafts', { n: drafts.length })}{' '}
                       <button
                         className="secondary"
                         style={{ minHeight: 28, padding: '2px 10px', fontSize: 12 }}
                         onClick={() => goTo('docs')}
                       >
-                        Prüfen
+                        {t('p360.important.check')}
                       </button>
                     </li>
                   )}
                   {pendingComms.length > 0 && (
-                    <li>{pendingComms.length} Patienteninformationen warten auf Freigabe.</li>
+                    <li>{t('p360.important.comms', { n: pendingComms.length })}</li>
                   )}
                 </ul>
               </div>
@@ -834,10 +858,10 @@ export default function PatientDetail() {
 
             <h3 className="section-title">
               <Icon name="audit" size={15} />
-              Letzte Aktivität
+              {t('p360.recent.title')}
             </h3>
             <div className="card">
-              {recentEvents.length === 0 && <p className="muted">Noch keine Aktivität vorhanden.</p>}
+              {recentEvents.length === 0 && <p className="muted">{t('p360.recent.none')}</p>}
               {recentEvents.length > 0 && (
                 <ul className="timeline">
                   {recentEvents.slice(0, 6).map((e, i) => (
@@ -853,17 +877,17 @@ export default function PatientDetail() {
               )}
               {recentEvents.length > 6 && (
                 <button className="secondary" onClick={() => goTo('history')}>
-                  Vollständigen Verlauf ansehen ({recentEvents.length})
+                  {t('p360.recent.all', { n: recentEvents.length })}
                 </button>
               )}
             </div>
 
             <h3 className="section-title">
               <Icon name="edit" size={15} />
-              Notizen
+              {t('p360.notes.title')}
             </h3>
             <div className="card">
-              {detail.notes.length === 0 && <p className="muted">Keine Notizen vorhanden.</p>}
+              {detail.notes.length === 0 && <p className="muted">{t('p360.notes.none')}</p>}
               {detail.notes.map((n) => (
                 <div key={n.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
                   <p style={{ margin: 0 }}>{n.body}</p>
@@ -875,19 +899,19 @@ export default function PatientDetail() {
               {canWriteNotes && (
                 <>
                   <label htmlFor="new-note" className="sr-only">
-                    Neue Notiz
+                    {t('p360.notes.new')}
                   </label>
                   <textarea
                     id="new-note"
                     style={{ marginTop: 12 }}
-                    placeholder="Neue Notiz …"
+                    placeholder={t('p360.notes.ph')}
                     value={newNote}
                     onChange={(e) => setNewNote(e.target.value)}
                   />
                   <div className="row" style={{ marginTop: 8 }}>
                     <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
                       <Icon name="plus" size={15} />
-                      Notiz speichern
+                      {t('p360.notes.save')}
                     </button>
                   </div>
                 </>
@@ -902,19 +926,19 @@ export default function PatientDetail() {
               <div className="card ai-gen-card">
                 <b>
                   <span className="dot" aria-hidden="true" />
-                  KI-Dokumentation
+                  {t('p360.docs.genTitle')}
                 </b>
-                <label htmlFor="notes-input">Behandlungsnotizen (Eingabe)</label>
+                <label htmlFor="notes-input">{t('p360.docs.input')}</label>
                 <textarea
                   id="notes-input"
-                  placeholder="z. B.: Patient klagt über Schmerzen im Knie beim Treppensteigen. Heute Mobilisation und Kräftigung durchgeführt …"
+                  placeholder={t('p360.docs.inputPh')}
                   value={notesInput}
                   onChange={(e) => setNotesInput(e.target.value)}
                 />
                 {promptOptions.length > 0 && (
                   <>
                     <label htmlFor="prompt-select" style={{ marginTop: 10 }}>
-                      Master-Prompt (Vorlage für diesen Fall)
+                      {t('p360.docs.promptLabel')}
                     </label>
                     <select
                       id="prompt-select"
@@ -927,7 +951,7 @@ export default function PatientDetail() {
                       {promptOptions.map((o) => (
                         <option key={o.id} value={o.id}>
                           {o.label}
-                          {o.active ? ' (Standard)' : ''}
+                          {o.active ? ` ${t('p360.docs.promptDefault')}` : ''}
                         </option>
                       ))}
                     </select>
@@ -936,18 +960,15 @@ export default function PatientDetail() {
                 <div className="row" style={{ marginTop: 10 }}>
                   <button onClick={generate} disabled={generating || !notesInput.trim()}>
                     <Icon name="sparkles" size={15} />
-                    {generating ? 'Entwurf wird erstellt …' : 'Dokumentationsentwurf erstellen'}
+                    {generating ? t('p360.docs.generating') : t('p360.docs.create')}
                   </button>
                 </div>
-                <div className="hint-bar">
-                  KI erstellt nur Entwürfe – fachliche Prüfung erforderlich. Die Freigabe bleibt bei
-                  Therapeut/Admin (Human-in-the-loop).
-                </div>
+                <div className="hint-bar">{t('p360.docs.hint')}</div>
                 <ol className="process-steps" aria-label="Ablauf der KI-Dokumentation">
-                  <li>1 · Eingabe</li>
-                  <li>2 · KI-Entwurf</li>
-                  <li className="human">3 · Fachprüfung – Verantwortung bleibt beim Menschen</li>
-                  <li>4 · Freigabe</li>
+                  <li>{t('p360.docs.step1')}</li>
+                  <li>{t('p360.docs.step2')}</li>
+                  <li className="human">{t('p360.docs.step3')}</li>
+                  <li>{t('p360.docs.step4')}</li>
                 </ol>
               </div>
             )}
@@ -955,16 +976,19 @@ export default function PatientDetail() {
             {activeDoc && canGenerate && (
               <div className="card" style={{ marginTop: 16, borderColor: 'var(--primary)' }}>
                 <div className="patient-row">
-                  <b>Strukturierter Entwurf</b>
-                  <span className="badge action">KI-generiert</span>
+                  <b>{t('p360.docs.activeTitle')}</b>
+                  <span className="badge action">{t('prov.badge')}</span>
                 </div>
                 <MarkerChecklist text={activeDoc.content ?? activeDoc.aiDraft} />
                 <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-                  Erstellt: {formatDateTime(activeDoc.createdAt)} · von {activeDoc.createdBy ?? '–'} ·{' '}
-                  {aiProvenanceSuffix(activeDoc)}
+                  {t('p360.docs.createdBy', {
+                    when: formatDateTime(activeDoc.createdAt),
+                    by: activeDoc.createdBy ?? '–',
+                  })}{' '}
+                  · {aiProvenanceSuffix(activeDoc)}
                 </div>
                 <textarea
-                  aria-label="Entwurfstext"
+                  aria-label={t('p360.docs.draftText')}
                   readOnly={!editable}
                   style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
                   value={activeDoc.content ?? activeDoc.aiDraft}
@@ -976,15 +1000,15 @@ export default function PatientDetail() {
                     onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
                   >
                     <Icon name="check" size={15} />
-                    Freigeben
+                    {t('p360.docs.approve')}
                   </button>
                   <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
                     <Icon name="edit" size={15} />
-                    Bearbeiten
+                    {t('p360.docs.edit')}
                   </button>
                   <button className="danger" disabled={docBusy} onClick={() => setRejectingDoc(activeDoc)}>
                     <Icon name="x" size={15} />
-                    Ablehnen
+                    {t('p360.docs.reject')}
                   </button>
                 </div>
               </div>
@@ -992,9 +1016,9 @@ export default function PatientDetail() {
 
             <h3 className="section-title">
               <Icon name="approval" size={15} />
-              Zur Prüfung ({drafts.length})
+              {t('p360.docs.reviewTitle', { n: drafts.length })}
             </h3>
-            {drafts.length === 0 && <div className="card muted">Keine Entwürfe zur Prüfung.</div>}
+            {drafts.length === 0 && <div className="card muted">{t('p360.docs.noDrafts')}</div>}
             <div className="grid">
               {drafts.map((doc) => (
                 <DocCard
@@ -1012,9 +1036,9 @@ export default function PatientDetail() {
 
             <h3 className="section-title">
               <Icon name="doc" size={15} />
-              Freigegeben ({approvedDocs.length})
+              {t('p360.docs.approvedTitle', { n: approvedDocs.length })}
             </h3>
-            {approvedDocs.length === 0 && <div className="card muted">Keine freigegebenen Dokumente.</div>}
+            {approvedDocs.length === 0 && <div className="card muted">{t('p360.docs.noApproved')}</div>}
             <div className="grid">
               {approvedDocs.slice(0, 5).map((doc) => (
                 <DocCard
@@ -1030,14 +1054,14 @@ export default function PatientDetail() {
               ))}
             </div>
             {approvedDocs.length > 5 && (
-              <p className="muted">+ {approvedDocs.length - 5} weitere freigegebene Dokumente im Verlauf.</p>
+              <p className="muted">{t('p360.docs.moreApproved', { n: approvedDocs.length - 5 })}</p>
             )}
 
             {rejectedDocs.length > 0 && (
               <>
                 <h3 className="section-title">
                   <Icon name="x" size={15} />
-                  Abgelehnt ({rejectedDocs.length})
+                  {t('p360.docs.rejectedTitle', { n: rejectedDocs.length })}
                 </h3>
                 <div className="grid">
                   {rejectedDocs.map((doc) => (
@@ -1062,19 +1086,19 @@ export default function PatientDetail() {
           <>
             <h3 className="section-title" style={{ marginTop: 0 }}>
               <Icon name="calendar" size={15} />
-              Termine
+              {t('p360.appt.title')}
             </h3>
             {nextAppt && (
               <div className="p360-next-appt" role="status">
                 <Icon name="calendar" size={20} />
                 <div>
-                  <b>Nächster Termin: {formatDateTime(nextAppt.occursAt)}</b>
-                  <div className="muted">{nextAppt.reason ?? 'Kein Grund angegeben'}</div>
+                  <b>{t('p360.appt.next', { when: formatDateTime(nextAppt.occursAt) })}</b>
+                  <div className="muted">{nextAppt.reason ?? t('p360.appt.noReason')}</div>
                 </div>
               </div>
             )}
             <div className="card">
-              {detail.appointments.length === 0 && <p className="muted">Keine Termine vorhanden.</p>}
+              {detail.appointments.length === 0 && <p className="muted">{t('p360.appt.none')}</p>}
               <div className="table-scroll">
                 <table>
                   <tbody>
@@ -1092,7 +1116,7 @@ export default function PatientDetail() {
               </div>
               <div className="row" style={{ marginTop: 12 }}>
                 <label htmlFor="appointment-at" className="sr-only">
-                  Terminzeitpunkt
+                  {t('p360.appt.at')}
                 </label>
                 <input
                   id="appointment-at"
@@ -1101,18 +1125,18 @@ export default function PatientDetail() {
                   onChange={(e) => setAppointmentAt(e.target.value)}
                 />
                 <label htmlFor="appointment-reason" className="sr-only">
-                  Grund / Bemerkung
+                  {t('p360.appt.reasonPh')}
                 </label>
                 <input
                   id="appointment-reason"
                   style={{ flex: 1 }}
-                  placeholder="Grund / Bemerkung"
+                  placeholder={t('p360.appt.reasonPh')}
                   value={appointmentReason}
                   onChange={(e) => setAppointmentReason(e.target.value)}
                 />
                 <button className="secondary" onClick={addAppointment} disabled={appointmentBusy}>
                   <Icon name="plus" size={15} />
-                  Termin anlegen
+                  {t('p360.appt.create')}
                 </button>
               </div>
             </div>
@@ -1123,15 +1147,21 @@ export default function PatientDetail() {
           <>
             <h3 className="section-title" style={{ marginTop: 0 }}>
               <Icon name="chat" size={15} />
-              Patientenkommunikation
+              {t('p360.comm.title')}
             </h3>
             {(pendingComms.length > 0 || approvedComms.length > 0) && (
               <div className="p360-badges" style={{ marginBottom: 10 }}>
                 {pendingComms.length > 0 && (
-                  <span className="badge action">{pendingComms.length} Entwurf wartet auf Freigabe</span>
+                  <span className="badge action">
+                    {pendingComms.length === 1
+                      ? t('p360.comm.pendingOne', { n: pendingComms.length })
+                      : t('p360.comm.pendingMany', { n: pendingComms.length })}
+                  </span>
                 )}
                 {approvedComms.length > 0 && (
-                  <span className="badge pending">{approvedComms.length} freigegeben, unversendet</span>
+                  <span className="badge pending">
+                    {t('p360.comm.approvedUnsent', { n: approvedComms.length })}
+                  </span>
                 )}
               </div>
             )}
@@ -1140,20 +1170,20 @@ export default function PatientDetail() {
                 <div className="row" style={{ marginBottom: 12 }}>
                   <button onClick={generateComm} disabled={commBusy}>
                     <Icon name="sparkles" size={15} />
-                    Patienten-Zusammenfassung erstellen (KI)
+                    {t('p360.comm.generate')}
                   </button>
                 </div>
               )}
               {activeComm && (
                 <>
-                  <label htmlFor="comm-subject">Betreff</label>
+                  <label htmlFor="comm-subject">{t('p360.comm.subject')}</label>
                   <input
                     id="comm-subject"
                     value={commSubject}
                     onChange={(e) => setCommSubject(e.target.value)}
                     readOnly={activeComm.status !== 'DRAFT'}
                   />
-                  <label htmlFor="comm-body">Text</label>
+                  <label htmlFor="comm-body">{t('p360.comm.body')}</label>
                   <textarea
                     id="comm-body"
                     value={commBody}
@@ -1164,7 +1194,7 @@ export default function PatientDetail() {
                     <div className="row" style={{ marginTop: 10 }}>
                       <button onClick={() => approveComm()} disabled={commBusy}>
                         <Icon name="check" size={15} />
-                        Freigeben
+                        {t('p360.docs.approve')}
                       </button>
                     </div>
                   )}
@@ -1172,13 +1202,13 @@ export default function PatientDetail() {
                     <div className="row" style={{ marginTop: 10 }}>
                       <button onClick={() => sendComm()} disabled={commBusy}>
                         <Icon name="check" size={15} />
-                        Versenden (Demo)
+                        {t('p360.comm.send')}
                       </button>
                     </div>
                   )}
                 </>
               )}
-              {comms.length === 0 && <p className="muted">Noch keine Patienteninformationen.</p>}
+              {comms.length === 0 && <p className="muted">{t('p360.comm.none')}</p>}
               {comms.map((c) => (
                 <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
                   <div className="patient-row">
@@ -1196,18 +1226,18 @@ export default function PatientDetail() {
                         <>
                           <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
                             <Icon name="edit" size={15} />
-                            Bearbeiten
+                            {t('p360.docs.edit')}
                           </button>
                           <button disabled={commBusy} onClick={() => approveComm(c)}>
                             <Icon name="check" size={15} />
-                            Freigeben
+                            {t('p360.docs.approve')}
                           </button>
                         </>
                       )}
                       {c.status === 'APPROVED' && canSendCommunication && (
                         <button disabled={commBusy} onClick={() => sendComm(c)}>
                           <Icon name="check" size={15} />
-                          Versenden (Demo)
+                          {t('p360.comm.send')}
                         </button>
                       )}
                     </div>
@@ -1221,9 +1251,9 @@ export default function PatientDetail() {
           <>
             <h3 className="section-title" style={{ marginTop: 0 }}>
               <Icon name="audit" size={15} />
-              Verlauf
+              {t('p360.hist.title')}
             </h3>
-            <div className="p360-badges" style={{ marginBottom: 10 }} aria-label="Legende">
+            <div className="p360-badges" style={{ marginBottom: 10 }} aria-label={t('p360.hist.legend')}>
               <span className="badge draft">Draft</span>
               <span className="badge pending">Under Review</span>
               <span className="badge action">Edited</span>
@@ -1231,7 +1261,7 @@ export default function PatientDetail() {
               <span className="badge rejected">Rejected</span>
             </div>
             <div className="card">
-              {recentEvents.length === 0 && <p className="muted">Noch kein Verlauf vorhanden.</p>}
+              {recentEvents.length === 0 && <p className="muted">{t('p360.hist.none')}</p>}
               {recentEvents.length > 0 && (
                 <ul className="timeline">
                   {recentEvents.map((e, i) => (
@@ -1252,12 +1282,11 @@ export default function PatientDetail() {
           <>
             <h3 className="section-title" style={{ marginTop: 0 }}>
               <Icon name="shield" size={15} />
-              Ihre Berechtigungen für diesen Patienten
+              {t('p360.perm.title')}
             </h3>
             <div className="card">
               <p className="muted" style={{ marginTop: 0 }}>
-                Sie sehen ausschließlich Informationen, für die Ihre Rolle freigegeben ist. Jede Aktion wird
-                zusätzlich serverseitig geprüft.
+                {t('p360.perm.intro')}
               </p>
               <div
                 style={{
@@ -1267,28 +1296,28 @@ export default function PatientDetail() {
                 }}
               >
                 <div>
-                  <b>Sie können</b>
+                  <b>{t('p360.perm.can')}</b>
                   <ul className="p360-cap-list" style={{ marginTop: 4 }}>
-                    <li>Patientendaten und Verlauf einsehen</li>
-                    {canWriteNotes && <li>Notizen anlegen</li>}
-                    {canCreateAppointment && <li>Termine anlegen</li>}
-                    {canEditContact && <li>Stammdaten bearbeiten</li>}
-                    {canGenerate && <li>KI-Entwürfe erstellen (nur Entwürfe, keine Entscheidungen)</li>}
-                    {canApproveDocs && <li>Eigene Entwürfe freigeben oder ablehnen (ADMIN: alle)</li>}
-                    {canApproveCommunication && <li>Patienteninformationen freigeben</li>}
-                    {canSendCommunication && <li>Freigegebene Informationen versenden (Demo)</li>}
+                    <li>{t('p360.perm.view')}</li>
+                    {canWriteNotes && <li>{t('p360.perm.note')}</li>}
+                    {canCreateAppointment && <li>{t('p360.perm.appt')}</li>}
+                    {canEditContact && <li>{t('p360.perm.contact')}</li>}
+                    {canGenerate && <li>{t('p360.perm.generate')}</li>}
+                    {canApproveDocs && <li>{t('p360.perm.approve')}</li>}
+                    {canApproveCommunication && <li>{t('p360.perm.commApprove')}</li>}
+                    {canSendCommunication && <li>{t('p360.perm.commSend')}</li>}
                   </ul>
                 </div>
                 <div>
-                  <b>Nicht freigegeben</b>
+                  <b>{t('p360.perm.cannot')}</b>
                   <ul className="p360-cap-list" style={{ marginTop: 4 }}>
-                    {!canWriteNotes && <li>Notizen anlegen</li>}
-                    {!canCreateAppointment && <li>Termine anlegen</li>}
-                    {!canEditContact && <li>Stammdaten bearbeiten</li>}
-                    {!canGenerate && <li>KI-Entwürfe erstellen</li>}
-                    {!canApproveDocs && <li>Entwürfe freigeben oder ablehnen</li>}
-                    {!canApproveCommunication && <li>Patienteninformationen freigeben</li>}
-                    {!canSendCommunication && <li>Informationen versenden</li>}
+                    {!canWriteNotes && <li>{t('p360.perm.note')}</li>}
+                    {!canCreateAppointment && <li>{t('p360.perm.appt')}</li>}
+                    {!canEditContact && <li>{t('p360.perm.contact')}</li>}
+                    {!canGenerate && <li>{t('p360.docs.genTitle')}</li>}
+                    {!canApproveDocs && <li>{t('p360.perm.approve')}</li>}
+                    {!canApproveCommunication && <li>{t('p360.perm.commApprove')}</li>}
+                    {!canSendCommunication && <li>{t('p360.perm.commSend')}</li>}
                   </ul>
                   {canWriteNotes &&
                     canCreateAppointment &&
@@ -1296,12 +1325,11 @@ export default function PatientDetail() {
                     canGenerate &&
                     canApproveDocs &&
                     canApproveCommunication &&
-                    canSendCommunication && <p className="muted">Alles freigegeben — volle Arbeitsfläche.</p>}
+                    canSendCommunication && <p className="muted">{t('p360.perm.all')}</p>}
                 </div>
               </div>
               <p className="muted" style={{ marginBottom: 0 }}>
-                Ausgeblendete Aktionen sind keine Sicherheitsmaßnahme der Anzeige: Das Backend lehnt
-                unberechtigte Anfragen mit 403 ab und protokolliert sie im Audit Log.
+                {t('p360.perm.enforced')}
               </p>
             </div>
           </>
@@ -1309,14 +1337,15 @@ export default function PatientDetail() {
       </div>
       {rejectingDoc && (
         <ConfirmDialog
-          title="Dokumentation ablehnen"
+          title={t('p360.reject.title')}
           body={
             <p>
-              Der Entwurf für {detail.firstName} {detail.lastName} wird als abgelehnt markiert und bleibt in
-              der Historie erhalten. Abgelehnte Entwürfe werden nie klinisch verwendet.
+              {t('p360.reject.body', {
+                name: `${detail.firstName} ${detail.lastName}`,
+              })}
             </p>
           }
-          confirmLabel="Ablehnen bestätigen"
+          confirmLabel={t('p360.reject.confirm')}
           danger
           busy={docBusy}
           onCancel={() => !docBusy && setRejectingDoc(null)}
@@ -1327,42 +1356,42 @@ export default function PatientDetail() {
         />
       )}
       {letterDoc && (
-        <Modal title="Arztbrief" onClose={() => setLetterDoc(null)}>
+        <Modal title={t('p360.letter.title')} onClose={() => setLetterDoc(null)}>
           <div className="print-letter">
             <div className="letter-head">
               <div>
                 <b>{detail.organisation}</b>
                 <br />
-                Physiotherapie-Praxis
+                {t('p360.letter.head')}
               </div>
               <div style={{ textAlign: 'right' }}>
-                {new Date().toLocaleDateString('de-DE', {
+                {new Date().toLocaleDateString(LOCALES[getLang()], {
                   day: '2-digit',
                   month: '2-digit',
                   year: 'numeric',
                 })}
               </div>
             </div>
-            <b>Befundbericht / Arztbrief</b>
+            <b>{t('p360.letter.report')}</b>
             <div className="letter-meta">
-              Patient: {detail.firstName} {detail.lastName} (ID {detail.id})
+              {t('p360.letter.meta', { name: `${detail.firstName} ${detail.lastName}`, id: detail.id })}
               <br />
               Dokumentation #{letterDoc.id} · {documentStatusLabel(letterDoc.status)}
-              {letterDoc.approvedBy ? ` · freigegeben von ${letterDoc.approvedBy}` : ''}
+              {letterDoc.approvedBy ? ` · ${t('p360.docs.approvedBy', { by: letterDoc.approvedBy })}` : ''}
             </div>
             <pre className="draft">{normalizeLineBreaks(letterDoc.content ?? letterDoc.aiDraft) || '–'}</pre>
             <div className="letter-sign">
-              <div>Unterschrift Praxis</div>
-              <div>Freigegeben von {letterDoc.approvedBy ?? letterDoc.createdBy ?? '–'}</div>
+              <div>{t('p360.letter.sign1')}</div>
+              <div>{t('p360.letter.sign2', { by: letterDoc.approvedBy ?? letterDoc.createdBy ?? '–' })}</div>
             </div>
           </div>
           <div className="row no-print" style={{ marginTop: 12 }}>
             <button onClick={() => window.print()}>
               <Icon name="print" size={15} />
-              Drucken
+              {t('p360.letter.print')}
             </button>
             <button className="secondary" onClick={() => setLetterDoc(null)}>
-              Schließen
+              {t('p360.letter.close')}
             </button>
           </div>
         </Modal>
@@ -1392,15 +1421,16 @@ function DocCard({
   return (
     <div className={`card${doc.status === 'DRAFT' ? ' approval-panel' : ''}`}>
       <div className="patient-row">
-        <b>Dokumentation #{doc.id}</b>
+        <b>{t('p360.docs.title', { id: doc.id })}</b>
         <span className="p360-badges">
           <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
           <DocBadges doc={doc} />
         </span>
       </div>
       <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-        {formatDateTime(doc.createdAt)} · von {doc.createdBy}
-        {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''} · {aiProvenanceSuffix(doc)}
+        {formatDateTime(doc.createdAt)} · {t('p360.docs.from', { by: doc.createdBy ?? '–' })}
+        {doc.approvedBy ? ` · ${t('p360.docs.approvedBy', { by: doc.approvedBy })}` : ''} ·{' '}
+        {aiProvenanceSuffix(doc)}
       </div>
       <DocCompare draft={doc.content ?? doc.aiDraft} source={doc.sourceNotes} />
       <MarkerChecklist text={doc.content ?? doc.aiDraft} />
@@ -1408,7 +1438,7 @@ function DocCard({
         <div className="row" style={{ marginTop: 10 }}>
           <button className="secondary" onClick={onPrint}>
             <Icon name="print" size={15} />
-            Arztbrief drucken
+            {t('p360.docs.print')}
           </button>
         </div>
       )}
@@ -1416,15 +1446,15 @@ function DocCard({
         <div className="row" style={{ marginTop: 10 }}>
           <button disabled={docBusy} onClick={onApprove}>
             <Icon name="check" size={15} />
-            Freigeben
+            {t('p360.docs.approve')}
           </button>
           <button className="secondary" disabled={docBusy} onClick={onEdit}>
             <Icon name="edit" size={15} />
-            Bearbeiten
+            {t('p360.docs.edit')}
           </button>
           <button className="danger" disabled={docBusy} onClick={onReject}>
             <Icon name="x" size={15} />
-            Ablehnen
+            {t('p360.docs.reject')}
           </button>
         </div>
       )}

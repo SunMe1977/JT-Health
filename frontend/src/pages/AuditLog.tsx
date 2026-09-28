@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { auditActionClass, auditActionLabel, auditSentence, formatDateTime } from '../format'
+import { t, useT } from '../i18n'
 import { EmptyState, ErrorPanel, Skeleton, Icon, PageHeader } from '../ui'
 import type { AuditEntry } from '../types'
 
@@ -44,6 +45,7 @@ function toCsv(rows: AuditEntry[]): string {
 }
 
 export default function AuditLog() {
+  useT()
   const [rows, setRows] = useState<AuditEntry[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -131,45 +133,39 @@ export default function AuditLog() {
     <>
       <PageHeader
         icon="audit"
-        title="Audit Log"
-        context={
-          <>
-            Audit Trail – nachvollziehbar, wer was wann mit der KI gemacht hat. Nur Daten der eigenen
-            Organisation. Der CSV-Export enthaelt die komplette gefilterte Treffermenge (begrenzt auf{' '}
-            {CSV_EXPORT_MAX_ROWS} Zeilen).
-          </>
-        }
+        title={t('audit.title')}
+        context={<>{t('audit.context', { n: CSV_EXPORT_MAX_ROWS })}</>}
         actions={
           hasRows ? (
             <button className="secondary" onClick={() => void exportCsv()} disabled={exporting}>
               <Icon name="download" size={15} />
-              {exporting ? 'Exportiert …' : 'CSV exportieren'}
+              {exporting ? t('audit.exporting') : t('audit.export')}
             </button>
           ) : undefined
         }
       />
       {error && <ErrorPanel message={error} onRetry={() => load(page, size, query, action)} />}
-      {loading && <Skeleton lines={6} label="Audit-Einträge werden geladen" />}
+      {loading && <Skeleton lines={6} label={t('audit.loading')} />}
       {!loading && (
         <>
           <div className="filters">
             <div>
-              <label htmlFor="audit-search">Suche</label>
+              <label htmlFor="audit-search">{t('audit.search')}</label>
               <input
                 id="audit-search"
-                placeholder="Audit durchsuchen …"
+                placeholder={t('audit.searchPh')}
                 value={query}
                 onChange={(e) => applyFilters(e.target.value, action, size)}
               />
             </div>
             <div>
-              <label htmlFor="audit-action">Aktion</label>
+              <label htmlFor="audit-action">{t('audit.action')}</label>
               <select
                 id="audit-action"
                 value={action}
                 onChange={(e) => applyFilters(query, e.target.value, size)}
               >
-                <option value="ALL">Alle Aktionen</option>
+                <option value="ALL">{t('audit.allActions')}</option>
                 {ACTION_CODES.map((a) => (
                   <option key={a} value={a}>
                     {auditActionLabel(a)}
@@ -178,7 +174,7 @@ export default function AuditLog() {
               </select>
             </div>
             <div>
-              <label htmlFor="audit-size">Pro Seite</label>
+              <label htmlFor="audit-size">{t('audit.perPage')}</label>
               <select
                 id="audit-size"
                 value={size}
@@ -194,24 +190,18 @@ export default function AuditLog() {
             {hasActiveFilter && (
               <div style={{ alignSelf: 'end' }}>
                 <button className="secondary" onClick={resetFilters}>
-                  Filter zurücksetzen
+                  {t('audit.reset')}
                 </button>
               </div>
             )}
           </div>
           {totalElements === 0 && !hasActiveFilter && (
-            <EmptyState
-              title="Keine Einträge vorhanden"
-              hint="Aktionen mit KI-Bezug erscheinen hier automatisch."
-              icon="audit"
-            />
+            <EmptyState title={t('audit.empty')} hint={t('audit.emptyHint')} icon="audit" />
           )}
-          {totalElements === 0 && hasActiveFilter && (
-            <div className="card muted">Keine Treffer für diese Filter.</div>
-          )}
+          {totalElements === 0 && hasActiveFilter && <div className="card muted">{t('audit.noHit')}</div>}
           {totalElements > 0 && (
             <>
-              {rows.length === 0 && <div className="card muted">Keine Treffer für diese Filter.</div>}
+              {rows.length === 0 && <div className="card muted">{t('audit.noHit')}</div>}
               {rows.length > 0 && (
                 <div className="card">
                   <ul className="timeline">
@@ -229,7 +219,7 @@ export default function AuditLog() {
                             <b>{row.actor}</b>
                             {row.patientId ? ` · Patient #${row.patientId}` : ''}
                             {row.entityType && row.entityId ? ` · ${row.entityType} #${row.entityId}` : ''}
-                          </span>
+                          </span>{' '}
                           <span className="timeline-meta">
                             {[row.model, row.promptVersion, row.detail].filter(Boolean).join(' · ')}
                           </span>
@@ -243,17 +233,21 @@ export default function AuditLog() {
                       disabled={page <= 0}
                       onClick={() => load(page - 1, size, query, action)}
                     >
-                      ← Zurück
+                      {t('shared.back')}
                     </button>
                     <span className="muted">
-                      Seite {totalPages === 0 ? 0 : page + 1} von {totalPages} · {totalElements} Einträge
+                      {t('audit.page', {
+                        page: totalPages === 0 ? 0 : page + 1,
+                        pages: totalPages,
+                        n: totalElements,
+                      })}
                     </span>
                     <button
                       className="secondary"
                       disabled={page + 1 >= totalPages}
                       onClick={() => load(page + 1, size, query, action)}
                     >
-                      Weiter →
+                      {t('patients.next')}
                     </button>
                   </div>
                 </div>

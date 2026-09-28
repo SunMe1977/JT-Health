@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, roleLabel } from '../api'
+import { api } from '../api'
 import { useAuth } from '../auth'
 import { hasPermission } from '../rolePermissions'
 import { useToast } from '../ui'
+import { t, useT } from '../i18n'
 import type { AiConsent } from '../types'
 import { EmptyState, ErrorPanel, Skeleton, PageHeader } from '../ui'
 
 export default function Settings() {
   const { user } = useAuth()
+  useT()
   const { notify } = useToast()
   const [consent, setConsent] = useState<AiConsent | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -43,7 +45,7 @@ export default function Settings() {
     if (passwordSaving) return
     setPasswordError(null)
     if (newPassword !== newPasswordRepeat) {
-      setPasswordError('Die neuen Passwörter stimmen nicht überein')
+      setPasswordError(t('settings.mismatch'))
       return
     }
     setPasswordSaving(true)
@@ -52,9 +54,9 @@ export default function Settings() {
       setCurrentPassword('')
       setNewPassword('')
       setNewPasswordRepeat('')
-      notify('Passwort geändert', 'success')
+      notify(t('settings.changed'), 'success')
     } catch (e) {
-      setPasswordError(e instanceof Error ? e.message : 'Passwort konnte nicht geändert werden')
+      setPasswordError(e instanceof Error ? e.message : t('settings.changeError'))
     } finally {
       setPasswordSaving(false)
     }
@@ -76,45 +78,41 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader
-        icon="gear"
-        title="Einstellungen"
-        context="Profil, Organisation und KI-Verarbeitung – alles an einem Ort."
-      />
+      <PageHeader icon="gear" title={t('settings.title')} context={t('settings.context')} />
 
-      <h3 className="section-title">Profil</h3>
+      <h3 className="section-title">{t('settings.profile')}</h3>
       <div className="card">
         <dl className="meta-grid">
           <div>
-            <dt>Name</dt>
+            <dt>{t('settings.name')}</dt>
             <dd>{user?.displayName ?? '–'}</dd>
           </div>
           <div>
-            <dt>Benutzername</dt>
+            <dt>{t('settings.username')}</dt>
             <dd>{user?.username ?? '–'}</dd>
           </div>
           <div>
-            <dt>Rolle</dt>
-            <dd>{user ? roleLabel(user.role) : '–'}</dd>
+            <dt>{t('settings.role')}</dt>
+            <dd>{user ? t(`role.${user.role}`) : '–'}</dd>
           </div>
           <div>
-            <dt>Organisation</dt>
+            <dt>{t('settings.org')}</dt>
             <dd>{user?.organisation ?? '–'}</dd>
           </div>
         </dl>
         <p className="muted" style={{ marginBottom: 0 }}>
-          Bei Rollenwechsel wende dich an einen Admin.
+          {t('settings.roleNote')}
         </p>
       </div>
 
-      <h3 className="section-title">Passwort ändern</h3>
+      <h3 className="section-title">{t('settings.password')}</h3>
       <div className="card">
         {passwordError && (
           <div className="error" role="alert">
             {passwordError}
           </div>
         )}
-        <label htmlFor="current-password">Aktuelles Passwort</label>
+        <label htmlFor="current-password">{t('settings.current')}</label>
         <input
           id="current-password"
           type="password"
@@ -122,7 +120,7 @@ export default function Settings() {
           onChange={(e) => setCurrentPassword(e.target.value)}
           autoComplete="current-password"
         />
-        <label htmlFor="new-password">Neues Passwort</label>
+        <label htmlFor="new-password">{t('settings.new')}</label>
         <input
           id="new-password"
           type="password"
@@ -130,7 +128,7 @@ export default function Settings() {
           onChange={(e) => setNewPassword(e.target.value)}
           autoComplete="new-password"
         />
-        <label htmlFor="new-password-repeat">Neues Passwort wiederholen</label>
+        <label htmlFor="new-password-repeat">{t('settings.repeat')}</label>
         <input
           id="new-password-repeat"
           type="password"
@@ -138,24 +136,21 @@ export default function Settings() {
           onChange={(e) => setNewPasswordRepeat(e.target.value)}
           autoComplete="new-password"
         />
-        <p className="muted">Mindestens 8 Zeichen.</p>
+        <p className="muted">{t('settings.minHint')}</p>
         <button disabled={passwordSaving} onClick={() => void changePassword()}>
-          {passwordSaving ? 'Wird geändert …' : 'Passwort ändern'}
+          {passwordSaving ? t('settings.changing') : t('settings.change')}
         </button>
       </div>
 
-      {canReadConsent && <h3 className="section-title">KI-Verarbeitung & Datenschutz</h3>}
+      {canReadConsent && <h3 className="section-title">{t('settings.ai')}</h3>}
       {canReadConsent && (loading || error) && (
         <>
-          {loading && <Skeleton lines={3} label="Einstellungen werden geladen" />}
+          {loading && <Skeleton lines={3} label={t('settings.loading')} />}
           {error && !loading && <ErrorPanel message={error} onRetry={load} />}
         </>
       )}
       {canReadConsent && !loading && !error && !consent && (
-        <EmptyState
-          title="Keine Einstellungsdaten"
-          hint="Die Organisation hat noch keine KI-Einstellungen."
-        />
+        <EmptyState title={t('settings.noData')} hint={t('settings.noDataHint')} />
       )}
       {canReadConsent && !loading && !error && consent && (
         <div className="card">
@@ -167,18 +162,18 @@ export default function Settings() {
               disabled={saving || !canManageConsent}
               style={{ width: 'auto', marginRight: 8 }}
             />
-            Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
+            {t('settings.consentLabel')}
           </label>
-          <p className="muted">Pseudonymisierungs-Modus: {consent.pseudonymizationMode}</p>
+          <p className="muted">{t('settings.pseudo', { mode: consent.pseudonymizationMode })}</p>
           <p className="muted" style={{ marginBottom: 0 }}>
-            Hinweis Datenresidenz: {consent.dataResidencyNote}
+            {t('settings.residency', { note: consent.dataResidencyNote })}
           </p>
         </div>
       )}
 
       <div className="row" style={{ marginTop: 16 }}>
         <Link className="link-btn" to="/">
-          ← Zurück zum Dashboard
+          {t('settings.back')}
         </Link>
       </div>
     </>

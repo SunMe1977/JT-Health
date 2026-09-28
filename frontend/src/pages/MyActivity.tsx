@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api'
 import { auditActionLabel, auditActionClass, formatDateTime } from '../format'
 import { EmptyState, ErrorPanel, Skeleton, PageHeader } from '../ui'
+import { t, useT } from '../i18n'
 import Forbidden from './Forbidden'
 import type { TherapistAuditEntry } from '../types'
 
 export default function MyActivity() {
+  useT()
   const [rows, setRows] = useState<TherapistAuditEntry[]>([])
   const [error, setError] = useState<unknown>(null)
   const [loading, setLoading] = useState(true)
@@ -31,29 +33,21 @@ export default function MyActivity() {
     void load()
   }, [load])
 
-  if (loading) return <Skeleton lines={6} label="Aktivitäten werden geladen" />
+  if (loading) return <Skeleton lines={6} label={t('activity.loading')} />
   // 403 (z. B. nach Rollenwechsel): kein Retry-Loop, sondern klare Absage.
   if (error instanceof ApiError && error.status === 403) {
-    return <Forbidden resource="die Aktivitäten" />
+    return <Forbidden resource={t('activity.forbidden')} />
   }
   if (error) {
-    const message = error instanceof Error ? error.message : 'Laden fehlgeschlagen'
+    const message = error instanceof Error ? error.message : t('activity.loadError')
     return <ErrorPanel message={message} onRetry={load} />
   }
 
   return (
     <>
-      <PageHeader
-        icon="audit"
-        title="Meine Aktivitäten"
-        context="Deine eigenen Aktionen und Logins – nur deine Ereignisse, keine Organisation-Übersicht."
-      />
+      <PageHeader icon="audit" title={t('activity.title')} context={t('activity.context')} />
       {!loading && rows.length === 0 && (
-        <EmptyState
-          title="Keine Aktivitäten"
-          hint="Noch keine KI-Entwürfe oder Freigaben vorhanden."
-          icon="audit"
-        />
+        <EmptyState title={t('activity.empty')} hint={t('activity.emptyHint')} icon="audit" />
       )}
       {rows.length > 0 && (
         <div className="card">
