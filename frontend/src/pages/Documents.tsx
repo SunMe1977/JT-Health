@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { documentStatusLabel, formatDateTime } from '../format'
+import { aiProvenanceSuffix } from '../components/AiProvenance'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
 import type { OpenDocument } from '../types'
 
@@ -104,7 +105,8 @@ export default function Documents() {
                   <span className={statusBadge(d.status)}>{documentStatusLabel(d.status)}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-                  {formatDateTime(d.createdAt)}
+                  {formatDateTime(d.createdAt)} ·{' '}
+                  {aiProvenanceSuffix({ aiProvider: d.aiProvider, aiModel: d.aiModel, promptVersion: null })}
                 </div>
                 <div className="row">
                   <Link

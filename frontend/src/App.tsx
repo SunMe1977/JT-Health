@@ -29,6 +29,7 @@ const AdminPrompts = lazy(() => import('./pages/AdminPrompts'))
 const AdminProviders = lazy(() => import('./pages/AdminProviders'))
 const AdminConsent = lazy(() => import('./pages/AdminConsent'))
 const AdminEvaluations = lazy(() => import('./pages/AdminEvaluations'))
+const AiGovernance = lazy(() => import('./pages/AiGovernance'))
 const Appointments = lazy(() => import('./pages/Appointments'))
 const AuditLog = lazy(() => import('./pages/AuditLog'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
@@ -79,6 +80,8 @@ function AppInner() {
   const canRunEvaluations = hasPermission(u, 'AI_EVALUATION_RUN')
   const canReadActivity = ability.can('read', 'Activity') && hasPermission(u, 'ACTIVITY_READ_SELF')
   const isAdmin = u.role === 'ADMIN'
+  // AI Governance: monitoring console for governors (backend enforces per-endpoint, 403).
+  const canGovernAi = canReadAudit || canManageAiProviders || canManageAiPrompts || canRunEvaluations
 
   const sections = buildNavSectionsFromPermissions({
     canReadAudit,
@@ -88,6 +91,7 @@ function AppInner() {
     canReadActivity,
     canReadConsent,
     canRunEvaluations,
+    canGovernAi,
     isAdmin,
   })
 
@@ -318,6 +322,10 @@ function AppInner() {
                     element={
                       canRunEvaluations ? <AdminEvaluations /> : <Forbidden resource="den Admin-Bereich" />
                     }
+                  />
+                  <Route
+                    path="/admin/ai-governance"
+                    element={canGovernAi ? <AiGovernance /> : <Forbidden resource="den Admin-Bereich" />}
                   />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

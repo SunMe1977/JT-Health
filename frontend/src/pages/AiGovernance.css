@@ -1,0 +1,199 @@
+/* AI Governance Center — scoped with .gov prefix. Reuses .acc-* cards/KPIs. */
+
+.gov-workflow {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gov-step {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 600;
+  position: relative;
+}
+
+.gov-step-done {
+  background: var(--success-soft);
+  border-color: #a6f4c5;
+}
+
+.gov-step-current {
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
+}
+
+.gov-step-icon {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  border-radius: 8px;
+  padding: 5px;
+  color: var(--primary-dark);
+  box-sizing: content-box;
+  display: inline-flex;
+}
+
+.gov-step-num {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* The human step is visually prominent: warm highlight + tag. */
+.gov-step-human {
+  background: var(--warning-soft);
+  border: 2px solid #fedf89;
+}
+
+.gov-step-human.gov-step-done {
+  background: var(--warning-soft);
+}
+
+.gov-step-human.gov-step-current {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 3px rgba(146, 89, 10, 0.18);
+}
+
+.gov-human-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--warning);
+  color: #fff;
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.gov-note {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 4px 0 0;
+}
+
+.gov-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gov-timeline li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.gov-timeline li:first-child {
+  border-top: none;
+}
+
+.gov-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 26px;
+}
+
+.gov-rail-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--border-strong);
+  background: var(--card);
+  margin-top: 3px;
+}
+
+.gov-rail-dot-ok {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.gov-rail-dot-warn {
+  border-color: var(--warning);
+  background: var(--warning);
+}
+
+.gov-rail-dot-bad {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.gov-rail-dot-ai {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.gov-rail-line {
+  flex: 1;
+  width: 2px;
+  background: var(--border);
+  min-height: 14px;
+}
+
+.gov-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 90px;
+  margin-top: 8px;
+}
+
+.gov-bar {
+  flex: 1;
+  min-width: 8px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #14b8a6, #0f766e);
+  position: relative;
+}
+
+.gov-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gov-bar-label {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.gov-reviewer {
+  border: 2px solid #fedf89;
+  background: var(--warning-soft);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+
+.gov-availability {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.gov-availability td,
+.gov-availability th {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  text-align: left;
+}

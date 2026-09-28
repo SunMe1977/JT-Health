@@ -57,6 +57,7 @@ export interface NavPermissions {
   canReadActivity: boolean
   canReadConsent?: boolean
   canRunEvaluations?: boolean
+  canGovernAi?: boolean
   isAdmin: boolean
 }
 
@@ -84,7 +85,7 @@ export function buildNavSectionsFromPermissions(perms: NavPermissions): NavSecti
   if (perms.canReadAudit) {
     adminItems.push({ to: '/audit', label: 'Audit Log', icon: 'audit' })
   }
-  if (perms.canReadUsers || perms.canManageAiPrompts || perms.canManageAiProviders) {
+  if (perms.canReadUsers || perms.canManageAiPrompts || perms.canManageAiProviders || perms.canGovernAi) {
     const children: NavSubItem[] = []
     if (perms.canReadUsers) children.push({ to: '/admin/users', label: 'Benutzer' })
     if (perms.canManageAiPrompts) children.push({ to: '/admin/prompts', label: 'Prompt-Versionen' })
@@ -93,6 +94,13 @@ export function buildNavSectionsFromPermissions(perms: NavPermissions): NavSecti
       children.push({ to: '/admin/consent', label: 'Datenschutz' })
     if (perms.canRunEvaluations ?? perms.canManageAiPrompts)
       children.push({ to: '/admin/evaluations', label: 'Regression & Tests' })
+    const canGovernAi =
+      perms.canGovernAi ??
+      (perms.canReadAudit ||
+        perms.canManageAiProviders ||
+        perms.canManageAiPrompts ||
+        (perms.canRunEvaluations ?? false))
+    if (canGovernAi) children.push({ to: '/admin/ai-governance', label: 'AI-Governance' })
     if (children.length > 0) {
       adminItems.push({
         to: '/admin/users',

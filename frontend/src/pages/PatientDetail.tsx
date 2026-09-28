@@ -6,6 +6,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
+import { aiProvenanceSuffix } from '../components/AiProvenance'
 import type { Communication, Document, PatientContact, PatientDetail } from '../types'
 
 function isAbort(e: unknown): boolean {
@@ -679,7 +680,8 @@ export default function PatientDetail() {
                 </div>
                 <MarkerChecklist text={activeDoc.content ?? activeDoc.aiDraft} />
                 <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
-                  Erstellt: {formatDateTime(activeDoc.createdAt)} · von {activeDoc.createdBy ?? '–'}
+                  Erstellt: {formatDateTime(activeDoc.createdAt)} · von {activeDoc.createdBy ?? '–'} ·{' '}
+                  {aiProvenanceSuffix(activeDoc)}
                 </div>
                 <textarea
                   aria-label="Entwurfstext"
@@ -726,7 +728,7 @@ export default function PatientDetail() {
                   </div>
                   <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
                     {formatDateTime(doc.createdAt)} · von {doc.createdBy}
-                    {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''}
+                    {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''} · {aiProvenanceSuffix(doc)}
                   </div>
                   <DocCompare draft={doc.content ?? doc.aiDraft} source={doc.sourceNotes} />
                   <MarkerChecklist text={doc.content ?? doc.aiDraft} />
