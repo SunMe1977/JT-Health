@@ -292,6 +292,7 @@ export const api = {
     }),
   evalRunStatus: (runId: string) => request<EvalRunStatus>(`/admin/evaluations/runs/${runId}`),
   evalList: () => request<PromptEvaluation[]>('/admin/evaluations'),
+  evalClearHistory: () => request<{ deleted: number }>('/admin/evaluations/history', { method: 'DELETE' }),
   evalScore: (evaluationId: number, manualScore: number, note: string) =>
     request<PromptEvaluation>(`/admin/evaluations/${evaluationId}/score`, {
       method: 'PUT',

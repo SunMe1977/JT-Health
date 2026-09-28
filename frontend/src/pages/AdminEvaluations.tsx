@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, waitForEvalRun } from '../api'
 import { normalizeLineBreaks } from '../format'
-import { useToast, Modal, Icon, PageHeader } from '../ui'
+import { useToast, Modal, Icon, PageHeader, ConfirmDialog } from '../ui'
 import type { AiModels, EvaluationTestCase, PromptEntry, PromptEvaluation } from '../types'
 
 export default function AdminEvaluations() {
@@ -18,6 +18,8 @@ export default function AdminEvaluations() {
   const [dialogBusy, setDialogBusy] = useState(false)
   const [markerDrafts, setMarkerDrafts] = useState<Record<number, string>>({})
   const [markerSaving, setMarkerSaving] = useState<number | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearBusy, setClearBusy] = useState(false)
   const { notify } = useToast()
 
   useEffect(() => {
@@ -75,6 +77,22 @@ export default function AdminEvaluations() {
       setError(e instanceof Error ? e.message : 'Fehler beim Speichern der Marker')
     } finally {
       setMarkerSaving(null)
+    }
+  }
+
+  const clearHistory = async () => {
+    if (clearBusy) return
+    setClearBusy(true)
+    setError(null)
+    try {
+      const result = await api.evalClearHistory()
+      setEvaluations(await api.evalList())
+      setConfirmClear(false)
+      notify(`Evaluierungs-Historie gelöscht (${result.deleted} Einträge)`, 'success')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Verlauf konnte nicht gelöscht werden')
+    } finally {
+      setClearBusy(false)
     }
   }
 
@@ -153,6 +171,17 @@ export default function AdminEvaluations() {
             <button onClick={() => void runEvaluations()} disabled={evalBusy || selectedVersionId === ''}>
               <Icon name="play" size={14} />
               {evalBusy ? 'Läuft …' : 'Regression gegen alle Testfälle ausführen'}
+            </button>
+          </div>
+          <div className="field">
+            <button
+              className="secondary"
+              onClick={() => setConfirmClear(true)}
+              disabled={evalBusy || clearBusy || evaluations.length === 0}
+              title="Alte Läufe (fremde Modelle, veraltete Marker) entfernen — wird auditiert"
+            >
+              <Icon name="x" size={14} />
+              Verlauf löschen
             </button>
           </div>
         </div>
@@ -365,6 +394,30 @@ export default function AdminEvaluations() {
             </button>
           </div>
         </Modal>
+      )}
+      {confirmClear && (
+        <ConfirmDialog
+          title="Evaluierungs-Verlauf löschen"
+          body={
+            <>
+              <p>
+                Alle {evaluations.length} gespeicherten Evaluierungsergebnisse (fremde Modelle, alte
+                Marker-Stände, Fehlversuche) werden unwiderruflich gelöscht. Danach neu laufen lassen für eine
+                saubere Übersicht.
+              </p>
+              <p className="muted">
+                Die Löschung selbst wird auditiert (EVALUATION_HISTORY_CLEARED). Testfälle und Marker bleiben
+                erhalten.
+              </p>
+            </>
+          }
+          confirmLabel="Verlauf löschen"
+          danger
+          busy={clearBusy}
+          busyLabel="Wird gelöscht …"
+          onConfirm={() => void clearHistory()}
+          onCancel={() => !clearBusy && setConfirmClear(false)}
+        />
       )}
     </>
   )
