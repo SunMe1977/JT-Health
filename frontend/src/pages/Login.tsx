@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Icon } from '../ui'
-import { t, useT } from '../i18n'
+import { LANGS, getLang, setLang, t, useT } from '../i18n'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -65,6 +65,20 @@ export default function Login() {
         <p className="login-brand-foot">{t('login.demo')}</p>
       </aside>
       <div className="card login-card">
+        <div className="login-lang">
+          <label htmlFor="login-language-select">{t('app.language')}</label>
+          <select
+            id="login-language-select"
+            value={getLang()}
+            onChange={(e) => setLang(e.target.value as Parameters<typeof setLang>[0])}
+          >
+            {LANGS.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </div>
         <h1>{t('login.title')}</h1>
         <p className="muted">{t('login.subtitle')}</p>
         <form onSubmit={submit}>

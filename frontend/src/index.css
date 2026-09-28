@@ -706,6 +706,23 @@ label {
   border-left: none;
 }
 
+.login-lang {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 18px;
+}
+
+.login-lang label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.login-lang select {
+  max-width: 220px;
+}
+
 .login-card h1 {
   margin: 0 0 4px;
   font-size: 24px;

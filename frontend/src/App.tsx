@@ -172,7 +172,7 @@ function AppInner() {
             </Link>
           </details>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="sr-only" htmlFor="language-select">
+            <label htmlFor="language-select" style={{ margin: 0, fontSize: 12, padding: '0 4px' }}>
               {t('app.language')}
             </label>
             <select
