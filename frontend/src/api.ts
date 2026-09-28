@@ -207,6 +207,7 @@ export const api = {
     request<Document>(`/patients/${patientId}/documents/${documentId}/reject`, { method: 'POST' }),
 
   dashboard: () => request<DashboardSummary>('/dashboard/summary'),
+  version: () => request<{ version: string; status: string }>('/version'),
   dashboardAppointments: (days = 30) =>
     request<DashboardAppointment[]>(`/dashboard/appointments?days=${days}`),
   dashboardOpenDocuments: () => request<OpenDocument[]>('/dashboard/open-documents'),

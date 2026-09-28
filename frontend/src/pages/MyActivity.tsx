@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../api'
 import { auditActionLabel, auditActionClass, formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, PageHeader } from '../ui'
 import Forbidden from './Forbidden'
 import type { TherapistAuditEntry } from '../types'
 
@@ -43,15 +43,11 @@ export default function MyActivity() {
 
   return (
     <>
-      <div className="page-head">
-        <h2>
-          <Icon name="audit" />
-          Meine Aktivitäten
-        </h2>
-      </div>
-      <p className="muted">
-        Deine eigenen Aktionen und Logins – nur deine Ereignisse, keine Organisation-Übersicht.
-      </p>
+      <PageHeader
+        icon="audit"
+        title="Meine Aktivitäten"
+        context="Deine eigenen Aktionen und Logins – nur deine Ereignisse, keine Organisation-Übersicht."
+      />
       {!loading && rows.length === 0 && (
         <EmptyState
           title="Keine Aktivitäten"

@@ -20,12 +20,12 @@ import type {
 export const REVIEW_SLA_HOURS = 48
 
 export const STAGES = [
-  'Created',
-  'Assigned',
-  'In Progress',
-  'Awaiting Review',
-  'Approved',
-  'Completed',
+  'Erstellt',
+  'Zugewiesen',
+  'In Arbeit',
+  'Wartend auf Prüfung',
+  'Freigegeben',
+  'Abgeschlossen',
 ] as const
 
 export type StageIndex = 0 | 1 | 2 | 3 | 4 | 5
@@ -42,13 +42,13 @@ export type TaskKind =
   | 'overdue-appointment'
 
 export const KIND_LABEL: Record<TaskKind, string> = {
-  'review-draft': 'Draft review',
-  'rework-draft': 'Rework draft',
-  'verify-draft': 'Verify draft',
-  'review-comm': 'Communication review',
-  'send-comm': 'Send communication',
-  appointment: 'Appointment',
-  'overdue-appointment': 'Overdue appointment',
+  'review-draft': 'Entwurf prüfen',
+  'rework-draft': 'Entwurf überarbeiten',
+  'verify-draft': 'Entwurf verifizieren',
+  'review-comm': 'Kommunikation prüfen',
+  'send-comm': 'Kommunikation versenden',
+  appointment: 'Termin',
+  'overdue-appointment': 'Überfälliger Termin',
 }
 
 export interface WorkTask {
@@ -108,8 +108,8 @@ export function tasksFromOpenDocuments(docs: OpenDocument[], now: string): WorkT
       return {
         id: `draft-${d.id}`,
         kind: 'review-draft' as TaskKind,
-        title: `Review AI draft for ${d.patientName}`,
-        detail: `${d.aiProvider}/${d.aiModel} · created ${d.createdAt.slice(0, 10)} · human approval required`,
+        title: `KI-Entwurf für ${d.patientName} prüfen`,
+        detail: `${d.aiProvider}/${d.aiModel} · erstellt ${d.createdAt.slice(0, 10)} · menschliche Freigabe erforderlich`,
         patientId: d.patientId,
         patientName: d.patientName,
         refId: d.id,
@@ -121,7 +121,7 @@ export function tasksFromOpenDocuments(docs: OpenDocument[], now: string): WorkT
         overdue,
         priority: priorityFor(dueAt, now, overdue),
         actionTo: `/patients/${d.patientId}`,
-        actionLabel: 'Review draft',
+        actionLabel: 'Entwurf prüfen',
       }
     })
 }
@@ -137,8 +137,8 @@ export function tasksFromAppointments(appts: DashboardAppointment[], now: string
     return {
       id: `appt-${a.id}`,
       kind: (overdue ? 'overdue-appointment' : 'appointment') as TaskKind,
-      title: `${overdue ? 'Follow up appointment with' : 'Appointment with'} ${a.patientName}`,
-      detail: `${a.reason ?? 'No reason given'} · ${a.occursAt.slice(0, 16).replace('T', ' ')}`,
+      title: `${overdue ? 'Überfälliger Termin mit' : 'Termin mit'} ${a.patientName}`,
+      detail: `${a.reason ?? 'Kein Grund angegeben'} · ${a.occursAt.slice(0, 16).replace('T', ' ')}`,
       patientId: a.patientId,
       patientName: a.patientName,
       refId: a.id,
@@ -150,7 +150,7 @@ export function tasksFromAppointments(appts: DashboardAppointment[], now: string
       overdue,
       priority: priorityFor(a.occursAt, now, overdue),
       actionTo: `/patients/${a.patientId}`,
-      actionLabel: overdue ? 'Review & reschedule' : 'Open patient',
+      actionLabel: overdue ? 'Prüfen & neu planen' : 'Patient öffnen',
     }
   })
 }
@@ -181,8 +181,8 @@ export function tasksFromAudit(events: AuditEntry[], now: string): WorkTask[] {
         tasks.push({
           id: `comm-${id}`,
           kind: 'review-comm',
-          title: `Review patient communication #${id}`,
-          detail: `Draft by ${gen.actor} · created ${gen.createdAt.slice(0, 10)}`,
+          title: `Patienteninformation #${id} prüfen`,
+          detail: `Entwurf von ${gen.actor} · erstellt ${gen.createdAt.slice(0, 10)}`,
           patientId: gen.patientId,
           patientName: null,
           refId: id,
@@ -194,7 +194,7 @@ export function tasksFromAudit(events: AuditEntry[], now: string): WorkTask[] {
           overdue,
           priority: priorityFor(dueAt, now, overdue),
           actionTo: `/patients/${gen.patientId}`,
-          actionLabel: 'Review & send',
+          actionLabel: 'Prüfen & versenden',
         })
       }
     }
@@ -207,8 +207,8 @@ export function tasksFromAudit(events: AuditEntry[], now: string): WorkTask[] {
         tasks.push({
           id: `rework-${id}`,
           kind: 'rework-draft',
-          title: `Rework rejected draft #${id}`,
-          detail: `Rejected by ${rejected.actor} · never used clinically — create a corrected draft`,
+          title: `Abgelehnten Entwurf #${id} überarbeiten`,
+          detail: `Abgelehnt von ${rejected.actor} · nie klinisch verwendet — korrigierten Entwurf erstellen`,
           patientId: rejected.patientId,
           patientName: null,
           refId: id,
@@ -220,15 +220,15 @@ export function tasksFromAudit(events: AuditEntry[], now: string): WorkTask[] {
           overdue: false,
           priority: 'medium',
           actionTo: `/patients/${rejected.patientId}`,
-          actionLabel: 'Rework draft',
+          actionLabel: 'Entwurf überarbeiten',
         })
       }
       if (fallback && !approved && gen && gen.patientId != null) {
         tasks.push({
           id: `verify-${id}`,
           kind: 'verify-draft',
-          title: `Verify fallback draft #${id}`,
-          detail: `External provider failed — mock draft by ${gen.actor} needs extra scrutiny`,
+          title: `Fallback-Entwurf #${id} verifizieren`,
+          detail: `Externer Provider ausgefallen — Mock-Entwurf von ${gen.actor} braucht besondere Prüfung`,
           patientId: gen.patientId,
           patientName: null,
           refId: id,
@@ -240,7 +240,7 @@ export function tasksFromAudit(events: AuditEntry[], now: string): WorkTask[] {
           overdue: false,
           priority: 'medium',
           actionTo: `/patients/${gen.patientId}`,
-          actionLabel: 'Verify draft',
+          actionLabel: 'Entwurf verifizieren',
         })
       }
     }
@@ -255,8 +255,8 @@ export function completedFromAudit(events: AuditEntry[]): CompletedItem[] {
     if (e.action === 'DOCUMENT_APPROVED' && e.entityId != null) {
       out.push({
         id: `done-doc-${e.entityId}-${e.createdAt}`,
-        title: `Documentation #${e.entityId} approved`,
-        detail: `Reviewer ${e.actor}${e.model ? ` · ${e.model}` : ''}`,
+        title: `Dokumentation #${e.entityId} freigegeben`,
+        detail: `Prüfer ${e.actor}${e.model ? ` · ${e.model}` : ''}`,
         at: e.createdAt,
         actor: e.actor,
         patientRef: e.patientId != null ? `Patient #${e.patientId}` : null,
@@ -265,8 +265,8 @@ export function completedFromAudit(events: AuditEntry[]): CompletedItem[] {
     if (e.action === 'COMMUNICATION_SENT' && e.entityId != null) {
       out.push({
         id: `done-comm-${e.entityId}-${e.createdAt}`,
-        title: `Patient communication #${e.entityId} sent`,
-        detail: `Sent by ${e.actor}`,
+        title: `Patienteninformation #${e.entityId} versendet`,
+        detail: `Versendet von ${e.actor}`,
         at: e.createdAt,
         actor: e.actor,
         patientRef: e.patientId != null ? `Patient #${e.patientId}` : null,
@@ -305,8 +305,8 @@ export function tasksFromCommunications(
       return {
         id: `comm-direct-${c.id}`,
         kind: (isSend ? 'send-comm' : 'review-comm') as TaskKind,
-        title: `${isSend ? 'Send' : 'Review'} “${c.subject}” (${c.patientName ?? `patient #${c.patientId}`})`,
-        detail: isSend ? 'Approved — ready to send' : `Draft by ${c.createdBy ?? '–'}`,
+        title: `${isSend ? 'Versenden' : 'Prüfen'}: “${c.subject}” (${c.patientName ?? `Patient #${c.patientId}`})`,
+        detail: isSend ? 'Freigegeben — versandbereit' : `Entwurf von ${c.createdBy ?? '–'}`,
         patientId: c.patientId,
         patientName: c.patientName,
         refId: c.id,
@@ -318,7 +318,7 @@ export function tasksFromCommunications(
         overdue,
         priority: priorityFor(dueAt, now, overdue),
         actionTo: `/patients/${c.patientId}`,
-        actionLabel: isSend ? 'Send' : 'Review',
+        actionLabel: isSend ? 'Versenden' : 'Prüfen',
       }
     })
 }

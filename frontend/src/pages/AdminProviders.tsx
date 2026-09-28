@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Icon } from '../ui'
+import { Icon, PageHeader } from '../ui'
 import type { AiModels, ProviderEntry } from '../types'
 
 export default function AdminProviders() {
@@ -40,11 +40,11 @@ export default function AdminProviders() {
 
   return (
     <>
-      <h2>
-        <Icon name="sparkles" />
-        AI-Provider
-      </h2>
-      <p className="muted">Verfügbare KI-Anbieter und Standard-Modell für Dokumentation & Regression.</p>
+      <PageHeader
+        icon="sparkles"
+        title="AI-Provider"
+        context="Verfügbare KI-Anbieter und Standard-Modell für Dokumentation & Regression."
+      />
       {error && <div className="error">{error}</div>}
       {providers.find((p) => p.name === 'deepseek')?.warning && (
         <div className="error" role="alert">

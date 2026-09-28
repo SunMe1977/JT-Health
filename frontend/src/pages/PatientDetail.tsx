@@ -4,7 +4,7 @@ import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { hasPermission } from '../rolePermissions'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton } from '../ui'
+import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
 import type { Communication, Document, PatientContact, PatientDetail } from '../types'
@@ -1222,7 +1222,6 @@ export default function PatientDetail() {
                 zusätzlich serverseitig geprüft.
               </p>
               <div
-                className="acc-grid-2"
                 style={{
                   display: 'grid',
                   gap: 12,
@@ -1271,27 +1270,23 @@ export default function PatientDetail() {
         )}
       </div>
       {rejectingDoc && (
-        <Modal title="Dokumentation ablehnen" onClose={() => !docBusy && setRejectingDoc(null)}>
-          <p>
-            Der Entwurf für {detail.firstName} {detail.lastName} wird als abgelehnt markiert und bleibt in der
-            Historie erhalten.
-          </p>
-          <div className="row" style={{ marginTop: 12 }}>
-            <button
-              className="danger"
-              disabled={docBusy}
-              onClick={() => {
-                void rejectDoc(rejectingDoc)
-                setRejectingDoc(null)
-              }}
-            >
-              Ablehnen bestätigen
-            </button>
-            <button className="secondary" disabled={docBusy} onClick={() => setRejectingDoc(null)}>
-              Abbrechen
-            </button>
-          </div>
-        </Modal>
+        <ConfirmDialog
+          title="Dokumentation ablehnen"
+          body={
+            <p>
+              Der Entwurf für {detail.firstName} {detail.lastName} wird als abgelehnt markiert und bleibt in
+              der Historie erhalten. Abgelehnte Entwürfe werden nie klinisch verwendet.
+            </p>
+          }
+          confirmLabel="Ablehnen bestätigen"
+          danger
+          busy={docBusy}
+          onCancel={() => !docBusy && setRejectingDoc(null)}
+          onConfirm={() => {
+            void rejectDoc(rejectingDoc)
+            setRejectingDoc(null)
+          }}
+        />
       )}
       {letterDoc && (
         <Modal title="Arztbrief" onClose={() => setLetterDoc(null)}>

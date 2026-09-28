@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import { hasPermission } from '../rolePermissions'
 import { useToast } from '../ui'
 import type { AiConsent } from '../types'
-import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, PageHeader } from '../ui'
 
 export default function Settings() {
   const { user } = useAuth()
@@ -76,11 +76,11 @@ export default function Settings() {
 
   return (
     <>
-      <h2>
-        <Icon name="gear" />
-        Einstellungen
-      </h2>
-      <p className="muted">Profil, Organisation und KI-Verarbeitung – alles an einem Ort.</p>
+      <PageHeader
+        icon="gear"
+        title="Einstellungen"
+        context="Profil, Organisation und KI-Verarbeitung – alles an einem Ort."
+      />
 
       <h3 className="section-title">Profil</h3>
       <div className="card">

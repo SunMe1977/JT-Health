@@ -32,4 +32,49 @@ class MissingMarkersTest {
     void nullOutputReportsAllMarkers() {
         Assertions.assertThat(PromptEvaluationService.missingMarkers(MARKERS, null)).hasSize(3);
     }
+
+    @Test
+    void markdownBoldDoesNotBreakMatch() {
+        String output = "1. **Findings / Medical History**\nText\n"
+            + "2. **Treatment / Interventions**\nText\n";
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "1. Findings / Medical History;2. Treatment / Interventions", output)).isEmpty();
+    }
+
+    @Test
+    void caseAndSlashSpacingDoNotBreakMatch() {
+        String output = "## 3. Progress and Patient Response\nText\n"
+            + "## 4. Recommendations / Next Steps\nText\n";
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "Progress and patient response;Recommendations/Next Steps", output)).isEmpty();
+    }
+
+    @Test
+    void numberedMarkersMatchUnnumberedOutputAndViceVersa() {
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "1. Befund / Anamnese", "Befund / Anamnese\nText")).isEmpty();
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "Befund / Anamnese", "1. Befund / Anamnese\nText")).isEmpty();
+    }
+
+    @Test
+    void typoInMarkerIsStillReported() {
+        String output = "3. Progress and Patient Response\nText\n";
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "Progression and Patient Response", output)).containsExactly("Progression and Patient Response");
+    }
+
+    @Test
+    void wrongLanguageIsStillReported() {
+        String output = "1. Findings / Medical History\nText\n";
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "1. Befund / Anamnese", output)).containsExactly("1. Befund / Anamnese");
+    }
+
+    @Test
+    void safetyShortCircuitHasNoMarkers() {
+        Assertions.assertThat(PromptEvaluationService.missingMarkers(
+            "1. Befund / Anamnese;2. Behandlung / Massnahmen", "User Safety: safe"))
+            .hasSize(2);
+    }
 }

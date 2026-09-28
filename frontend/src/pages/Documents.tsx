@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { documentStatusLabel, formatDateTime } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
-import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon, PageHeader } from '../ui'
 import type { OpenDocument } from '../types'
 
 function statusBadge(status: string): string {
@@ -53,15 +53,17 @@ export default function Documents() {
 
   return (
     <>
-      <h2>
-        <Icon name="doc" />
-        AI Dokumentation
-      </h2>
-      <p className="muted">
-        <span className="dot" aria-hidden="true" />
-        Offene KI-Entwürfe – fachliche Prüfung erforderlich. Freigegebene oder abgelehnte Dokumentationen
-        finden sich in der Patientenakte (Verlauf).
-      </p>
+      <PageHeader
+        icon="doc"
+        title="AI Dokumentation"
+        context={
+          <>
+            <span className="dot" aria-hidden="true" />
+            Offene KI-Entwürfe – fachliche Prüfung erforderlich. Freigegebene oder abgelehnte Dokumentationen
+            finden sich in der Patientenakte (Verlauf).
+          </>
+        }
+      />
       {error && <ErrorPanel message={error} onRetry={load} />}
       {loading && <Skeleton lines={4} label="Entwürfe werden geladen" />}
       {!loading && rows.length === 0 && (

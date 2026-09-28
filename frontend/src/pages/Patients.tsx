@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { hasPermission } from '../rolePermissions'
 import { useAuth } from '../auth'
-import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon, PageHeader } from '../ui'
 import type { PatientContact, PatientSummary } from '../types'
 
 const PAGE_SIZE = 24
@@ -102,22 +102,20 @@ export default function Patients() {
 
   return (
     <>
-      <div className="page-head">
-        <h2>
-          <Icon name="users" />
-          Patienten
-        </h2>
-        {canCreate && (
-          <button onClick={() => setShowNew((v) => !v)} disabled={creating}>
-            <Icon name="plus" size={15} />
-            Neuer Patient
-          </button>
-        )}
-      </div>
+      <PageHeader
+        icon="users"
+        title="Patienten"
+        context="Synthetische Demo-Daten — keine echten Patientendaten."
+        actions={
+          canCreate ? (
+            <button onClick={() => setShowNew((v) => !v)} disabled={creating}>
+              <Icon name="plus" size={15} />
+              Neuer Patient
+            </button>
+          ) : undefined
+        }
+      />
       {error && <ErrorPanel message={error} onRetry={() => load(page, query)} />}
-      <p className="muted" style={{ margin: '0 0 12px' }}>
-        Synthetische Demo-Daten — keine echten Patientendaten.
-      </p>
       {loading && <Skeleton lines={4} label="Patienten werden geladen" />}
       {!loading && (
         <p className="muted" aria-live="polite">

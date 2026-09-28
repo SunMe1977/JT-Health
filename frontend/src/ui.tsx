@@ -314,6 +314,82 @@ export function Modal({
   )
 }
 
+/* ---------- Seitenkopf (einheitliche Struktur: Titel → Kontext → Aktion) ---------- */
+
+export function PageHeader({
+  icon,
+  title,
+  context,
+  actions,
+  backTo,
+  backLabel = '← Zurück',
+}: {
+  icon: IconName
+  title: string
+  context?: React.ReactNode
+  actions?: React.ReactNode
+  backTo?: string
+  backLabel?: string
+}) {
+  return (
+    <>
+      {backTo && (
+        <Link className="back-link" to={backTo}>
+          {backLabel}
+        </Link>
+      )}
+      <div className="page-head">
+        <h2>
+          <Icon name={icon} />
+          {title}
+        </h2>
+        {actions}
+      </div>
+      {context != null && (
+        <p className="muted" style={{ margin: '0 0 12px' }}>
+          {context}
+        </p>
+      )}
+    </>
+  )
+}
+
+/* ---------- Bestätigungsdialog (Standard: ruhig, destruktiv klar markiert) ---------- */
+
+export function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+  busy = false,
+  busyLabel = 'Wird ausgeführt …',
+  danger = false,
+}: {
+  title: string
+  body: React.ReactNode
+  confirmLabel: string
+  onConfirm: () => void
+  onCancel: () => void
+  busy?: boolean
+  busyLabel?: string
+  danger?: boolean
+}) {
+  return (
+    <Modal title={title} onClose={onCancel}>
+      <div>{body}</div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className={danger ? 'danger' : undefined} disabled={busy} onClick={onConfirm}>
+          {busy ? busyLabel : confirmLabel}
+        </button>
+        <button className="secondary" disabled={busy} onClick={onCancel}>
+          Abbrechen
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 /* ---------- Skeleton ---------- */
 
 export function Skeleton({ lines = 3, label = 'Wird geladen' }: { lines?: number; label?: string }) {

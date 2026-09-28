@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { Icon, Avatar } from '../ui'
+import { Avatar, PageHeader } from '../ui'
 import type { AiConsent } from '../types'
 
 export default function AdminConsent() {
@@ -40,11 +40,11 @@ export default function AdminConsent() {
 
   return (
     <>
-      <h2>
-        <Icon name="shield" />
-        Datenschutz & KI-Verarbeitung
-      </h2>
-      <p className="muted">Einwilligung des Mandanten zur Verarbeitung durch externe KI-Provider.</p>
+      <PageHeader
+        icon="shield"
+        title="Datenschutz & KI-Verarbeitung"
+        context="Einwilligung des Mandanten zur Verarbeitung durch externe KI-Provider."
+      />
       {error && (
         <div className="error" role="alert">
           {error}

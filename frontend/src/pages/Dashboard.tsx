@@ -53,6 +53,8 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [loadingSummary, setLoadingSummary] = useState(true)
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
+  const [appHealth, setAppHealth] = useState<'up' | 'down' | 'unknown'>('unknown')
+  const [apiVersion, setApiVersion] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(
     () => window.localStorage.getItem('jth-onboarding-dismissed') !== '1',
   )
@@ -75,6 +77,16 @@ export default function Dashboard() {
     setAppointmentsError(null)
     setDraftsError(null)
     setActivityError(null)
+    // Systemvertrauen: Actuator-Health ist ohne Login lesbar, API-Version nach Login.
+    // Beides nur Anzeige — keine neuen Berechtigungen, kein Monitoring-Aufwand.
+    fetch('/actuator/health')
+      .then((r) => r.json() as Promise<{ status?: string }>)
+      .then((j) => setAppHealth(j.status === 'UP' ? 'up' : 'down'))
+      .catch(() => setAppHealth('unknown'))
+    api
+      .version()
+      .then((v) => setApiVersion(`API ${v.version} · ${v.status}`))
+      .catch(() => setApiVersion(null))
     api
       .dashboardAppointments(30)
       .then(setAppointments)
@@ -226,7 +238,12 @@ export default function Dashboard() {
         <div className="patient-row">
           <b>
             <span className="dot" aria-hidden="true" />
-            Systemstatus: {hasDashboardError ? 'Teilweise eingeschränkt' : 'Alle Systeme betriebsbereit'}
+            Systemstatus:{' '}
+            {appHealth === 'down'
+              ? 'Nicht verfügbar'
+              : hasDashboardError
+                ? 'Teilweise eingeschränkt'
+                : 'Alle Systeme betriebsbereit'}
           </b>
           {updatedLabel && <span className="muted">Stand {updatedLabel} Uhr</span>}
         </div>
@@ -241,6 +258,39 @@ export default function Dashboard() {
               {s.label}: {s.ok ? 'OK' : 'gestört'}
             </span>
           ))}
+          <span className="muted" style={{ fontSize: 13 }}>
+            <span
+              className="dot"
+              aria-hidden="true"
+              style={{
+                background:
+                  appHealth === 'up'
+                    ? 'var(--success)'
+                    : appHealth === 'down'
+                      ? 'var(--danger)'
+                      : 'var(--warning)',
+              }}
+            />{' '}
+            Anwendung: {appHealth === 'up' ? 'Operational' : appHealth === 'down' ? 'Unavailable' : 'Warning'}
+          </span>
+          <span className="muted" style={{ fontSize: 13 }}>
+            <span
+              className="dot"
+              aria-hidden="true"
+              style={{ background: error ? 'var(--danger)' : 'var(--success)' }}
+            />{' '}
+            Datenbank: {error ? 'Unavailable' : 'Operational (über API geprüft)'}
+          </span>
+          {apiVersion && (
+            <span className="muted" style={{ fontSize: 13 }}>
+              Systemversion: {apiVersion}
+            </span>
+          )}
+          {updatedLabel && (
+            <span className="muted" style={{ fontSize: 13 }}>
+              Letzte erfolgreiche Aktualisierung: {updatedLabel} Uhr
+            </span>
+          )}
         </div>
       </div>
       {error && <ErrorPanel message={error} onRetry={loadSummary} />}

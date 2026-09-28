@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import { auditActionLabel, formatDateTime } from '../format'
+import { auditActionLabel, auditSentence, formatDateTime } from '../format'
 import { Avatar, EmptyState, ErrorPanel, Icon, Skeleton, useToast } from '../ui'
 import type { AdminUser, AuditEntry } from '../types'
 import './SecurityCenter.css'
@@ -27,32 +27,32 @@ import './AdminControlCenter.css'
 type TabId = 'overview' | 'timeline' | 'inspector' | 'streams'
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: 'overview', label: 'Security Overview' },
-  { id: 'timeline', label: 'Audit Timeline' },
-  { id: 'inspector', label: 'Event Inspector' },
-  { id: 'streams', label: 'Business vs Security' },
+  { id: 'overview', label: 'Sicherheitslage' },
+  { id: 'timeline', label: 'Audit-Verlauf' },
+  { id: 'inspector', label: 'Ereignisprüfung' },
+  { id: 'streams', label: 'Fachlich vs. Sicherheit' },
 ]
 
 type ResultKind = 'success' | 'denied' | 'failed' | 'decision' | 'warning' | 'admin' | 'info'
 
 const RESULT_LABEL: Record<ResultKind, string> = {
-  success: 'Success',
-  denied: 'Denied',
-  failed: 'Failed',
-  decision: 'Decision',
-  warning: 'Sensitive',
-  admin: 'Admin change',
-  info: 'Recorded',
+  success: 'Erfolg',
+  denied: 'Verweigert',
+  failed: 'Fehlgeschlagen',
+  decision: 'Entscheidung',
+  warning: 'Sensibel',
+  admin: 'Admin-Änderung',
+  info: 'Protokolliert',
 }
 
 const RESULT_HINT: Record<ResultKind, string> = {
-  success: 'Action completed as requested.',
-  denied: 'Authorization refused — required permission missing (HTTP 403).',
-  failed: 'Authentication failed — no access granted.',
-  decision: 'Human review decision (approval or rejection).',
-  warning: 'Sensitive or exceptional event — deserves attention.',
-  admin: 'Administrative configuration change.',
-  info: 'Business activity recorded.',
+  success: 'Aktion wie angefordert abgeschlossen.',
+  denied: 'Autorisierung verweigert — erforderliche Berechtigung fehlt (HTTP 403).',
+  failed: 'Anmeldung fehlgeschlagen — kein Zugriff gewährt.',
+  decision: 'Menschliche Prüfentscheidung (Freigabe oder Ablehnung).',
+  warning: 'Sensibles oder außergewöhnliches Ereignis — verdient Aufmerksamkeit.',
+  admin: 'Administrative Konfigurationsänderung.',
+  info: 'Fachaktivität protokolliert.',
 }
 
 /** Security-sensitive actions (accountability stream). Everything else is business. */
@@ -80,9 +80,9 @@ const SECURITY_ACTIONS = new Set([
 ])
 
 const ACTION_GROUPS: { group: string; actions: string[] }[] = [
-  { group: 'Authentication', actions: ['LOGIN', 'LOGIN_FAILED', 'ACCESS_DENIED'] },
+  { group: 'Anmeldung', actions: ['LOGIN', 'LOGIN_FAILED', 'ACCESS_DENIED'] },
   {
-    group: 'Users & roles',
+    group: 'Benutzer & Rollen',
     actions: [
       'USER_CREATED',
       'USER_UPDATED',
@@ -96,11 +96,11 @@ const ACTION_GROUPS: { group: string; actions: string[] }[] = [
     ],
   },
   {
-    group: 'Patients',
+    group: 'Patienten',
     actions: ['PATIENT_CREATED', 'PATIENT_UPDATED', 'PATIENT_PURGED'],
   },
   {
-    group: 'AI & approvals',
+    group: 'KI & Freigaben',
     actions: [
       'AI_DOCUMENT_GENERATED',
       'AI_FALLBACK_USED',
@@ -111,7 +111,7 @@ const ACTION_GROUPS: { group: string; actions: string[] }[] = [
     ],
   },
   {
-    group: 'Configuration',
+    group: 'Konfiguration',
     actions: [
       'AI_MODEL_CHANGED',
       'PROMPT_CREATED',
@@ -209,7 +209,7 @@ export default function SecurityCenter() {
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         setEvents(enriched)
         setCorpusNote(
-          `${enriched.length} events in scope (per-action cap 400 — narrow filters or open the full Audit Log for complete history)`,
+          `${enriched.length} Ereignisse im Zeitraum (Obergrenze 400 pro Aktion — Filter einengen oder vollständigen Audit Log für die komplette Historie öffnen)`,
         )
         const [u] = await Promise.allSettled([api.adminUsers().catch(() => [] as AdminUser[])])
         if (!cancelled && u.status === 'fulfilled') setUsers(u.value as AdminUser[])
@@ -293,7 +293,7 @@ export default function SecurityCenter() {
     setTab('inspector')
   }
 
-  if (loading) return <Skeleton lines={8} label="Security & Audit Center is loading" />
+  if (loading) return <Skeleton lines={8} label="Security & Audit Center wird geladen" />
   if (error && events.length === 0)
     return <ErrorPanel message={error} onRetry={() => window.location.reload()} />
 
@@ -306,15 +306,15 @@ export default function SecurityCenter() {
           <Icon name="audit" /> Security & Audit Center
         </h2>
         <p className="acc-muted" style={{ margin: '0 0 4px' }}>
-          Enterprise traceability — who did what, when, on which entity, with what result. Append-only by
-          architecture: history can never be edited or deleted through the UI.
+          Betriebliche Nachvollziehbarkeit — wer hat was, wann, an welchem Objekt, mit welchem Ergebnis getan.
+          Append-only per Architektur: Der Verlauf kann über die UI niemals bearbeitet oder gelöscht werden.
         </p>
         <div className="acc-chips">
-          <span className="acc-chip">{events.length} events in scope</span>
-          <span className="acc-chip-neutral acc-chip">{stats.securityStream} security-sensitive</span>
-          <span className="acc-chip-neutral acc-chip">{stats.businessStream} business activity</span>
+          <span className="acc-chip">{events.length} Ereignisse im Zeitraum</span>
+          <span className="acc-chip-neutral acc-chip">{stats.securityStream} sicherheitssensibel</span>
+          <span className="acc-chip-neutral acc-chip">{stats.businessStream} Fachaktivität</span>
           <span className="acc-chip-danger acc-chip">
-            {stats.denials} denials · {stats.failedLogins} failed logins
+            {stats.denials} Verweigerungen · {stats.failedLogins} Fehl-Logins
           </span>
         </div>
       </div>
@@ -322,13 +322,13 @@ export default function SecurityCenter() {
       {error && <ErrorPanel message={error} />}
 
       <div className="sec-append" role="note">
-        <b>Append-only guarantee:</b> audit entries are immutable — the API rejects edits and deletions
-        (PUT/DELETE → 405), and this console offers no modify affordances. Purge of patient data (GDPR)
-        removes that patient&apos;s trail by design and leaves a{' '}
-        <span className="badge rejected">PATIENT_PURGED</span> tombstone.
+        <b>Append-only-Garantie:</b> Audit-Einträge sind unveränderbar — die API lehnt Bearbeitung und
+        Löschung ab (PUT/DELETE → 405), und diese Konsole bietet keine Änderungsfunktionen. Das Löschen von
+        Patientendaten (DSGVO) entfernt deren Spur konzeptbedingt und hinterlässt einen{' '}
+        <span className="badge rejected">PATIENT_PURGED</span>-Grabstein.
       </div>
 
-      <div className="acc-tabs" role="tablist" aria-label="Security sections">
+      <div className="acc-tabs" role="tablist" aria-label="Sicherheitsbereiche">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -337,7 +337,7 @@ export default function SecurityCenter() {
             className={tab === t.id ? undefined : 'secondary'}
             onClick={() => setTab(t.id)}
             disabled={t.id === 'inspector' && selectedId == null}
-            title={t.id === 'inspector' && selectedId == null ? 'Select an event first' : undefined}
+            title={t.id === 'inspector' && selectedId == null ? 'Zuerst ein Ereignis wählen' : undefined}
           >
             {t.label}
           </button>
@@ -384,7 +384,7 @@ export default function SecurityCenter() {
             }}
           />
           <p className="acc-muted">
-            {filtered.length} / {events.length} events · {corpusNote}
+            {filtered.length} / {events.length} Ereignisse · {corpusNote}
           </p>
           <TimelineList events={filtered} displayName={displayName} onInspect={inspect} notify={notify} />
         </>
@@ -429,53 +429,53 @@ function OverviewTab({
       <div className="acc-kpis">
         <div className="acc-kpi">
           <h3>
-            <Icon name="users" size={14} /> Active users
+            <Icon name="users" size={14} /> Aktive Benutzer
           </h3>
           <div className="acc-kpi-value">{stats.activeUsers}</div>
-          <div className="acc-kpi-sub">{stats.admins} admins enabled</div>
+          <div className="acc-kpi-sub">{stats.admins} Admins aktiviert</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="check" size={14} /> Logins · 7 days
+            <Icon name="check" size={14} /> Logins · 7 Tage
           </h3>
           <div className="acc-kpi-value">{stats.logins7d}</div>
-          <div className="acc-kpi-sub">successful authentications</div>
+          <div className="acc-kpi-sub">erfolgreiche Anmeldungen</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="x" size={14} /> Failed logins
+            <Icon name="x" size={14} /> Fehlgeschlagene Logins
           </h3>
           <div className="acc-kpi-value">{stats.failedLogins}</div>
-          <div className="acc-kpi-sub">{stats.failedLogins7d} in last 7 days</div>
+          <div className="acc-kpi-sub">{stats.failedLogins7d} in den letzten 7 Tagen</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="shield" size={14} /> Auth denials
+            <Icon name="shield" size={14} /> Autorisierungsverweigerungen
           </h3>
           <div className="acc-kpi-value">{stats.denials}</div>
-          <div className="acc-kpi-sub">{stats.denials7d} in last 7 days · HTTP 403</div>
+          <div className="acc-kpi-sub">{stats.denials7d} in den letzten 7 Tagen · HTTP 403</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="edit" size={14} /> Admin changes
+            <Icon name="edit" size={14} /> Admin-Änderungen
           </h3>
           <div className="acc-kpi-value">{stats.adminChanges}</div>
-          <div className="acc-kpi-sub">user / role / permission events</div>
+          <div className="acc-kpi-sub">Benutzer- / Rollen- / Berechtigungsereignisse</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="audit" size={14} /> Sensitive actions
+            <Icon name="audit" size={14} /> Sensible Aktionen
           </h3>
           <div className="acc-kpi-value">{stats.sensitive}</div>
-          <div className="acc-kpi-sub">excl. routine logins</div>
+          <div className="acc-kpi-sub">ohne Routine-Logins</div>
         </div>
       </div>
 
       <div className="acc-grid-2">
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Needs attention</h3>
+          <h3 style={{ marginTop: 0 }}>Handlungsbedarf</h3>
           {recentDenials.length === 0 && (
-            <p className="acc-muted">No denials or failed logins in scope — clean.</p>
+            <p className="acc-muted">Keine Verweigerungen oder Fehl-Logins im Zeitraum — sauber.</p>
           )}
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             {recentDenials.map((e) => (
@@ -489,12 +489,12 @@ function OverviewTab({
                   style={{ minHeight: 26, padding: '1px 8px', fontSize: 12 }}
                   onClick={() => onInspect(e.id)}
                 >
-                  Inspect →
+                  Prüfen →
                 </button>
               </li>
             ))}
           </ul>
-          <h3 style={{ marginBottom: 4 }}>Recent sensitive events</h3>
+          <h3 style={{ marginBottom: 4 }}>Neueste sensible Ereignisse</h3>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             {recentSensitive.slice(0, 5).map((e) => (
               <li key={e.id}>
@@ -505,31 +505,33 @@ function OverviewTab({
               </li>
             ))}
           </ul>
-          {recentSensitive.length === 0 && <p className="acc-muted">None.</p>}
+          {recentSensitive.length === 0 && <p className="acc-muted">Keine.</p>}
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Coverage & blind spots (honest)</h3>
+          <h3 style={{ marginTop: 0 }}>Abdeckung & blinde Flecken (ehrlich)</h3>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             <li>
-              <b>Tracked:</b> successful + failed logins (known users), every authorization denial with
-              missing permission, all user/role/permission changes, patient access events, AI
-              generations/decisions, approvals, config changes.
+              <b>Erfasst:</b> erfolgreiche + fehlgeschlagene Logins (bekannte Benutzer), jede
+              Autorisierungsverweigerung mit fehlender Berechtigung, alle Benutzer-/Rollen-/
+              Berechtigungsänderungen, Patientenzugriffe, KI-Generierungen/-Entscheidungen, Freigaben,
+              Konfigurationsänderungen.
             </li>
             <li>
-              <b>Not attributable:</b> login attempts with unknown usernames and unauthenticated (401)
-              requests cannot be org-scoped — they never enter any tenant&apos;s audit log by design.
+              <b>Nicht zuordenbar:</b> Loginversuche unbekannter Benutzernamen und nicht authentifizierte
+              (401-) Anfragen können keinem Mandanten zugeordnet werden — sie gelangen konzeptbedingt in kein
+              Mandanten-Audit-Log.
             </li>
             <li>
-              <b>Server logs only:</b> rate-limit (429) and origin-filter (403) blocks at the filter layer.
+              <b>Nur Server-Logs:</b> Rate-Limit- (429) und Origin-Filter- (403) Sperren auf Filterebene.
             </li>
             <li>
-              <b>AI actions in scope:</b> {stats.aiActions} generations/fallbacks · {stats.approvals} approval
-              decisions.
+              <b>KI-Aktionen im Zeitraum:</b> {stats.aiActions} Generierungen/Fallbacks · {stats.approvals}{' '}
+              Freigabeentscheidungen.
             </li>
           </ul>
           <div className="row" style={{ marginTop: 8 }}>
             <Link className="link-btn" to="/audit">
-              Full Audit Log →
+              Vollständiger Audit Log →
             </Link>
           </div>
         </div>
@@ -577,8 +579,8 @@ function FilterBar(props: {
       <div className="acc-toolbar" role="search">
         <input
           type="search"
-          aria-label="Search audit events"
-          placeholder="Search — user, action, detail, entity …"
+          aria-label="Audit-Ereignisse suchen"
+          placeholder="Suchen — Benutzer, Aktion, Detail, Objekt …"
           value={p.fQuery}
           onChange={(e) => p.setFQuery(e.target.value)}
         />
@@ -589,14 +591,14 @@ function FilterBar(props: {
             onChange={(e) => p.setFSecurityOnly(e.target.checked)}
             style={{ width: 18, height: 18 }}
           />
-          Security-related only
+          Nur sicherheitsrelevante
         </label>
       </div>
       <div className="filters" style={{ marginBottom: 12 }}>
         <div>
-          <label htmlFor="sec-actor">User</label>
+          <label htmlFor="sec-actor">Benutzer</label>
           <select id="sec-actor" value={p.fActor} onChange={(e) => p.setFActor(e.target.value)}>
-            <option value="ALL">All users</option>
+            <option value="ALL">Alle Benutzer</option>
             {p.actors.map((a) => (
               <option key={a} value={a}>
                 {a}
@@ -605,9 +607,9 @@ function FilterBar(props: {
           </select>
         </div>
         <div>
-          <label htmlFor="sec-action">Event type</label>
+          <label htmlFor="sec-action">Ereignistyp</label>
           <select id="sec-action" value={p.fAction} onChange={(e) => p.setFAction(e.target.value)}>
-            <option value="ALL">All event types</option>
+            <option value="ALL">Alle Ereignistypen</option>
             {ACTION_GROUPS.map((g) => (
               <optgroup key={g.group} label={g.group}>
                 {g.actions.map((a) => (
@@ -620,9 +622,9 @@ function FilterBar(props: {
           </select>
         </div>
         <div>
-          <label htmlFor="sec-entity">Entity type</label>
+          <label htmlFor="sec-entity">Objekttyp</label>
           <select id="sec-entity" value={p.fEntityType} onChange={(e) => p.setFEntityType(e.target.value)}>
-            <option value="ALL">All entities</option>
+            <option value="ALL">Alle Objekte</option>
             {p.entityTypes.map((t) => (
               <option key={t} value={t}>
                 {t}
@@ -631,31 +633,31 @@ function FilterBar(props: {
           </select>
         </div>
         <div>
-          <label htmlFor="sec-entity-id">Entity ID</label>
+          <label htmlFor="sec-entity-id">Objekt-ID</label>
           <input
             id="sec-entity-id"
             inputMode="numeric"
-            placeholder="e.g. 12"
+            placeholder="z.B. 12"
             value={p.fEntityId}
             onChange={(e) => p.setFEntityId(e.target.value)}
           />
         </div>
         <div>
-          <label htmlFor="sec-from">From (date)</label>
+          <label htmlFor="sec-from">Von (Datum)</label>
           <input id="sec-from" type="date" value={p.fFrom} onChange={(e) => p.setFFrom(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="sec-to">To (date)</label>
+          <label htmlFor="sec-to">Bis (Datum)</label>
           <input id="sec-to" type="date" value={p.fTo} onChange={(e) => p.setFTo(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="sec-result">Result</label>
+          <label htmlFor="sec-result">Ergebnis</label>
           <select
             id="sec-result"
             value={p.fResult}
             onChange={(e) => p.setFResult(e.target.value as 'ALL' | ResultKind)}
           >
-            <option value="ALL">All results</option>
+            <option value="ALL">Alle Ergebnisse</option>
             {(Object.keys(RESULT_LABEL) as ResultKind[]).map((r) => (
               <option key={r} value={r}>
                 {RESULT_LABEL[r]}
@@ -665,7 +667,7 @@ function FilterBar(props: {
         </div>
         <div style={{ alignSelf: 'end' }}>
           <button className="secondary" onClick={p.onReset}>
-            Reset filters
+            Filter zurücksetzen
           </button>
         </div>
       </div>
@@ -714,24 +716,26 @@ function TimelineList({
     a.download = 'security-audit.csv'
     a.click()
     URL.revokeObjectURL(url)
-    notify(`Exported ${lines.length} events`, 'success')
+    notify(`${lines.length} Ereignisse exportiert`, 'success')
   }
 
   if (events.length === 0)
     return (
       <EmptyState
-        title="No events match"
-        hint="Adjust user, type, entity, date, result or security filters."
+        title="Keine Treffer"
+        hint="Benutzer-, Typ-, Objekt-, Datums-, Ergebnis- oder Sicherheitsfilter anpassen."
         icon="audit"
       />
     )
   return (
     <div className="card">
       <div className="row" style={{ marginBottom: 8 }}>
-        <span className="acc-muted">{events.length} events (immutable — no edit or delete possible)</span>
+        <span className="acc-muted">
+          {events.length} Ereignisse (unveränderbar — kein Bearbeiten oder Löschen möglich)
+        </span>
         <span style={{ flex: 1 }} />
         <button className="secondary" onClick={exportCsv}>
-          <Icon name="download" size={15} /> CSV export
+          <Icon name="download" size={15} /> CSV exportieren
         </button>
       </div>
       <ul className="timeline" style={{ margin: 0 }}>
@@ -741,18 +745,21 @@ function TimelineList({
             <div className="timeline-body">
               <ResultBadge result={e.result} />
               <span>
-                <b>WHO</b> {displayName(e.actor)} <span className="acc-muted">({e.actor})</span>
+                <b>{auditSentence(e)}</b>
+              </span>
+              <span>
+                <b>WER</b> {displayName(e.actor)} <span className="acc-muted">({e.actor})</span>
                 {' · '}
-                <b>WHAT</b> {auditActionLabel(e.action)}
+                <b>WAS</b> {auditActionLabel(e.action)}
                 {e.entityType && (
                   <>
                     {' '}
                     {' · '}
-                    <b>ENTITY</b> {e.entityType}
+                    <b>OBJEKT</b> {e.entityType}
                     {e.entityId != null ? ` #${e.entityId}` : ''}
                   </>
                 )}
-                {e.patientId != null && <span className="acc-muted"> · patient #{e.patientId}</span>}
+                {e.patientId != null && <span className="acc-muted"> · Patient #{e.patientId}</span>}
               </span>
               <span className="timeline-meta">{e.detail}</span>
               <span>
@@ -761,14 +768,14 @@ function TimelineList({
                   style={{ minHeight: 26, padding: '1px 8px', fontSize: 12 }}
                   onClick={() => onInspect(e.id)}
                 >
-                  Inspect #{e.id} →
+                  Prüfen #{e.id} →
                 </button>
               </span>
             </div>
           </li>
         ))}
       </ul>
-      {events.length > 300 && <p className="acc-muted">Showing first 300 — narrow the filters.</p>}
+      {events.length > 300 && <p className="acc-muted">Erste 300 werden gezeigt — Filter einengen.</p>}
     </div>
   )
 }
@@ -785,7 +792,13 @@ function InspectorTab({
   users: AdminUser[]
 }) {
   if (!selected)
-    return <EmptyState title="No event selected" hint="Pick an event in the timeline first." icon="search" />
+    return (
+      <EmptyState
+        title="Kein Ereignis ausgewählt"
+        hint="Zuerst ein Ereignis im Verlauf wählen."
+        icon="search"
+      />
+    )
   const user = users.find((u) => u.username === selected.actor)
   return (
     <>
@@ -796,9 +809,9 @@ function InspectorTab({
           </b>
           <ResultBadge result={selected.result} />
           {selected.security ? (
-            <span className="acc-chip-danger acc-chip">security-sensitive</span>
+            <span className="acc-chip-danger acc-chip">sicherheitssensibel</span>
           ) : (
-            <span className="acc-chip-neutral acc-chip">business activity</span>
+            <span className="acc-chip-neutral acc-chip">Fachaktivität</span>
           )}
           <span className="acc-muted" style={{ marginLeft: 'auto' }}>
             {formatDateTime(selected.createdAt)}
@@ -807,33 +820,33 @@ function InspectorTab({
         <p className="acc-muted">{RESULT_HINT[selected.result]}</p>
         <div className="sec-inspector-grid">
           <div className="sec-inspector-cell">
-            <span className="sec-field-label">WHO — user</span>
+            <span className="sec-field-label">WER — Benutzer</span>
             <div className="sec-who">
               <Avatar name={displayName(selected.actor)} size={26} />
               <b>{displayName(selected.actor)}</b>
             </div>
             <div className="acc-muted">
-              login: {selected.actor}
-              {selected.actorUserId != null ? ` · user #${selected.actorUserId}` : ''}
+              Login: {selected.actor}
+              {selected.actorUserId != null ? ` · Benutzer #${selected.actorUserId}` : ''}
               {user ? ` · ${user.role} · ${user.organisation}` : ''}
             </div>
           </div>
           <div className="sec-inspector-cell">
-            <span className="sec-field-label">WHAT — action</span>
+            <span className="sec-field-label">WAS — Aktion</span>
             <div>
               <b>{selected.action}</b>
             </div>
             <div className="acc-muted">{auditActionLabel(selected.action)}</div>
           </div>
           <div className="sec-inspector-cell">
-            <span className="sec-field-label">WHEN — timestamp</span>
+            <span className="sec-field-label">WANN — Zeitstempel</span>
             <div>
               <b>{formatDateTime(selected.createdAt)}</b>
             </div>
             <div className="acc-muted">{selected.createdAt}</div>
           </div>
           <div className="sec-inspector-cell">
-            <span className="sec-field-label">ENTITY — scope</span>
+            <span className="sec-field-label">OBJEKT — Bereich</span>
             <div>
               <b>
                 {selected.entityType ?? '–'}
@@ -841,48 +854,48 @@ function InspectorTab({
               </b>
             </div>
             <div className="acc-muted">
-              {selected.patientId != null ? `patient #${selected.patientId}` : 'no patient reference'}
+              {selected.patientId != null ? `Patient #${selected.patientId}` : 'keine Patientenreferenz'}
             </div>
           </div>
           <div className="sec-inspector-cell">
-            <span className="sec-field-label">RESULT — outcome</span>
+            <span className="sec-field-label">ERGEBNIS — Ausgang</span>
             <div>
               <ResultBadge result={selected.result} />
             </div>
             <div className="acc-muted">{RESULT_HINT[selected.result]}</div>
           </div>
           <div className="sec-inspector-cell">
-            <span className="sec-field-label">AI context</span>
+            <span className="sec-field-label">KI-Kontext</span>
             <div>
               <b>{selected.model ?? '–'}</b>
             </div>
             <div className="acc-muted">
-              {selected.promptVersion ? `workflow ${selected.promptVersion}` : 'no model context'}
+              {selected.promptVersion ? `Ablauf ${selected.promptVersion}` : 'kein Modellkontext'}
             </div>
           </div>
         </div>
-        <b style={{ fontSize: 13 }}>Recorded detail (verbatim, immutable)</b>
+        <b style={{ fontSize: 13 }}>Protokolliertes Detail (wörtlich, unveränderbar)</b>
         <pre className="draft" style={{ marginTop: 4 }}>
           {selected.detail || '–'}
         </pre>
         <div className="row" style={{ marginTop: 10 }}>
           {selected.patientId != null && (
             <Link className="link-btn" to={`/patients/${selected.patientId}`}>
-              Open patient #{selected.patientId} →
+              Patient #{selected.patientId} öffnen →
             </Link>
           )}
           {selected.entityType === 'USER' && selected.entityId != null && (
             <Link className="link-btn" to={`/admin/users/${selected.entityId}/permissions`}>
-              Open user #{selected.entityId} rights →
+              Benutzer #{selected.entityId} Rechte öffnen →
             </Link>
           )}
           <Link className="link-btn" to="/audit">
-            Full Audit Log →
+            Vollständiger Audit Log →
           </Link>
         </div>
         <p className="acc-muted">
-          This record cannot be modified or deleted — not even by administrators (API answers 405).
-          Corrections happen exclusively as new events.
+          Dieser Datensatz kann nicht geändert oder gelöscht werden — nicht einmal von Administratoren (die
+          API antwortet 405). Korrekturen erfolgen ausschließlich als neue Ereignisse.
         </p>
       </div>
     </>
@@ -909,37 +922,41 @@ function StreamsTab({
           className={stream === 'security' ? undefined : 'secondary'}
           onClick={() => setStream('security')}
         >
-          Security-sensitive ({events.filter((e) => e.security).length})
+          Sicherheitssensibel ({events.filter((e) => e.security).length})
         </button>
         <button
           className={stream === 'business' ? undefined : 'secondary'}
           onClick={() => setStream('business')}
         >
-          Business activity ({events.filter((e) => !e.security).length})
+          Fachaktivität ({events.filter((e) => !e.security).length})
         </button>
       </div>
       <div className={`sec-stream ${stream === 'security' ? 'sec-stream-security' : 'sec-stream-business'}`}>
         {stream === 'security' ? (
           <p className="acc-muted" style={{ margin: 0 }}>
-            <b>Security stream:</b> authentication, authorization denials, user/role/permission lifecycle,
-            consent, AI model/prompt changes, purges, fallbacks. The accountability record — every entry
-            answers who changed the system&apos;s trust posture.
+            <b>Sicherheitsstrom:</b> Anmeldungen, Autorisierungsverweigerungen, Benutzer-/Rollen-/
+            Berechtigungslebenszyklus, Einwilligung, KI-Modell-/Prompt-Änderungen, Löschungen, Fallbacks. Der
+            Verantwortungsnachweis — jeder Eintrag beantwortet, wer die Vertrauenslage des Systems geändert
+            hat.
           </p>
         ) : (
           <p className="acc-muted" style={{ margin: 0 }}>
-            <b>Business stream:</b> patient creation/updates, AI generations, approvals, rejections,
-            communications. Clinical work ordered by time — without security noise.
+            <b>Fachstrom:</b> Patientenanlage/-änderungen, KI-Generierungen, Freigaben, Ablehnungen,
+            Kommunikationen. Klinische Arbeit in Zeitfolge — ohne Sicherheitsrauschen.
           </p>
         )}
       </div>
       <div className="card">
-        {list.length === 0 && <p className="acc-muted">No events in this stream.</p>}
+        {list.length === 0 && <p className="acc-muted">Keine Ereignisse in diesem Strom.</p>}
         <ul className="timeline" style={{ margin: 0 }}>
           {list.slice(0, 200).map((e) => (
             <li key={e.id}>
               <span className="timeline-time">{formatDateTime(e.createdAt)}</span>
               <div className="timeline-body">
                 <ResultBadge result={e.result} />
+                <span>
+                  <b>{auditSentence(e)}</b>
+                </span>
                 <span>
                   <b>{displayName(e.actor)}</b> · {auditActionLabel(e.action)}
                   {e.entityType ? ` · ${e.entityType}${e.entityId != null ? ` #${e.entityId}` : ''}` : ''}
@@ -951,14 +968,14 @@ function StreamsTab({
                     style={{ minHeight: 26, padding: '1px 8px', fontSize: 12 }}
                     onClick={() => onInspect(e.id)}
                   >
-                    Inspect →
+                    Prüfen →
                   </button>
                 </span>
               </div>
             </li>
           ))}
         </ul>
-        {list.length > 200 && <p className="acc-muted">Showing first 200.</p>}
+        {list.length > 200 && <p className="acc-muted">Erste 200 werden gezeigt.</p>}
       </div>
     </>
   )

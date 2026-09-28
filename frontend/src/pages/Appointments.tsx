@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon } from '../ui'
+import { EmptyState, ErrorPanel, Skeleton, Avatar, PageHeader } from '../ui'
 import type { DashboardAppointment } from '../types'
 
 function startOfWeek(date: Date): Date {
@@ -59,31 +59,31 @@ export default function Appointments() {
 
   return (
     <>
-      <div className="page-head">
-        <h2>
-          <Icon name="calendar" />
-          Termine
-        </h2>
-        <div className="view-toggle" role="tablist" aria-label="Ansicht">
-          <button
-            role="tab"
-            aria-selected={view === 'list'}
-            className={view === 'list' ? 'active' : ''}
-            onClick={() => setView('list')}
-          >
-            Liste
-          </button>
-          <button
-            role="tab"
-            aria-selected={view === 'week'}
-            className={view === 'week' ? 'active' : ''}
-            onClick={() => setView('week')}
-          >
-            Woche
-          </button>
-        </div>
-      </div>
-      <p className="muted">Anstehende Termine der nächsten 30 Tage – eigene Organisation.</p>
+      <PageHeader
+        icon="calendar"
+        title="Termine"
+        actions={
+          <div className="view-toggle" role="tablist" aria-label="Ansicht">
+            <button
+              role="tab"
+              aria-selected={view === 'list'}
+              className={view === 'list' ? 'active' : ''}
+              onClick={() => setView('list')}
+            >
+              Liste
+            </button>
+            <button
+              role="tab"
+              aria-selected={view === 'week'}
+              className={view === 'week' ? 'active' : ''}
+              onClick={() => setView('week')}
+            >
+              Woche
+            </button>
+          </div>
+        }
+        context="Anstehende Termine der nächsten 30 Tage – eigene Organisation."
+      />
       {error && <ErrorPanel message={error} onRetry={load} />}
       {loading && <Skeleton lines={5} label="Termine werden geladen" />}
       {!loading && rows.length === 0 && (

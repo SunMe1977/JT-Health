@@ -193,7 +193,7 @@ describe('completedFromAudit', () => {
     ]
     const done = completedFromAudit(events)
     expect(done).toHaveLength(2)
-    expect(done[0].title).toContain('sent')
+    expect(done[0].title).toContain('versendet')
     expect(done[1].patientRef).toBe('Patient #10')
   })
 })

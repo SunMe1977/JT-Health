@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, waitForEvalRun } from '../api'
 import { normalizeLineBreaks } from '../format'
-import { useToast, Modal, Icon } from '../ui'
+import { useToast, Modal, PageHeader } from '../ui'
 import type { OptimizeSuggestion, PromptDetail, PromptEntry, PromptEvaluation } from '../types'
 
 export default function AdminPrompts() {
@@ -114,14 +114,16 @@ export default function AdminPrompts() {
 
   return (
     <>
-      <h2>
-        <Icon name="doc" />
-        Prompt-Versionen
-      </h2>
-      <p className="muted">
-        System-Prompts ansehen, bearbeiten und testen. Die Versionsnummer ist unveränderbar, die Aktivierung
-        exklusiv — jede Änderung steht im Audit-Log.
-      </p>
+      <PageHeader
+        icon="doc"
+        title="Prompt-Versionen"
+        context={
+          <>
+            System-Prompts ansehen, bearbeiten und testen. Die Versionsnummer ist unveränderbar, die
+            Aktivierung exklusiv — jede Änderung steht im Audit-Log.
+          </>
+        }
+      />
       {error && <div className="error">{error}</div>}
       <div className="table-scroll">
         <table>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, waitForEvalRun } from '../api'
 import { normalizeLineBreaks } from '../format'
-import { useToast, Modal, Icon } from '../ui'
+import { useToast, Modal, Icon, PageHeader } from '../ui'
 import type { AiModels, EvaluationTestCase, PromptEntry, PromptEvaluation } from '../types'
 
 export default function AdminEvaluations() {
@@ -107,11 +107,11 @@ export default function AdminEvaluations() {
 
   return (
     <>
-      <h2>
-        <Icon name="approval" />
-        Prompt-Evaluierung & Regression
-      </h2>
-      <p className="muted">Regression gegen Testfälle ausführen, Marker pflegen, Ergebnisse reviewen.</p>
+      <PageHeader
+        icon="approval"
+        title="Prompt-Evaluierung & Regression"
+        context="Regression gegen Testfälle ausführen, Marker pflegen, Ergebnisse reviewen."
+      />
       {error && <div className="error">{error}</div>}
       <div className="card">
         <div className="form-grid" style={{ alignItems: 'end' }}>
@@ -233,6 +233,11 @@ export default function AdminEvaluations() {
                     {e.regressionStatus === 'FAIL' && e.missingMarkers && e.missingMarkers.length > 0 && (
                       <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
                         Fehlt: {e.missingMarkers.join(' · ')}
+                      </div>
+                    )}
+                    {e.regressionStatus === 'ERROR' && (
+                      <div className="muted" style={{ marginTop: 4, fontSize: 12 }} title={e.note ?? ''}>
+                        {e.note ? `Grund: ${e.note}` : 'Provider-Aufruf fehlgeschlagen (kein Output)'}
                       </div>
                     )}
                   </td>

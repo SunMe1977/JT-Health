@@ -45,17 +45,17 @@ type TabId =
   | 'security'
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'users', label: 'Users' },
-  { id: 'roles', label: 'Roles' },
-  { id: 'permissions', label: 'Permissions' },
-  { id: 'groups', label: 'Permission Groups' },
-  { id: 'matrix', label: 'Assignments & Matrix' },
-  { id: 'effective', label: 'Effective Access' },
+  { id: 'overview', label: 'Übersicht' },
+  { id: 'users', label: 'Benutzer' },
+  { id: 'roles', label: 'Rollen' },
+  { id: 'permissions', label: 'Berechtigungen' },
+  { id: 'groups', label: 'Gruppen' },
+  { id: 'matrix', label: 'Matrix & Zuordnung' },
+  { id: 'effective', label: 'Effektiver Zugang' },
   { id: 'audit', label: 'Audit Log' },
-  { id: 'ai', label: 'AI Configuration' },
+  { id: 'ai', label: 'KI-Konfiguration' },
   { id: 'system', label: 'System' },
-  { id: 'security', label: 'Security' },
+  { id: 'security', label: 'Sicherheit' },
 ]
 
 type Risk = 'HIGH' | 'MEDIUM' | 'LOW'
@@ -69,9 +69,9 @@ function riskOf(entry: { dangerous: boolean; category: string }): Risk {
 }
 
 function riskText(risk: Risk): string {
-  if (risk === 'HIGH') return 'High — sensitive access, changes need extra care'
-  if (risk === 'MEDIUM') return 'Medium — administrative or AI-related access'
-  return 'Low — everyday clinical or organisational access'
+  if (risk === 'HIGH') return 'Hoch — sensibler Zugriff, Änderungen brauchen besondere Sorgfalt'
+  if (risk === 'MEDIUM') return 'Mittel — administrativer oder KI-bezogener Zugriff'
+  return 'Niedrig — alltäglicher klinischer oder organisatorischer Zugriff'
 }
 
 /** Plain-language modules derived from permission categories. */
@@ -88,14 +88,14 @@ function whyText(p: {
 }): string {
   if (p.override === true)
     return p.roleGranted
-      ? 'Granted — in role, confirmed by individual override'
-      : 'Granted — individual override adds access the role does not include'
+      ? 'Gewährt — in der Rolle enthalten, durch individuellen Override bestätigt'
+      : 'Gewährt — individueller Override ergänzt Zugriff, den die Rolle nicht enthält'
   if (p.override === false)
     return p.roleGranted
-      ? 'Denied — individual override removes access the role would grant'
-      : 'Denied — neither role nor override grants access'
-  if (p.effective) return 'Granted — included in the assigned role'
-  return 'Denied — not included in the assigned role'
+      ? 'Entzogen — individueller Override entfernt Zugriff, den die Rolle gewähren würde'
+      : 'Entzogen — weder Rolle noch Override gewähren Zugriff'
+  if (p.effective) return 'Gewährt — in der zugewiesenen Rolle enthalten'
+  return 'Entzogen — in der zugewiesenen Rolle nicht enthalten'
 }
 
 export default function AdminControlCenter() {
@@ -185,7 +185,7 @@ export default function AdminControlCenter() {
       const d = await api.adminUserPermissions(id)
       setDetails((s) => ({ ...s, [id]: d }))
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Access details could not be loaded', 'error')
+      notify(e instanceof Error ? e.message : 'Zugangsdetails konnten nicht geladen werden', 'error')
     } finally {
       setDetailsLoading((s) => ({ ...s, [id]: false }))
     }
@@ -204,9 +204,9 @@ export default function AdminControlCenter() {
         })
         return next
       })
-      notify(`Access details loaded for ${loaded.length} users`, 'success')
+      notify(`Zugangsdetails für ${loaded.length} Benutzer geladen`, 'success')
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Bulk load failed', 'error')
+      notify(e instanceof Error ? e.message : 'Massenvorgang fehlgeschlagen', 'error')
     } finally {
       setPreloadBusy(false)
     }
@@ -226,10 +226,10 @@ export default function AdminControlCenter() {
           if (p.effective) {
             const via =
               p.override === true && !p.roleGranted
-                ? 'Individual override'
+                ? 'Individueller Override'
                 : p.override === true
-                  ? 'Role + override'
-                  : `Role ${u.role}`
+                  ? 'Rolle + Override'
+                  : `Rolle ${u.role}`
             map.get(p.key)?.push({ user: u, via, exact: true })
           }
         }
@@ -237,7 +237,7 @@ export default function AdminControlCenter() {
         const granted = roleMap.get(u.role)
         for (const c of catalog) {
           if (granted?.has(c.key))
-            map.get(c.key)?.push({ user: u, via: `Role ${u.role} (estimate)`, exact: false })
+            map.get(c.key)?.push({ user: u, via: `Rolle ${u.role} (geschätzt)`, exact: false })
         }
       }
     }
@@ -256,7 +256,7 @@ export default function AdminControlCenter() {
     return map
   }, [catalog, roles])
 
-  if (loading) return <Skeleton lines={8} label="Admin Control Center is loading" />
+  if (loading) return <Skeleton lines={8} label="Admin Control Center wird geladen" />
   if (error && users.length === 0)
     return <ErrorPanel message={error} onRetry={() => window.location.reload()} />
 
@@ -273,16 +273,16 @@ export default function AdminControlCenter() {
           <Icon name="shield" /> Benutzer, Rollen & Berechtigungen
         </h2>
         <p className="acc-muted" style={{ margin: '0 0 4px' }}>
-          Enterprise authorization console — who can access what, and why. All changes are enforced and
-          audited server-side; this view explains the model in plain language.
+          Enterprise-Berechtigungskonsole — wer darf worauf zugreifen, und warum. Alle Änderungen werden
+          serverseitig erzwungen und auditiert; diese Ansicht erklärt das Modell in klarer Sprache.
         </p>
         <div className="acc-chips" aria-label="Environment">
-          <span className="acc-chip">{users.length} users</span>
-          <span className="acc-chip">{roles.length} roles</span>
-          <span className="acc-chip">{catalog.length} permissions</span>
-          {overview && <span className="acc-chip-warn acc-chip">{overview.customOverrides} overrides</span>}
+          <span className="acc-chip">{users.length} Benutzer</span>
+          <span className="acc-chip">{roles.length} Rollen</span>
+          <span className="acc-chip">{catalog.length} Berechtigungen</span>
+          {overview && <span className="acc-chip-warn acc-chip">{overview.customOverrides} Overrides</span>}
           <span className="acc-chip-neutral acc-chip">
-            Role model: flat (no inheritance) + per-user overrides
+            Flaches Rollenmodell (keine Vererbung) + Overrides pro Benutzer
           </span>
         </div>
       </div>
@@ -402,78 +402,78 @@ function OverviewTab(props: {
       <div className="acc-kpis">
         <div className="acc-kpi">
           <h3>
-            <Icon name="users" size={14} /> Users
+            <Icon name="users" size={14} /> Benutzer
           </h3>
           <div className="acc-kpi-value">{overview?.users ?? users.length}</div>
           <div className="acc-kpi-sub">
-            {admins.length} admins · {disabled.length} disabled
+            {admins.length} Admins · {disabled.length} deaktiviert
           </div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="shield" size={14} /> Roles
+            <Icon name="shield" size={14} /> Rollen
           </h3>
           <div className="acc-kpi-value">{overview?.roles ?? roles.length}</div>
           <div className="acc-kpi-sub">{roles.map((r) => r.role).join(' · ')}</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="doc" size={14} /> Permissions
+            <Icon name="doc" size={14} /> Berechtigungen
           </h3>
           <div className="acc-kpi-value">{catalog.length}</div>
-          <div className="acc-kpi-sub">{dangerousCount} high-sensitivity</div>
+          <div className="acc-kpi-sub">{dangerousCount} hochsensibel</div>
         </div>
         <div className="acc-kpi">
           <h3>
             <Icon name="edit" size={14} /> Overrides
           </h3>
           <div className="acc-kpi-value">{overview?.customOverrides ?? 0}</div>
-          <div className="acc-kpi-sub">{withOverrides.length} users deviate from role</div>
+          <div className="acc-kpi-sub">{withOverrides.length} Benutzer weichen von der Rolle ab</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="audit" size={14} /> Audit events
+            <Icon name="audit" size={14} /> Audit-Ereignisse
           </h3>
           <div className="acc-kpi-value">{auditTotal ?? '–'}</div>
-          <div className="acc-kpi-sub">organisation scope</div>
+          <div className="acc-kpi-sub">Organisationsbereich</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="sparkles" size={14} /> AI plane
+            <Icon name="sparkles" size={14} /> KI-Ebene
           </h3>
           <div className="acc-kpi-value">{prompts.length}</div>
           <div className="acc-kpi-sub">
             Provider: {activeProvider?.name ?? '–'} · Consent:{' '}
-            {consent ? (consent.externalAiConsent ? 'external ✓' : 'local only') : '–'}
+            {consent ? (consent.externalAiConsent ? 'extern ✓' : 'nur lokal') : '–'}
           </div>
         </div>
       </div>
 
       <div className="acc-grid-2">
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>How access works here</h3>
+          <h3 style={{ marginTop: 0 }}>So funktioniert der Zugriff</h3>
           <ol className="acc-muted" style={{ margin: '0 0 8px', paddingLeft: 18, fontSize: 13.5 }}>
             <li>
-              <b>Role default</b> — each user has exactly one role (ADMIN, THERAPIST, MITARBEITER) which
-              grants a fixed permission set.
+              <b>Rollen-Standard</b> — jeder Benutzer hat genau eine Rolle (ADMIN, THERAPIST, MITARBEITER) mit
+              einem festen Berechtigungssatz.
             </li>
             <li>
-              <b>Individual override</b> — an admin can grant or deny single permissions per user. Overrides
-              always win over the role.
+              <b>Individueller Override</b> — ein Admin kann einzelne Berechtigungen pro Benutzer gewähren
+              oder entziehen. Overrides gewinnen immer gegenüber der Rolle.
             </li>
             <li>
-              <b>Effective access</b> — what the user can actually do = role ± overrides. The backend
-              re-checks this on every request.
+              <b>Effektiver Zugang</b> — was der Benutzer tatsächlich darf = Rolle ± Overrides. Das Backend
+              prüft dies bei jeder Anfrage erneut.
             </li>
           </ol>
           <div className="acc-chips">
-            <span className="acc-chip">ADMIN: all except own activity feed</span>
-            <span className="acc-chip">THERAPIST: clinical work</span>
-            <span className="acc-chip">MITARBEITER: read + appointments</span>
+            <span className="acc-chip">ADMIN: alles außer eigenem Aktivitätsfeed</span>
+            <span className="acc-chip">THERAPIST: klinische Arbeit</span>
+            <span className="acc-chip">MITARBEITER: Lesen + Termine</span>
           </div>
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Role distribution</h3>
+          <h3 style={{ marginTop: 0 }}>Rollenverteilung</h3>
           {roles.map((r) => {
             const count = users.filter((u) => u.role === r.role).length
             const pct = users.length ? Math.round((count / users.length) * 100) : 0
@@ -485,16 +485,16 @@ function OverviewTab(props: {
                 <span className="acc-bar" style={{ flex: 1 }}>
                   <span style={{ width: `${pct}%` }} />
                 </span>
-                <span className="acc-muted">{r.permissionCount} perms</span>
+                <span className="acc-muted">{r.permissionCount} Rechte</span>
               </div>
             )
           })}
           <div className="row" style={{ marginTop: 10 }}>
             <button className="secondary" onClick={() => onGo('matrix')}>
-              Open assignment matrix
+              Zuordnungsmatrix öffnen
             </button>
             <button className="secondary" onClick={() => onGo('security')}>
-              Security posture
+              Sicherheitslage
             </button>
           </div>
         </div>
@@ -502,18 +502,18 @@ function OverviewTab(props: {
 
       <div className="acc-grid-3" style={{ marginTop: 12 }}>
         <QuickLink
-          title="Review user access"
-          hint="Search users, see effective access and the reason behind every grant."
+          title="Benutzerzugang prüfen"
+          hint="Benutzer suchen, effektiven Zugang und die Begründung jeder Gewährung sehen."
           onGo={() => onGo('effective')}
         />
         <QuickLink
-          title="Understand a role"
-          hint="Assigned permissions, members, affected modules."
+          title="Rolle verstehen"
+          hint="Zugewiesene Berechtigungen, Mitglieder, betroffene Module."
           onGo={() => onGo('roles')}
         />
         <QuickLink
-          title="Understand a permission"
-          hint="Category, risk, which roles and users receive it."
+          title="Berechtigung verstehen"
+          hint="Kategorie, Risiko, welche Rollen und Benutzer sie erhalten."
           onGo={() => onGo('permissions')}
         />
       </div>
@@ -527,7 +527,7 @@ function QuickLink({ title, hint, onGo }: { title: string; hint: string; onGo: (
       <b>{title}</b>
       <p className="acc-muted">{hint}</p>
       <button className="secondary" onClick={onGo}>
-        Open →
+        Öffnen →
       </button>
     </div>
   )
@@ -680,7 +680,7 @@ function UsersTab(props: {
           country: editUser.country,
         },
       })
-      notify(`${editUser.username} saved`, 'success')
+      notify(`${editUser.username} gespeichert`, 'success')
       setEditUser(null)
       onReload()
     } catch (e) {
@@ -696,10 +696,10 @@ function UsersTab(props: {
     setErr(null)
     try {
       await api.adminResetUserPassword(dialog.id, resetPassword)
-      notify(`Password for ${dialog.username} reset`, 'success')
+      notify(`Passwort für ${dialog.username} zurückgesetzt`, 'success')
       setDialog(null)
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Password could not be reset')
+      setErr(e instanceof Error ? e.message : 'Passwort konnte nicht zurückgesetzt werden')
     } finally {
       setBusy(false)
     }
@@ -721,7 +721,7 @@ function UsersTab(props: {
           <div className="value">{roles.length}</div>
         </div>
         <div className="card stat">
-          <h3>Custom permission overrides</h3>
+          <h3>Individuelle Overrides</h3>
           <div className="value">{customOverrides}</div>
         </div>
         <div className="card stat">
@@ -729,7 +729,7 @@ function UsersTab(props: {
           <div className="value">{admins}</div>
         </div>
         <div className="card stat">
-          <h3>Users with custom permissions</h3>
+          <h3>Benutzer mit individuellen Rechten</h3>
           <div className="value">{usersWithCustom}</div>
         </div>
       </div>
@@ -1255,7 +1255,11 @@ function UserEffectiveAccess({
 
   if (loading) return <Skeleton lines={4} label={`Loading access for ${user.username}`} />
   if (!detail)
-    return <p className="acc-muted">Open to load the Effective Access view (role + overrides + reasons).</p>
+    return (
+      <p className="acc-muted">
+        Zum Laden der Effektiver-Zugang-Ansicht öffnen (Rolle + Overrides + Begründungen).
+      </p>
+    )
 
   const granted = detail.permissions.filter((p) => p.effective).length
   const denied = detail.permissions.length - granted
@@ -1264,36 +1268,36 @@ function UserEffectiveAccess({
   return (
     <div>
       <div className="acc-chips" style={{ marginBottom: 8 }}>
-        <span className="acc-chip">{granted} can access</span>
-        <span className="acc-chip-neutral acc-chip">{denied} cannot access</span>
+        <span className="acc-chip">{granted} Zugang</span>
+        <span className="acc-chip-neutral acc-chip">{denied} kein Zugang</span>
         {overrides > 0 ? (
           <span className="acc-chip-warn acc-chip">
-            {overrides} deviate from role {detail.role}
+            {overrides} weichen von der Rolle {detail.role} ab
           </span>
         ) : (
-          <span className="acc-chip">matches role {detail.role} exactly</span>
+          <span className="acc-chip">entspricht exakt der Rolle {detail.role}</span>
         )}
         {!detail.enabled && (
-          <span className="acc-chip-danger acc-chip">account disabled — no access at all</span>
+          <span className="acc-chip-danger acc-chip">Konto deaktiviert — keinerlei Zugriff</span>
         )}
       </div>
       {!compact && (
         <div className="acc-toolbar">
           <input
             type="search"
-            aria-label={`Search access of ${user.username}`}
-            placeholder="Search this access — e.g. patient, AI, audit …"
+            aria-label={`Zugang von ${user.username} suchen`}
+            placeholder="Diesen Zugang suchen — z.B. Patient, AI, Audit …"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
           <select
-            aria-label="Granted or denied"
+            aria-label="Gewährt oder entzogen"
             value={show}
             onChange={(e) => setShow(e.target.value as typeof show)}
           >
-            <option value="ALL">Granted + denied</option>
-            <option value="GRANTED">Only: can access</option>
-            <option value="DENIED">Only: cannot access</option>
+            <option value="ALL">Gewährt + entzogen</option>
+            <option value="GRANTED">Nur: Zugang</option>
+            <option value="DENIED">Nur: kein Zugang</option>
           </select>
         </div>
       )}
@@ -1304,7 +1308,7 @@ function UserEffectiveAccess({
             <summary>
               <Icon name={g.meta.icon} size={15} /> {g.meta.label}
               <span className="acc-muted">
-                {gGranted} / {g.total} accessible
+                {gGranted} / {g.total} zugänglich
               </span>
               <span className="acc-bar" style={{ flex: 1, maxWidth: 220 }}>
                 <span style={{ width: `${g.total ? Math.round((gGranted / g.total) * 100) : 0}%` }} />
@@ -1337,9 +1341,8 @@ function UserEffectiveAccess({
                       </span>
                       <div style={{ flex: 1 }}>
                         <div>
-                          {p.effective ? 'Can: ' : 'Cannot: '}
-                          {p.label.toLowerCase().startsWith('can') ? p.label : p.label}{' '}
-                          {p.dangerous && <RiskBadge risk="HIGH" />}
+                          {p.effective ? 'Darf: ' : 'Darf nicht: '}
+                          {p.label} {p.dangerous && <RiskBadge risk="HIGH" />}
                         </div>
                         <div className="acc-why">
                           {p.key} — {whyText(p)}.
@@ -1354,7 +1357,7 @@ function UserEffectiveAccess({
           </details>
         )
       })}
-      {groups.length === 0 && <p className="acc-muted">No permissions match this filter.</p>}
+      {groups.length === 0 && <p className="acc-muted">Keine Berechtigungen für diesen Filter.</p>}
     </div>
   )
 }
@@ -1389,20 +1392,20 @@ function RolesTab({
     )
   }, [roles, q, catalogByKey])
 
-  if (roles.length === 0) return <p className="acc-muted">Roles are loading …</p>
+  if (roles.length === 0) return <p className="acc-muted">Rollen werden geladen …</p>
 
   return (
     <>
       <div className="acc-toolbar">
         <input
           type="search"
-          aria-label="Search roles"
-          placeholder="Search roles or their permissions …"
+          aria-label="Rollen suchen"
+          placeholder="Rollen oder ihre Berechtigungen suchen …"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
         <span className="acc-muted">
-          Role defaults are read-only — per-user deviations live under “Manage rights”.
+          Rollen-Standards sind schreibgeschützt — individuelle Abweichungen stehen unter „Rechte verwalten“.
         </span>
       </div>
       <div className="acc-grid-2">
@@ -1418,26 +1421,26 @@ function RolesTab({
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <Icon name="shield" size={16} /> <b style={{ fontSize: 17 }}>{roleLabel(r.role)}</b>
                 <span className="acc-muted">{r.role}</span>
-                <span className="acc-chip">{r.permissionCount} permissions</span>
-                <span className="acc-chip-neutral acc-chip">{members.length} users</span>
+                <span className="acc-chip">{r.permissionCount} Berechtigungen</span>
+                <span className="acc-chip-neutral acc-chip">{members.length} Benutzer</span>
               </div>
               <p className="acc-muted">
                 {r.role === 'ADMIN' &&
-                  'Full administration except the personal activity feed. Manages users, AI, audit and system.'}
+                  'Volle Administration außer dem persönlichen Aktivitätsfeed. Verwaltet Benutzer, KI, Audit und System.'}
                 {r.role === 'THERAPIST' &&
-                  'Clinical daily work: patients, documentation, notes, appointments, communication, own activity.'}
+                  'Klinische Tagesarbeit: Patienten, Dokumentation, Notizen, Termine, Kommunikation, eigene Aktivitäten.'}
                 {r.role === 'MITARBEITER' &&
-                  'Assisting work: read access plus appointments and own activity. No clinical creation, no AI, no administration.'}
+                  'Assistierende Arbeit: Lesezugriff plus Termine und eigene Aktivitäten. Keine klinische Erstellung, keine KI, keine Administration.'}
               </p>
               <div>
-                <b style={{ fontSize: 13 }}>Affected modules</b>
+                <b style={{ fontSize: 13 }}>Betroffene Module</b>
                 <div className="acc-chips" style={{ margin: '6px 0 10px' }}>
-                  {modules.length === 0 && <span className="acc-muted">No module access.</span>}
+                  {modules.length === 0 && <span className="acc-muted">Kein Modulzugriff.</span>}
                   {modules.map((g) => (
                     <span
                       key={g.meta.key}
                       className="acc-chip"
-                      title={`${g.enabled} of ${g.total} permissions`}
+                      title={`${g.enabled} von ${g.total} Berechtigungen`}
                     >
                       {g.meta.label}: {g.enabled}/{g.total}
                     </span>
@@ -1445,7 +1448,7 @@ function RolesTab({
                 </div>
               </div>
               <details className="acc-expand">
-                <summary>Assigned permissions ({r.permissionCount}) ▸</summary>
+                <summary>Zugewiesene Berechtigungen ({r.permissionCount}) ▸</summary>
                 <div className="acc-expand-body">
                   {groups.map((g) => (
                     <div key={g.meta.key} style={{ marginBottom: 8 }}>
@@ -1470,28 +1473,28 @@ function RolesTab({
                     </div>
                   ))}
                   <p className="acc-why">
-                    No inheritance in this model: a role grants exactly this set. “Inherited” elsewhere means
-                    “comes from the role”.
+                    Keine Vererbung in diesem Modell: Eine Rolle gewährt genau diese Menge. „Vererbt“ bedeutet
+                    anderswo „kommt aus der Rolle“.
                   </p>
                 </div>
               </details>
               <div>
-                <b style={{ fontSize: 13 }}>Users with this role ({members.length})</b>
-                {members.length === 0 && <p className="acc-muted">No users assigned.</p>}
+                <b style={{ fontSize: 13 }}>Benutzer mit dieser Rolle ({members.length})</b>
+                {members.length === 0 && <p className="acc-muted">Keine Benutzer zugewiesen.</p>}
                 <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13.5 }}>
                   {members.slice(0, 8).map((m) => (
                     <li key={m.id}>
                       {m.displayName}{' '}
                       <span className="acc-muted">
                         ({m.username}
-                        {m.enabled ? '' : ' · disabled'}
-                        {m.customOverrideCount > 0 ? ` · +${m.customOverrideCount} individual` : ''})
+                        {m.enabled ? '' : ' · deaktiviert'}
+                        {m.customOverrideCount > 0 ? ` · +${m.customOverrideCount} individuell` : ''})
                       </span>
                     </li>
                   ))}
                 </ul>
                 {members.length > 8 && (
-                  <p className="acc-muted">+ {members.length - 8} more — see Users tab.</p>
+                  <p className="acc-muted">+ {members.length - 8} weitere — siehe Reiter Benutzer.</p>
                 )}
               </div>
             </div>
@@ -1549,13 +1552,13 @@ function PermissionsTab(props: {
       <div className="acc-toolbar" role="search">
         <input
           type="search"
-          aria-label="Search permissions"
-          placeholder="Search permissions — key, label, description …"
+          aria-label="Berechtigungen suchen"
+          placeholder="Berechtigungen suchen — Schlüssel, Label, Beschreibung …"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <select aria-label="Filter by category" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="ALL">All categories</option>
+        <select aria-label="Nach Kategorie filtern" value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="ALL">Alle Kategorien</option>
           {categories.map((c) => (
             <option key={c} value={c}>
               {categoryMeta(c).label}
@@ -1563,30 +1566,30 @@ function PermissionsTab(props: {
           ))}
         </select>
         <select
-          aria-label="Filter by risk"
+          aria-label="Nach Risiko filtern"
           value={risk}
           onChange={(e) => setRisk(e.target.value as typeof risk)}
         >
-          <option value="ALL">All risk levels</option>
-          <option value="HIGH">High sensitivity</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="LOW">Low</option>
+          <option value="ALL">Alle Risikostufen</option>
+          <option value="HIGH">Hohe Sensibilität</option>
+          <option value="MEDIUM">Mittel</option>
+          <option value="LOW">Niedrig</option>
         </select>
         <select
-          aria-label="Filter by usage"
+          aria-label="Nach Verwendung filtern"
           value={grantedOnly}
           onChange={(e) => setGrantedOnly(e.target.value as typeof grantedOnly)}
         >
-          <option value="ALL">Used + unused</option>
-          <option value="GRANTED">Only granted ones</option>
-          <option value="UNUSED">Only unused ones</option>
+          <option value="ALL">Vergeben + ungenutzt</option>
+          <option value="GRANTED">Nur vergebene</option>
+          <option value="UNUSED">Nur ungenutzte</option>
         </select>
       </div>
       <p className="acc-muted">
-        {filtered.length} / {catalog.length} permissions · user lists are{' '}
+        {filtered.length} / {catalog.length} Berechtigungen · Benutzerlisten sind{' '}
         {detailsLoaded >= totalUsers && totalUsers > 0
-          ? 'exact (all access details loaded)'
-          : `partly estimated (${detailsLoaded}/${totalUsers} access details loaded)`}{' '}
+          ? 'exakt (alle Zugangsdetails geladen)'
+          : `teilweise geschätzt (${detailsLoaded}/${totalUsers} Zugangsdetails geladen)`}{' '}
         {detailsLoaded < totalUsers && (
           <button
             className="secondary"
@@ -1594,7 +1597,7 @@ function PermissionsTab(props: {
             disabled={preloadBusy}
             onClick={onPreload}
           >
-            {preloadBusy ? 'Loading …' : 'Load exact user lists'}
+            {preloadBusy ? 'Wird geladen …' : 'Exakte Benutzerlisten laden'}
           </button>
         )}
       </p>
@@ -1617,29 +1620,30 @@ function PermissionsTab(props: {
               <RiskBadge risk={r} />
               <span className="acc-chip">{categoryMeta(c.category).label}</span>
               <span className="acc-muted" style={{ marginLeft: 'auto' }}>
-                {roleList.length} roles · {holders.length} users ▸
+                {roleList.length} Rollen · {holders.length} Benutzer ▸
               </span>
             </summary>
             <div className="acc-expand-body">
               <p style={{ margin: '8px 0 4px' }}>{c.description}</p>
               <p className="acc-why">
-                Sensitivity: {riskText(r)}.{' '}
+                Sensibilität: {riskText(r)}.{' '}
                 {c.dangerous &&
-                  'Granting or revoking this additionally requires USER_ROLE_ASSIGN and is always audited.'}
+                  'Gewähren oder Entziehen erfordert zusätzlich USER_ROLE_ASSIGN und wird immer auditiert.'}
               </p>
               <div className="acc-grid-2">
                 <div>
-                  <b style={{ fontSize: 13 }}>Roles using it ({roleList.length})</b>
+                  <b style={{ fontSize: 13 }}>Rollen mit dieser Berechtigung ({roleList.length})</b>
                   {roleList.length === 0 ? (
                     <p className="acc-muted">
-                      No role includes this by default — it can only arrive via individual override.{' '}
+                      Keine Rolle enthält diese standardmäßig — sie kann nur über individuellen Override
+                      entstehen.{' '}
                       {c.key.startsWith('DOCUMENT_UPDATE') ||
                       c.key.startsWith('NOTE_UPDATE') ||
                       c.key.startsWith('APPOINTMENT_') ||
                       c.key.startsWith('DOCUMENT_DELETE') ||
                       c.key.startsWith('NOTE_DELETE') ||
                       c.key === 'ACTIVITY_READ_ORGANISATION'
-                        ? 'Reserved: currently no endpoint uses it.'
+                        ? 'Reserviert: derzeit nutzt kein Endpunkt sie.'
                         : ''}
                     </p>
                   ) : (
@@ -1654,10 +1658,10 @@ function PermissionsTab(props: {
                 </div>
                 <div>
                   <b style={{ fontSize: 13 }}>
-                    Users receiving it ({holders.length}){!exact && ' — estimate'}
+                    Benutzer mit dieser Berechtigung ({holders.length}){!exact && ' — geschätzt'}
                   </b>
                   {holders.length === 0 ? (
-                    <p className="acc-muted">Nobody currently receives this permission.</p>
+                    <p className="acc-muted">Niemand erhält derzeit diese Berechtigung.</p>
                   ) : (
                     <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 13 }}>
                       {holders.slice(0, 12).map((h) => (
@@ -1670,18 +1674,18 @@ function PermissionsTab(props: {
                       ))}
                     </ul>
                   )}
-                  {holders.length > 12 && <p className="acc-muted">+ {holders.length - 12} more.</p>}
+                  {holders.length > 12 && <p className="acc-muted">+ {holders.length - 12} weitere.</p>}
                 </div>
               </div>
               <p className="acc-why">
-                Module: {moduleLabel(c.category)} · Category: {c.categoryLabel}
+                Modul: {moduleLabel(c.category)} · Kategorie: {c.categoryLabel}
               </p>
             </div>
           </details>
         )
       })}
       {filtered.length === 0 && (
-        <EmptyState title="No permissions match" hint="Adjust search or filters." icon="shield" />
+        <EmptyState title="Keine Treffer" hint="Suche oder Filter anpassen." icon="shield" />
       )}
     </>
   )
@@ -1693,7 +1697,7 @@ function RiskBadge({ risk }: { risk: Risk }) {
       className={`acc-risk ${risk === 'HIGH' ? 'acc-risk-high' : risk === 'MEDIUM' ? 'acc-risk-medium' : 'acc-risk-low'}`}
       title={riskText(risk)}
     >
-      {risk === 'HIGH' ? '● High' : risk === 'MEDIUM' ? '● Medium' : '● Low'}
+      {risk === 'HIGH' ? '● Hoch' : risk === 'MEDIUM' ? '● Mittel' : '● Niedrig'}
     </span>
   )
 }
@@ -1732,13 +1736,13 @@ function GroupsTab({ catalog, roles }: { catalog: PermissionCatalogEntry[]; role
       <div className="acc-toolbar">
         <input
           type="search"
-          aria-label="Search permission groups"
-          placeholder="Search groups — e.g. AI, patients, audit …"
+          aria-label="Berechtigungsgruppen suchen"
+          placeholder="Gruppen suchen — z.B. AI, Patienten, Audit …"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
         <span className="acc-muted">
-          {groups.length} groups · categories are the backend catalog’s fixed grouping
+          {groups.length} Gruppen · Kategorien sind die feste Gruppierung des Backend-Katalogs
         </span>
       </div>
       <div className="acc-grid-2">
@@ -1748,18 +1752,18 @@ function GroupsTab({ catalog, roles }: { catalog: PermissionCatalogEntry[]; role
             <details key={g.meta.key} className="acc-expand" open={groups.length <= 3}>
               <summary>
                 <Icon name={g.meta.icon} size={15} /> {g.meta.label}
-                <span className="acc-muted">{g.entries.length} permissions</span>
-                {high > 0 && <span className="acc-chip-danger acc-chip">{high} high-sensitivity</span>}
+                <span className="acc-muted">{g.entries.length} Berechtigungen</span>
+                {high > 0 && <span className="acc-chip-danger acc-chip">{high} hochsensibel</span>}
               </summary>
               <div className="acc-expand-body">
-                <table className="acc-matrix" aria-label={`${g.meta.label} coverage per role`}>
+                <table className="acc-matrix" aria-label={`${g.meta.label}-Abdeckung pro Rolle`}>
                   <thead>
                     <tr>
-                      <th>Permission</th>
+                      <th>Berechtigung</th>
                       {roles.map((r) => (
                         <th key={r.role}>{r.role}</th>
                       ))}
-                      <th>Risk</th>
+                      <th>Risiko</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1784,8 +1788,8 @@ function GroupsTab({ catalog, roles }: { catalog: PermissionCatalogEntry[]; role
                   </tbody>
                 </table>
                 <p className="acc-why">
-                  Module: {moduleLabel(g.meta.key)} — controls {g.meta.label.toLowerCase()} screens and
-                  endpoints.
+                  Modul: {moduleLabel(g.meta.key)} — steuert {g.meta.label.toLowerCase()}-Oberflächen und
+                  Endpunkte.
                 </p>
               </div>
             </details>
@@ -1840,10 +1844,10 @@ function MatrixTab(props: {
     if (role === u.role) return
     try {
       await api.adminUpdateUser(u.id, { role })
-      notify(`Role of ${u.username} changed to ${role}`, 'success')
+      notify(`Rolle von ${u.username} geändert zu ${role}`, 'success')
       onReload()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Role could not be changed', 'error')
+      notify(e instanceof Error ? e.message : 'Rolle konnte nicht geändert werden', 'error')
       onReload()
     }
   }
@@ -1851,12 +1855,12 @@ function MatrixTab(props: {
   return (
     <>
       <div className="card" style={{ marginBottom: 12 }}>
-        <h3 style={{ marginTop: 0 }}>Role → Permission overview</h3>
+        <h3 style={{ marginTop: 0 }}>Rolle → Berechtigungen (Übersicht)</h3>
         <div className="acc-toolbar">
           <input
             type="search"
-            aria-label="Filter matrix permissions"
-            placeholder="Filter permissions …"
+            aria-label="Matrix-Berechtigungen filtern"
+            placeholder="Berechtigungen filtern …"
             value={permQ}
             onChange={(e) => setPermQ(e.target.value)}
           />
@@ -1884,15 +1888,15 @@ function MatrixTab(props: {
               style={{ minHeight: 30, padding: '3px 10px', fontSize: 12 }}
               onClick={() => setShowCats([])}
             >
-              Clear
+              Zurücksetzen
             </button>
           )}
         </div>
         <div className="table-scroll">
-          <table className="acc-matrix" aria-label="Role permission matrix">
+          <table className="acc-matrix" aria-label="Rollen-Berechtigungs-Matrix">
             <thead>
               <tr>
-                <th>Permission ({visibleCatalog.length})</th>
+                <th>Berechtigung ({visibleCatalog.length})</th>
                 {roles.map((r) => (
                   <th key={r.role}>
                     {r.role}
@@ -1925,35 +1929,35 @@ function MatrixTab(props: {
           </table>
         </div>
         <p className="acc-why">
-          Read-only matrix from the backend role defaults. Dots with outline (in user tables) mark individual
-          overrides.
+          Schreibgeschützte Matrix aus den Backend-Rollen-Standards. Individuelle Overrides sind in
+          Benutzertabellen markiert.
         </p>
       </div>
 
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>User → Role assignments</h3>
+        <h3 style={{ marginTop: 0 }}>Benutzer → Rollen (Zuordnung)</h3>
         <div className="acc-toolbar">
           <input
             type="search"
-            aria-label="Filter assignment users"
-            placeholder="Filter users …"
+            aria-label="Zuordnungs-Benutzer filtern"
+            placeholder="Benutzer filtern …"
             value={userQ}
             onChange={(e) => setUserQ(e.target.value)}
           />
           <span className="acc-muted">
-            {visibleUsers.length} users · role changes apply organisation-wide and are audited
+            {visibleUsers.length} Benutzer · Rollenänderungen wirken organisationsweit und werden auditiert
           </span>
         </div>
         <div className="table-scroll">
-          <table aria-label="User role assignments">
+          <table aria-label="Benutzer-Rollen-Zuordnung">
             <thead>
               <tr>
-                <th>User</th>
-                <th>Current role</th>
-                <th>Effective</th>
+                <th>Benutzer</th>
+                <th>Aktuelle Rolle</th>
+                <th>Effektiv</th>
                 <th>Overrides</th>
                 <th>Status</th>
-                {(canAssignRole || canUpdateUser) && <th>Change</th>}
+                {(canAssignRole || canUpdateUser) && <th>Ändern</th>}
               </tr>
             </thead>
             <tbody>
@@ -1971,9 +1975,9 @@ function MatrixTab(props: {
                     <td>
                       {u.permissionCount}
                       {d ? (
-                        <span className="acc-muted"> ✓ exact</span>
+                        <span className="acc-muted"> ✓ exakt</span>
                       ) : (
-                        <span className="acc-muted"> (role-based)</span>
+                        <span className="acc-muted"> (rollenbasiert)</span>
                       )}
                     </td>
                     <td>
@@ -1985,19 +1989,19 @@ function MatrixTab(props: {
                     </td>
                     <td>
                       <span className={u.enabled ? 'badge approved' : 'badge'}>
-                        {u.enabled ? 'Active' : 'Disabled'}
+                        {u.enabled ? 'Aktiv' : 'Deaktiviert'}
                       </span>
                     </td>
                     {(canAssignRole || canUpdateUser) && (
                       <td>
                         {canAssignRole ? (
                           <select
-                            aria-label={`Change role for ${u.username}`}
+                            aria-label={`Rolle ändern für ${u.username}`}
                             value={u.role}
                             onChange={(e) => void changeRole(u, e.target.value)}
                           >
                             <option value="ADMIN">Admin</option>
-                            <option value="THERAPIST">Therapist</option>
+                            <option value="THERAPIST">Therapeut</option>
                             <option value="MITARBEITER">Mitarbeiter</option>
                           </select>
                         ) : (
@@ -2056,9 +2060,9 @@ function EffectiveTab({
     <>
       <div className="acc-toolbar">
         <label>
-          Inspect user:{' '}
+          Benutzer prüfen:{' '}
           <select
-            aria-label="Inspect user"
+            aria-label="Benutzer prüfen"
             value={selected ?? ''}
             onChange={(e) => setSelected(Number(e.target.value))}
           >
@@ -2070,13 +2074,13 @@ function EffectiveTab({
           </select>
         </label>
         <label>
-          Compare with:{' '}
+          Vergleichen mit:{' '}
           <select
-            aria-label="Compare with user"
+            aria-label="Mit Benutzer vergleichen"
             value={compareId}
             onChange={(e) => setCompareId(e.target.value === '' ? '' : Number(e.target.value))}
           >
-            <option value="">— none —</option>
+            <option value="">— keine —</option>
             {users
               .filter((u) => u.id !== selected)
               .map((u) => (
@@ -2087,16 +2091,16 @@ function EffectiveTab({
           </select>
         </label>
       </div>
-      {!current && <EmptyState title="No users" hint="No users available." icon="users" />}
+      {!current && <EmptyState title="Keine Benutzer" hint="Keine Benutzer verfügbar." icon="users" />}
       {current && (
         <>
           {compareDetail && compareUser && (
             <div className="card" style={{ marginBottom: 12 }}>
               <b>
-                Difference: {current.displayName} vs. {compareUser.displayName} ({comparison.length})
+                Unterschied: {current.displayName} vs. {compareUser.displayName} ({comparison.length})
               </b>
               {comparison.length === 0 && (
-                <p className="acc-muted">Both users have identical effective access.</p>
+                <p className="acc-muted">Beide Benutzer haben identischen effektiven Zugang.</p>
               )}
               {comparison.length > 0 && (
                 <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 13.5 }}>
@@ -2109,7 +2113,7 @@ function EffectiveTab({
                 </ul>
               )}
               {comparison.length > 20 && (
-                <p className="acc-muted">+ {comparison.length - 20} more differences.</p>
+                <p className="acc-muted">+ {comparison.length - 20} weitere Unterschiede.</p>
               )}
             </div>
           )}
@@ -2121,12 +2125,12 @@ function EffectiveTab({
               <div>
                 <b style={{ fontSize: 16 }}>{current.displayName}</b>
                 <div className="acc-muted">
-                  {current.username} · {current.organisation} · role {current.role}
+                  {current.username} · {current.organisation} · Rolle {current.role}
                 </div>
               </div>
               <span style={{ marginLeft: 'auto' }}>
                 <Link className="link-btn" to={`/admin/users/${current.id}/permissions`}>
-                  Manage rights →
+                  Rechte verwalten →
                 </Link>
               </span>
             </div>
@@ -2160,21 +2164,21 @@ function AuditTab({ rows, total }: { rows: AuditEntry[]; total: number | null })
       <div className="acc-toolbar">
         <input
           type="search"
-          aria-label="Search recent audit events"
-          placeholder="Search recent events — actor, action, detail …"
+          aria-label="Neueste Audit-Ereignisse suchen"
+          placeholder="Neueste Ereignisse suchen — Akteur, Aktion, Detail …"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
         <span className="acc-muted">
-          Latest {rows.length}
-          {total != null ? ` of ${total}` : ''} organisation events
+          Neueste {rows.length}
+          {total != null ? ` von ${total}` : ''} Organisationsereignisse
         </span>
         <Link className="link-btn" to="/audit">
-          Full Audit Log →
+          Vollständiger Audit Log →
         </Link>
       </div>
       <div className="card">
-        {filtered.length === 0 && <p className="acc-muted">No audit events match.</p>}
+        {filtered.length === 0 && <p className="acc-muted">Keine Audit-Ereignisse gefunden.</p>}
         <ul className="timeline" style={{ margin: 0 }}>
           {filtered.map((r) => (
             <li key={r.id}>
@@ -2194,8 +2198,8 @@ function AuditTab({ rows, total }: { rows: AuditEntry[]; total: number | null })
           ))}
         </ul>
         <p className="acc-why">
-          Permission changes (USER_PERMISSION_GRANTED / REVOKED), role changes and logins appear here with
-          actor, timestamp and detail. CSV export lives in the full Audit Log.
+          Berechtigungsänderungen (USER_PERMISSION_GRANTED / REVOKED), Rollenänderungen und Logins erscheinen
+          hier mit Akteur, Zeitstempel und Detail. Der CSV-Export liegt im vollständigen Audit Log.
         </p>
       </div>
     </>
@@ -2219,43 +2223,45 @@ function AiTab({
       <div className="acc-kpis">
         <div className="acc-kpi">
           <h3>
-            <Icon name="sparkles" size={14} /> Active provider
+            <Icon name="sparkles" size={14} /> Aktiver Provider
           </h3>
           <div className="acc-kpi-value" style={{ fontSize: 20 }}>
             {active?.name ?? '–'}
           </div>
-          <div className="acc-kpi-sub">Model: {active?.model ?? aiModels?.defaultModel ?? '–'}</div>
+          <div className="acc-kpi-sub">Modell: {active?.model ?? aiModels?.defaultModel ?? '–'}</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="doc" size={14} /> Prompt versions
+            <Icon name="doc" size={14} /> Prompt-Versionen
           </h3>
           <div className="acc-kpi-value">{prompts.length}</div>
-          <div className="acc-kpi-sub">{prompts.filter((p) => p.active).length} active</div>
+          <div className="acc-kpi-sub">{prompts.filter((p) => p.active).length} aktiv</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="check" size={14} /> Provider health
+            <Icon name="check" size={14} /> Provider-Status
           </h3>
           <div className="acc-kpi-value" style={{ fontSize: 20 }}>
             {providers.filter((p) => p.active).length}/{providers.length || '–'}
           </div>
-          <div className="acc-kpi-sub">active providers</div>
+          <div className="acc-kpi-sub">aktive Provider</div>
         </div>
       </div>
       <div className="acc-grid-2">
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Providers</h3>
+          <h3 style={{ marginTop: 0 }}>Provider</h3>
           {providers.length === 0 && (
-            <p className="acc-muted">No provider data (requires AI_PROVIDER_MANAGE or AI_MODEL_READ).</p>
+            <p className="acc-muted">
+              Keine Provider-Daten (erfordert AI_PROVIDER_MANAGE oder AI_MODEL_READ).
+            </p>
           )}
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             {providers.map((p) => (
               <li key={p.id}>
                 {p.name}{' '}
                 <span className="acc-muted">
-                  · {p.model ?? 'no model'} · {p.active ? 'active' : 'inactive'}
-                  {p.current ? ' · selected' : ''}
+                  · {p.model ?? 'kein Modell'} · {p.active ? 'aktiv' : 'inaktiv'}
+                  {p.current ? ' · ausgewählt' : ''}
                 </span>
                 {p.warning && (
                   <div>
@@ -2267,42 +2273,44 @@ function AiTab({
           </ul>
           <p style={{ marginBottom: 0 }}>
             <Link className="link-btn" to="/admin/providers">
-              Manage providers →
+              Provider verwalten →
             </Link>
           </p>
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Prompts & regression</h3>
-          {prompts.length === 0 && <p className="acc-muted">No prompt data (requires AI_PROMPT_MANAGE).</p>}
+          <h3 style={{ marginTop: 0 }}>Prompts & Regression</h3>
+          {prompts.length === 0 && (
+            <p className="acc-muted">Keine Prompt-Daten (erfordert AI_PROMPT_MANAGE).</p>
+          )}
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             {prompts.slice(0, 10).map((p) => (
               <li key={p.id}>
                 {p.name}{' '}
                 <span className="acc-muted">
                   · v{p.version}
-                  {p.active ? ' · active' : ''}
+                  {p.active ? ' · aktiv' : ''}
                 </span>
               </li>
             ))}
           </ul>
           {aiModels && (
             <p className="acc-muted">
-              Default model: {aiModels.defaultModel} · {aiModels.models.length} models available
+              Standardmodell: {aiModels.defaultModel} · {aiModels.models.length} Modelle verfügbar
             </p>
           )}
           <div className="row">
             <Link className="link-btn" to="/admin/prompts">
-              Prompt versions →
+              Prompt-Versionen →
             </Link>
             <Link className="link-btn" to="/admin/evaluations">
-              Regression & tests →
+              Regression & Tests →
             </Link>
           </div>
         </div>
       </div>
       <p className="acc-why">
-        AI configuration stays on its dedicated pages (enforced by AI_PROVIDER_MANAGE / AI_PROMPT_MANAGE /
-        AI_EVALUATION_RUN). This tab summarises the state for administrators.
+        Die KI-Konfiguration bleibt auf ihren eigenen Seiten (erzwungen durch AI_PROVIDER_MANAGE /
+        AI_PROMPT_MANAGE / AI_EVALUATION_RUN). Dieser Reiter fasst den Stand für Administratoren zusammen.
       </p>
     </>
   )
@@ -2329,9 +2337,9 @@ function SystemTab({
     try {
       const updated = await api.updateAiConsent(!consent.externalAiConsent)
       onConsent(updated)
-      notify('AI consent saved', 'success')
+      notify('KI-Einwilligung gespeichert', 'success')
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Saving failed', 'error')
+      notify(e instanceof Error ? e.message : 'Speichern fehlgeschlagen', 'error')
     } finally {
       setSaving(false)
     }
@@ -2340,13 +2348,13 @@ function SystemTab({
   return (
     <div className="acc-grid-2">
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>AI consent (organisation)</h3>
-        {!consent && <p className="acc-muted">No consent data (requires CONSENT_READ).</p>}
+        <h3 style={{ marginTop: 0 }}>KI-Einwilligung (Organisation)</h3>
+        {!consent && <p className="acc-muted">Keine Einwilligungsdaten (erfordert CONSENT_READ).</p>}
         {consent && (
           <>
             <p>
               <span className={`badge ${consent.externalAiConsent ? 'approved' : 'pending'}`}>
-                {consent.externalAiConsent ? 'External AI approved' : 'Local / mock only'}
+                {consent.externalAiConsent ? 'Externe KI freigegeben' : 'Nur Mock / lokal'}
               </span>
             </p>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
@@ -2357,35 +2365,35 @@ function SystemTab({
                 disabled={saving}
                 style={{ width: 20, height: 20 }}
               />
-              Allow processing by external AI providers
+              Dieser Mandant stimmt der Verarbeitung durch externe KI-Provider zu
             </label>
-            <p className="acc-muted">Pseudonymization: {consent.pseudonymizationMode}</p>
-            <p className="acc-muted">Data residency: {consent.dataResidencyNote}</p>
+            <p className="acc-muted">Pseudonymisierung: {consent.pseudonymizationMode}</p>
+            <p className="acc-muted">Datenresidenz: {consent.dataResidencyNote}</p>
             <p>
               <Link className="link-btn" to="/admin/consent">
-                Full privacy page →
+                Vollständige Datenschutzseite →
               </Link>
             </p>
           </>
         )}
       </div>
       <div className="card">
-        <h3 style={{ marginTop: 0 }}>System & integrations</h3>
+        <h3 style={{ marginTop: 0 }}>System & Integrationen</h3>
         <p className="acc-muted">
-          Personal settings (profile, password) live under Settings for every user. Organisation integrations
-          overview requires SETTINGS_READ.
+          Persönliche Einstellungen (Profil, Passwort) stehen für jeden Benutzer unter Einstellungen. Die
+          Integrationsübersicht der Organisation erfordert SETTINGS_READ.
         </p>
         <div className="row">
           <Link className="link-btn" to="/settings">
-            Settings →
+            Einstellungen →
           </Link>
           <Link className="link-btn" to="/audit">
             Audit Log →
           </Link>
         </div>
         <p className="acc-why">
-          Changing consent is enforced by CONSENT_MANAGE and audited. Without consent, the local mock provider
-          stays active and no data leaves the organisation.
+          Die Änderung der Einwilligung wird durch CONSENT_MANAGE erzwungen und auditiert. Ohne Einwilligung
+          bleibt der lokale Mock-Provider aktiv — es verlassen keine Daten die Organisation.
         </p>
       </div>
     </div>
@@ -2435,52 +2443,52 @@ function SecurityTab({
       <div className="acc-kpis">
         <div className="acc-kpi">
           <h3>
-            <Icon name="shield" size={14} /> Active admins
+            <Icon name="shield" size={14} /> Aktive Admins
           </h3>
           <div className="acc-kpi-value">{activeAdmins.length}</div>
-          <div className="acc-kpi-sub">{admins.length - activeAdmins.length} disabled admin accounts</div>
+          <div className="acc-kpi-sub">{admins.length - activeAdmins.length} deaktivierte Admin-Konten</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="x" size={14} /> Disabled accounts
+            <Icon name="x" size={14} /> Deaktivierte Konten
           </h3>
           <div className="acc-kpi-value">{disabled.length}</div>
-          <div className="acc-kpi-sub">cannot authenticate</div>
+          <div className="acc-kpi-sub">keine Anmeldung möglich</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="edit" size={14} /> Custom overrides
+            <Icon name="edit" size={14} /> Individuelle Overrides
           </h3>
           <div className="acc-kpi-value">{overview?.customOverrides ?? 0}</div>
-          <div className="acc-kpi-sub">{withOverrides.length} users deviate</div>
+          <div className="acc-kpi-sub">{withOverrides.length} Benutzer weichen ab</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="audit" size={14} /> Sensitive permissions
+            <Icon name="audit" size={14} /> Sensible Berechtigungen
           </h3>
           <div className="acc-kpi-value">{dangerousKeys.size}</div>
-          <div className="acc-kpi-sub">require USER_ROLE_ASSIGN</div>
+          <div className="acc-kpi-sub">erfordern USER_ROLE_ASSIGN</div>
         </div>
       </div>
 
       {activeAdmins.length <= 1 && (
         <div className="error" role="alert" style={{ marginBottom: 12 }}>
-          Only {activeAdmins.length} active admin{activeAdmins.length === 1 ? '' : 's'} — the last active
-          admin is protected: their administrative rights cannot all be removed at once.
+          Nur {activeAdmins.length} aktive Admin{activeAdmins.length === 1 ? '' : 's'} — der letzte aktive
+          Admin ist geschützt: Seine Verwaltungsrechte können nicht alle auf einmal entzogen werden.
         </div>
       )}
 
       <div className="acc-grid-2">
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Who holds sensitive access (enabled users)</h3>
+          <h3 style={{ marginTop: 0 }}>Wer hält sensiblen Zugriff (aktive Benutzer)</h3>
           {dangerousHolders.map((row) => (
             <details key={row.key} className="acc-expand">
               <summary>
                 <RiskBadge risk="HIGH" /> <b>{row.key}</b>{' '}
-                <span className="acc-muted">{row.holders.length} holders ▸</span>
+                <span className="acc-muted">{row.holders.length} Inhaber ▸</span>
               </summary>
               <div className="acc-expand-body">
-                {row.holders.length === 0 && <p className="acc-muted">Nobody currently holds this.</p>}
+                {row.holders.length === 0 && <p className="acc-muted">Niemand hält dies derzeit.</p>}
                 <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
                   {row.holders.map((h) => (
                     <li key={h}>{h}</li>
@@ -2492,37 +2500,38 @@ function SecurityTab({
           ))}
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Protective controls (always on, server-side)</h3>
+          <h3 style={{ marginTop: 0 }}>Schutzmechanismen (immer aktiv, serverseitig)</h3>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             <li>
-              <b>Last-admin protection</b> — the final active ADMIN cannot lose all of USER_READ / USER_UPDATE
-              / USER_ROLE_ASSIGN.
+              <b>Letzter-Admin-Schutz</b> — der letzte aktive ADMIN kann nicht alle von USER_READ /
+              USER_UPDATE / USER_ROLE_ASSIGN verlieren.
             </li>
             <li>
-              <b>No self-edit of own permissions</b> — admins cannot change their own overrides (400).
+              <b>Keine Selbständerung eigener Rechte</b> — Admins können ihre eigenen Overrides nicht ändern
+              (400).
             </li>
             <li>
-              <b>Sensitive grants need USER_ROLE_ASSIGN</b> — otherwise 403, even with USER_UPDATE.
+              <b>Sensible Vergaben brauchen USER_ROLE_ASSIGN</b> — sonst 403, auch mit USER_UPDATE.
             </li>
             <li>
-              <b>Cross-organisation isolation</b> — foreign user IDs return 404, never data.
+              <b>Mandantentrennung</b> — fremde Benutzer-IDs liefern 404, niemals Daten.
             </li>
             <li>
-              <b>Full audit trail</b> — every grant, revoke, role change, activation and password reset is
-              logged with actor and timestamp.
+              <b>Lückenloser Audit-Trail</b> — jede Gewährung, jeder Entzug, Rollenwechsel, jede Aktivierung
+              und jeder Passwort-Reset wird mit Akteur und Zeitstempel protokolliert.
             </li>
             <li>
-              <b>Disabled accounts</b> — {disabled.length} currently disabled (
+              <b>Deaktivierte Konten</b> — {disabled.length} derzeit deaktiviert (
               {disabled
                 .slice(0, 5)
                 .map((u) => u.username)
-                .join(', ') || 'none'}
+                .join(', ') || 'keine'}
               ).
             </li>
           </ul>
-          <h3>Users deviating from their role ({withOverrides.length})</h3>
+          <h3>Benutzer mit Rollenabweichung ({withOverrides.length})</h3>
           {withOverrides.length === 0 && (
-            <p className="acc-muted">All users currently match their role defaults.</p>
+            <p className="acc-muted">Alle Benutzer entsprechen derzeit ihren Rollen-Standards.</p>
           )}
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             {withOverrides.slice(0, 10).map((u) => (
@@ -2532,12 +2541,12 @@ function SecurityTab({
                   ({u.username} · {u.role} · +{u.customOverrideCount})
                 </span>{' '}
                 <Link className="link-btn" to={`/admin/users/${u.id}/permissions`}>
-                  review →
+                  Prüfen →
                 </Link>
               </li>
             ))}
           </ul>
-          {withOverrides.length > 10 && <p className="acc-muted">+ {withOverrides.length - 10} more.</p>}
+          {withOverrides.length > 10 && <p className="acc-muted">+ {withOverrides.length - 10} weitere.</p>}
         </div>
       </div>
     </>

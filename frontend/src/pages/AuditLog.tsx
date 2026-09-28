@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { auditActionClass, auditActionLabel, formatDateTime } from '../format'
-import { EmptyState, ErrorPanel, Skeleton, Icon } from '../ui'
+import { auditActionClass, auditActionLabel, auditSentence, formatDateTime } from '../format'
+import { EmptyState, ErrorPanel, Skeleton, Icon, PageHeader } from '../ui'
 import type { AuditEntry } from '../types'
 
 // Feste Aktionsliste (Codes wie in der DB); neue Codes erscheinen per Suche,
@@ -129,23 +129,25 @@ export default function AuditLog() {
 
   return (
     <>
-      <div className="page-head">
-        <h2>
-          <Icon name="audit" />
-          Audit Log
-        </h2>
-        {hasRows && (
-          <button className="secondary" onClick={() => void exportCsv()} disabled={exporting}>
-            <Icon name="download" size={15} />
-            {exporting ? 'Exportiert …' : 'CSV exportieren'}
-          </button>
-        )}
-      </div>
-      <p className="muted">
-        Audit Trail – nachvollziehbar, wer was wann mit der KI gemacht hat. Nur Daten der eigenen
-        Organisation. Der CSV-Export enthaelt die komplette gefilterte Treffermenge (begrenzt auf{' '}
-        {CSV_EXPORT_MAX_ROWS} Zeilen).
-      </p>
+      <PageHeader
+        icon="audit"
+        title="Audit Log"
+        context={
+          <>
+            Audit Trail – nachvollziehbar, wer was wann mit der KI gemacht hat. Nur Daten der eigenen
+            Organisation. Der CSV-Export enthaelt die komplette gefilterte Treffermenge (begrenzt auf{' '}
+            {CSV_EXPORT_MAX_ROWS} Zeilen).
+          </>
+        }
+        actions={
+          hasRows ? (
+            <button className="secondary" onClick={() => void exportCsv()} disabled={exporting}>
+              <Icon name="download" size={15} />
+              {exporting ? 'Exportiert …' : 'CSV exportieren'}
+            </button>
+          ) : undefined
+        }
+      />
       {error && <ErrorPanel message={error} onRetry={() => load(page, size, query, action)} />}
       {loading && <Skeleton lines={6} label="Audit-Einträge werden geladen" />}
       {!loading && (
@@ -219,6 +221,9 @@ export default function AuditLog() {
                         <div className="timeline-body">
                           <span className={`badge ${auditActionClass(row.action)}`}>
                             {auditActionLabel(row.action)}
+                          </span>
+                          <span>
+                            <b>{auditSentence(row)}</b>
                           </span>
                           <span>
                             <b>{row.actor}</b>

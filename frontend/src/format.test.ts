@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { auditActionClass, auditActionLabel, formatDate, formatDateTime, normalizeLineBreaks } from './format'
+import {
+  auditActionClass,
+  auditActionLabel,
+  auditSentence,
+  formatDate,
+  formatDateTime,
+  normalizeLineBreaks,
+} from './format'
 
 describe('formatDateTime', () => {
   it('formatiert ISO deutsch mit Uhrzeit', () => {
@@ -65,5 +72,23 @@ describe('normalizeLineBreaks', () => {
   it('gibt Leerstring bei null zurück', () => {
     expect(normalizeLineBreaks(null)).toBe('')
     expect(normalizeLineBreaks(undefined)).toBe('')
+  })
+})
+
+describe('auditSentence', () => {
+  it('formuliert Freigabe und Login menschlich', () => {
+    expect(
+      auditSentence({ actor: 'therapeut', action: 'DOCUMENT_APPROVED', entityId: 5, patientId: 1 }),
+    ).toBe('therapeut hat Dokumentation #5 freigegeben (Patient #1)')
+    expect(auditSentence({ actor: 'therapeut', action: 'LOGIN' })).toBe('therapeut hat sich angemeldet')
+  })
+
+  it('kommuniziert Verweigerung und Fehler klar', () => {
+    expect(auditSentence({ actor: 'x', action: 'ACCESS_DENIED' })).toBe('Zugriff verweigert für x')
+    expect(auditSentence({ actor: 'x', action: 'LOGIN_FAILED' })).toBe('Anmeldung fehlgeschlagen für x')
+  })
+
+  it('fällt lesbar auf das Label zurück', () => {
+    expect(auditSentence({ actor: 'admin', action: 'IRGENDWAS' })).toBe('admin: Irgendwas')
   })
 })

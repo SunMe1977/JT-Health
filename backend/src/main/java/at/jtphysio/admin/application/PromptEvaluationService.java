@@ -336,24 +336,38 @@ public class PromptEvaluationService {
     /**
      * Erwartete Struktur-Marker (Semikolon-separiert), die im KI-Output fehlen.
      * Leere Liste = alle Marker gefunden (PASS). Dient auch der Fehleranzeige im UI.
-     * Vergleicht Umlaut-tolerant: Modelle schreiben "nächste Schritte"/"Maßnahmen",
-     * Marker sind ASCII ("naechste"/"Massnahmen") — beides wird vor dem Vergleich
-     * auf Transliteration normalisiert.
+     * Vergleicht tolerant, weil Modelle formal variieren, ohne inhaltlich zu fehlen:
+     * Umlaute ("nächste Schritte" vs. "naechste"), Groß-/Kleinschreibung, Markdown
+     * ("**Befund**", "### 1. Befund"), Nummerierung ("1. Befund" vs. "Befund") und
+     * Schrägstrich-Abstände ("A/B" vs. "A / B") werden vor dem Vergleich normalisiert.
+     * Echte Abweichungen (falsche Sprache, Tippfehler wie "Progression", fehlende
+     * Abschnitte) werden weiterhin als fehlend gemeldet.
      */
     public static List<String> missingMarkers(String expectedOutput, String actualOutput) {
         String[] sections = expectedOutput != null && !expectedOutput.isBlank()
             ? expectedOutput.split(";")
             : DEFAULT_SECTIONS;
-        String normalizedActual = normalizeUmlauts(actualOutput);
+        String normalizedActual = normalizeForMatch(actualOutput);
         List<String> missing = new ArrayList<>();
         for (String section : sections) {
             String marker = section.trim();
             if (!marker.isEmpty() && (normalizedActual == null
-                || !normalizedActual.contains(normalizeUmlauts(marker)))) {
+                || !normalizedActual.contains(normalizeForMatch(marker)))) {
                 missing.add(marker);
             }
         }
         return missing;
+    }
+
+    static String normalizeForMatch(String value) {
+        if (value == null) {
+            return null;
+        }
+        String normalized = normalizeUmlauts(value).toLowerCase(java.util.Locale.ROOT)
+            .replace("*", "").replace("`", "").replace("#", "").replace("_", "").replace(">", "");
+        normalized = normalized.replaceAll("\\s+", " ").replaceAll("\\s*/\\s*", "/");
+        normalized = normalized.replaceAll("(^|\\s)\\d+[.)]\\s*", "$1");
+        return normalized.trim();
     }
 
     static String normalizeUmlauts(String value) {

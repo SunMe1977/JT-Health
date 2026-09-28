@@ -146,7 +146,7 @@ export default function MyWork() {
   }, [])
 
   const displayName = (name: string | null) =>
-    name == null ? 'Practice pool' : (users.find((u) => u.username === name)?.displayName ?? name)
+    name == null ? 'Praxis-Pool' : (users.find((u) => u.username === name)?.displayName ?? name)
 
   const allTasks = useMemo(() => {
     const list: WorkTask[] = [
@@ -204,17 +204,17 @@ export default function MyWork() {
     <>
       <div className="acc-hero">
         <h2>
-          <Icon name="check" /> My Work
+          <Icon name="check" /> Meine Arbeit
         </h2>
         <p className="acc-muted" style={{ margin: '0 0 4px' }}>
-          What do I need to do? Live tasks from appointments, AI draft reviews, approvals and follow-ups —
-          acting happens in the patient workspace; done work disappears on reload.
+          Was muss ich tun? Live-Aufgaben aus Terminen, KI-Entwürfen, Freigaben und Folgeschritten —
+          gearbeitet wird in der Patientenakte; Erledigtes verschwindet beim Neuladen.
         </p>
         <div className="acc-chips">
-          <span className="acc-chip">{kpis.mine} mine</span>
-          <span className="acc-chip-neutral acc-chip">{kpis.open} open total</span>
-          {kpis.overdue > 0 && <span className="acc-chip-danger acc-chip">{kpis.overdue} overdue</span>}
-          <span className="acc-chip-neutral acc-chip">review SLA 48h</span>
+          <span className="acc-chip">{kpis.mine} meine</span>
+          <span className="acc-chip-neutral acc-chip">{kpis.open} offen gesamt</span>
+          {kpis.overdue > 0 && <span className="acc-chip-danger acc-chip">{kpis.overdue} überfällig</span>}
+          <span className="acc-chip-neutral acc-chip">Prüf-SLA 48h</span>
         </div>
       </div>
 
@@ -223,31 +223,31 @@ export default function MyWork() {
       <div className="acc-kpis">
         <div className="acc-kpi">
           <h3>
-            <Icon name="check" size={14} /> My open tasks
+            <Icon name="check" size={14} /> Meine offenen Aufgaben
           </h3>
           <div className="acc-kpi-value">{kpis.mine}</div>
-          <div className="acc-kpi-sub">assigned, created or claimable by you</div>
+          <div className="acc-kpi-sub">mir zugewiesen, von mir erstellt oder übernehmbar</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="x" size={14} /> Overdue
+            <Icon name="x" size={14} /> Überfällig
           </h3>
           <div className="acc-kpi-value">{kpis.overdue}</div>
-          <div className="acc-kpi-sub">needs action now</div>
+          <div className="acc-kpi-sub">jetzt handeln</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="calendar" size={14} /> Due in 24h
+            <Icon name="calendar" size={14} /> Fällig in 24h
           </h3>
           <div className="acc-kpi-value">{kpis.dueSoon}</div>
-          <div className="acc-kpi-sub">upcoming deadlines</div>
+          <div className="acc-kpi-sub">anstehende Fälligkeiten</div>
         </div>
         <div className="acc-kpi">
           <h3>
-            <Icon name="approval" size={14} /> Completed · 7d
+            <Icon name="approval" size={14} /> Erledigt · 7 Tage
           </h3>
           <div className="acc-kpi-value">{kpis.doneWeek}</div>
-          <div className="acc-kpi-sub">approvals, sends, visits</div>
+          <div className="acc-kpi-sub">Freigaben, Versände, Termine</div>
         </div>
       </div>
 
@@ -258,7 +258,7 @@ export default function MyWork() {
           className={tab === 'mine' ? undefined : 'secondary'}
           onClick={() => setTab('mine')}
         >
-          My Work ({mine.length})
+          Meine Arbeit ({mine.length})
         </button>
         {canSeeTeam && (
           <button
@@ -267,7 +267,7 @@ export default function MyWork() {
             className={tab === 'team' ? undefined : 'secondary'}
             onClick={() => setTab('team')}
           >
-            Team & Organization ({team.length})
+            Team & Organisation ({team.length})
           </button>
         )}
         <button
@@ -276,7 +276,7 @@ export default function MyWork() {
           className={tab === 'done' ? undefined : 'secondary'}
           onClick={() => setTab('done')}
         >
-          Completed ({completed.length})
+          Erledigt ({completed.length})
         </button>
       </div>
 
@@ -285,17 +285,17 @@ export default function MyWork() {
           <div className="acc-toolbar" role="search">
             <input
               type="search"
-              aria-label="Search tasks"
-              placeholder="Search — patient, title …"
+              aria-label="Aufgaben suchen"
+              placeholder="Suchen — Patient, Titel …"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
             <select
-              aria-label="Filter by type"
+              aria-label="Nach Art filtern"
               value={fKind}
               onChange={(e) => setFKind(e.target.value as 'ALL' | TaskKind)}
             >
-              <option value="ALL">All types</option>
+              <option value="ALL">Alle Arten</option>
               {kinds.map((k) => (
                 <option key={k} value={k}>
                   {KIND_LABEL[k]}
@@ -303,13 +303,13 @@ export default function MyWork() {
               ))}
             </select>
             <select
-              aria-label="Filter by stage"
+              aria-label="Nach Phase filtern"
               value={String(fStage)}
               onChange={(e) =>
                 setFStage(e.target.value === 'ALL' ? 'ALL' : (Number(e.target.value) as StageIndex))
               }
             >
-              <option value="ALL">All stages</option>
+              <option value="ALL">Alle Phasen</option>
               {STAGES.map((s, i) => (
                 <option key={s} value={i}>
                   {s}
@@ -317,13 +317,13 @@ export default function MyWork() {
               ))}
             </select>
             <select
-              aria-label="Filter by priority"
+              aria-label="Nach Priorität filtern"
               value={fPriority}
               onChange={(e) => setFPriority(e.target.value as 'ALL' | TaskPriority)}
             >
-              <option value="ALL">All priorities</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
+              <option value="ALL">Alle Prioritäten</option>
+              <option value="high">Hoch</option>
+              <option value="medium">Mittel</option>
               <option value="normal">Normal</option>
             </select>
             <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13.5 }}>
@@ -333,14 +333,14 @@ export default function MyWork() {
                 onChange={(e) => setOverdueOnly(e.target.checked)}
                 style={{ width: 18, height: 18 }}
               />
-              Overdue only
+              Nur überfällige
             </label>
           </div>
-          <p className="acc-muted">{visibleTasks.length} tasks · sorted by urgency.</p>
+          <p className="acc-muted">{visibleTasks.length} Aufgaben · nach Dringlichkeit sortiert.</p>
           {visibleTasks.length === 0 && (
             <EmptyState
-              title="Nothing here"
-              hint="No tasks match — adjust filters or enjoy the calm."
+              title="Nichts zu tun"
+              hint="Keine Aufgaben für diese Filter — Filter anpassen oder Ruhe genießen."
               icon="check"
             />
           )}
@@ -348,23 +348,24 @@ export default function MyWork() {
             <TaskCard key={t.id} task={t} displayName={displayName} />
           ))}
           <p className="acc-muted">
-            Tasks derive from live entities (no separate task store): draft reviews from open AI drafts (48h
-            review SLA), appointments from the schedule, rework/verify/send steps from audit events.
-            Unassigned items are practice-pool work — claim them by opening the patient.
+            Aufgaben entstehen aus Live-Objekten (kein separater Task-Speicher): Entwurfsprüfungen aus offenen
+            KI-Entwürfen (48h-Prüf-SLA), Termine aus dem Kalender, Überarbeitungs-, Verifizierungs- und
+            Versandschritte aus Audit-Ereignissen. Nicht Zugewiesenes ist Praxis-Pool-Arbeit — durch Öffnen
+            des Patienten übernehmen.
           </p>
         </>
       )}
 
       {tab === 'done' && (
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Recently completed</h3>
-          {completed.length === 0 && <p className="acc-muted">Nothing completed in scope yet.</p>}
+          <h3 style={{ marginTop: 0 }}>Kürzlich erledigt</h3>
+          {completed.length === 0 && <p className="acc-muted">Noch nichts erledigt in diesem Zeitraum.</p>}
           <ul className="timeline" style={{ margin: 0 }}>
             {completed.slice(0, 100).map((c) => (
               <li key={c.id}>
                 <span className="timeline-time">{formatDateTime(c.at)}</span>
                 <div className="timeline-body">
-                  <span className="badge approved">Completed</span>
+                  <span className="badge approved">Erledigt</span>
                   <span>
                     <b>{c.title}</b>
                     {c.actor ? ` · ${displayName(c.actor)}` : ''}
@@ -391,24 +392,24 @@ function TaskCard({ task, displayName }: { task: WorkTask; displayName: (n: stri
         <b style={{ fontSize: 15 }}>{t.title}</b>
         <span className="acc-chip">{KIND_LABEL[t.kind]}</span>
         {t.overdue ? (
-          <span className="acc-chip-danger acc-chip">Overdue</span>
+          <span className="acc-chip-danger acc-chip">Überfällig</span>
         ) : t.priority === 'high' ? (
-          <span className="acc-chip-danger acc-chip">High</span>
+          <span className="acc-chip-danger acc-chip">Hoch</span>
         ) : t.priority === 'medium' ? (
-          <span className="acc-chip-warn acc-chip">Medium</span>
+          <span className="acc-chip-warn acc-chip">Mittel</span>
         ) : (
           <span className="acc-chip-neutral acc-chip">Normal</span>
         )}
         <span className="badge pending">{STAGES[t.stage]}</span>
         <span style={{ marginLeft: 'auto' }} className="acc-muted">
-          {t.dueAt ? `Due ${formatDateTime(t.dueAt)}` : `Created ${formatDateTime(t.createdAt)}`}
+          {t.dueAt ? `Fällig ${formatDateTime(t.dueAt)}` : `Erstellt ${formatDateTime(t.createdAt)}`}
         </span>
       </div>
       <p className="acc-muted" style={{ margin: '6px 0' }}>
         {t.detail}
       </p>
       <ol
-        aria-label={`Lifecycle: currently ${STAGES[t.stage]}`}
+        aria-label={`Ablauf: aktuell ${STAGES[t.stage]}`}
         style={{ listStyle: 'none', margin: '8px 0', padding: 0, display: 'flex', gap: 4, flexWrap: 'wrap' }}
       >
         {STAGES.map((s, i) => (
@@ -436,14 +437,14 @@ function TaskCard({ task, displayName }: { task: WorkTask; displayName: (n: stri
         ))}
       </ol>
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span className="sec-who" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Avatar name={t.assignee ?? t.actor ?? '?'} size={24} />
           <span className="acc-muted" style={{ fontSize: 13 }}>
             {t.assignee
               ? displayName(t.assignee)
               : t.actor
-                ? `${displayName(t.actor)} · pool`
-                : 'Practice pool'}
+                ? `${displayName(t.actor)} · Pool`
+                : 'Praxis-Pool'}
           </span>
         </span>
         {t.patientName && (

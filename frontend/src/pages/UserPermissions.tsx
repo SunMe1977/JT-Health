@@ -11,7 +11,7 @@ import {
   sourceInfo,
 } from '../permissions'
 import { hasPermission } from '../rolePermissions'
-import { Avatar, Icon, Modal, useToast } from '../ui'
+import { Avatar, Icon, Modal, ConfirmDialog, useToast } from '../ui'
 import type { PermissionDetailEntry, UserPermissionsDetail } from '../types'
 
 /**
@@ -201,9 +201,42 @@ export default function UserPermissions() {
             {detail.enabled ? 'Active' : 'Deaktiviert'}
           </span>
         </div>
+        <ol
+          aria-label="Zugangskette: Benutzer, Rolle, Berechtigungen, effektiver Zugang"
+          style={{
+            listStyle: 'none',
+            margin: '12px 0 0',
+            padding: '10px 12px',
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            background: 'var(--primary-soft)',
+            border: '1px solid var(--primary-border)',
+            borderRadius: 'var(--radius)',
+            fontSize: 13,
+          }}
+        >
+          <li>
+            <b>Benutzer</b> {detail.username}
+          </li>
+          <li aria-hidden="true">→</li>
+          <li>
+            <b>Rolle</b> {detail.role}
+          </li>
+          <li aria-hidden="true">→</li>
+          <li>
+            <b>Berechtigungen</b> {roleCount} aus der Rolle
+            {overrideCount > 0 ? `, ${overrideCount} individuell angepasst` : ', keine Anpassung'}
+          </li>
+          <li aria-hidden="true">→</li>
+          <li>
+            <b>Effektiver Zugang</b> {effectiveCount} Berechtigungen
+          </li>
+        </ol>
         <div className="grid stats" style={{ marginTop: 12 }}>
           <div className="card stat">
-            <h3>Role permissions</h3>
+            <h3>Rollen-Berechtigungen</h3>
             <div className="value">
               {roleCount}{' '}
               <span className="muted" style={{ fontSize: 13 }}>
@@ -212,11 +245,11 @@ export default function UserPermissions() {
             </div>
           </div>
           <div className="card stat">
-            <h3>Individual overrides</h3>
+            <h3>Individuelle Overrides</h3>
             <div className="value">{overrideCount}</div>
           </div>
           <div className="card stat">
-            <h3>Effective permissions</h3>
+            <h3>Effektive Berechtigungen</h3>
             <div className="value">{effectiveCount}</div>
           </div>
         </div>
@@ -242,7 +275,7 @@ export default function UserPermissions() {
         <div style={{ flex: 1 }} />
         {canEdit && !editMode && (
           <button onClick={() => setEditMode(true)}>
-            <Icon name="edit" size={14} /> Edit permissions
+            <Icon name="edit" size={14} /> Berechtigungen bearbeiten
           </button>
         )}
         {canEdit && editMode && (
@@ -264,7 +297,7 @@ export default function UserPermissions() {
             <Icon name="search" size={16} />
             <input
               aria-label="Search permissions"
-              placeholder="Search permissions… (z.B. AI, patient)"
+              placeholder="Berechtigungen suchen … (z.B. AI, Patient)"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               style={{ flex: 1, minWidth: 200 }}
@@ -295,14 +328,14 @@ export default function UserPermissions() {
                         title={`Alle ${g.meta.label}-Rechte gewähren`}
                         onClick={() => requestBulk(g.meta.key, true)}
                       >
-                        Enable all
+                        Alle gewähren
                       </button>
                       <button
                         className="secondary"
                         title={`Alle ${g.meta.label}-Rechte entziehen`}
                         onClick={() => requestBulk(g.meta.key, false)}
                       >
-                        Disable all
+                        Alle entziehen
                       </button>
                     </>
                   )}
@@ -346,7 +379,7 @@ export default function UserPermissions() {
             flexWrap: 'wrap',
           }}
         >
-          <b>{dirtyCount} unsaved changes</b>
+          <b>{dirtyCount} ungespeicherte Änderungen</b>
           <div style={{ flex: 1 }} />
           <button
             className="secondary"
@@ -354,60 +387,53 @@ export default function UserPermissions() {
               if (detail) setDraft(draftFromDetail(detail.permissions))
             }}
           >
-            Cancel
+            Verwerfen
           </button>
-          <button onClick={() => setReview(true)}>Review & save</button>
+          <button onClick={() => setReview(true)}>Prüfen & speichern</button>
         </div>
       )}
 
       {bulk && (
-        <Modal
-          title={`${bulk.enable ? 'Enable' : 'Disable'} all ${bulk.category}?`}
-          onClose={() => setBulk(null)}
-        >
-          <p>
-            {bulk.count} permission{bulk.count === 1 ? '' : 's'} will be changed for{' '}
-            <b>{detail.displayName}</b>.
-          </p>
-          <div className="row">
-            <button onClick={applyBulk}>Bestätigen</button>
-            <button className="secondary" onClick={() => setBulk(null)}>
-              Abbrechen
-            </button>
-          </div>
-        </Modal>
+        <ConfirmDialog
+          title={`Alle ${bulk.category}-Rechte ${bulk.enable ? 'gewähren' : 'entziehen'}?`}
+          body={
+            <p>
+              {bulk.count} Berechtigung{bulk.count === 1 ? '' : 'en'} {bulk.count === 1 ? 'wird' : 'werden'}{' '}
+              für <b>{detail.displayName}</b> geändert.
+            </p>
+          }
+          confirmLabel="Änderung bestätigen"
+          onConfirm={applyBulk}
+          onCancel={() => setBulk(null)}
+        />
       )}
 
       {dangerous && (
-        <Modal
-          title={`${dangerous.to ? 'Grant' : 'Revoke'} ${dangerous.key}?`}
-          onClose={() => setDangerous(null)}
-        >
-          <p>
-            {dangerous.to
-              ? 'This allows the user additional sensitive access. Nur fortfahren, wenn dies beabsichtigt ist.'
-              : 'This removes sensitive access from the user.'}
-          </p>
-          <p className="muted">Die Änderung wird auditiert (USER_PERMISSION_GRANTED/REVOKED).</p>
-          <div className="row">
-            <button
-              onClick={() => {
-                const entry = detail.permissions.find((p) => p.key === dangerous.key)
-                if (entry) applyToggle(entry, dangerous.to)
-                setDangerous(null)
-              }}
-            >
-              Bestätigen
-            </button>
-            <button className="secondary" onClick={() => setDangerous(null)}>
-              Abbrechen
-            </button>
-          </div>
-        </Modal>
+        <ConfirmDialog
+          title={`${dangerous.key} ${dangerous.to ? 'gewähren' : 'entziehen'}?`}
+          body={
+            <>
+              <p>
+                {dangerous.to
+                  ? 'Damit erhält der Benutzer zusätzlichen sensiblen Zugriff. Nur fortfahren, wenn dies beabsichtigt ist.'
+                  : 'Damit wird dem Benutzer sensibler Zugriff entzogen.'}
+              </p>
+              <p className="muted">Die Änderung wird auditiert (USER_PERMISSION_GRANTED/REVOKED).</p>
+            </>
+          }
+          confirmLabel="Trotzdem fortfahren"
+          danger={dangerous.to}
+          onConfirm={() => {
+            const entry = detail.permissions.find((p) => p.key === dangerous.key)
+            if (entry) applyToggle(entry, dangerous.to)
+            setDangerous(null)
+          }}
+          onCancel={() => setDangerous(null)}
+        />
       )}
 
       {confirmLeave && (
-        <Modal title="Discard changes?" onClose={() => setConfirmLeave(false)}>
+        <Modal title="Änderungen verwerfen?" onClose={() => setConfirmLeave(false)}>
           <p>
             {dirtyCount} ungespeicherte Änderung{dirtyCount === 1 ? '' : 'en'} gehen verloren.
           </p>
@@ -423,9 +449,9 @@ export default function UserPermissions() {
       )}
 
       {review && (
-        <Modal title="Permission changes" onClose={() => setReview(false)}>
+        <Modal title="Berechtigungsänderungen" onClose={() => setReview(false)}>
           {' '}
-          <h4>Added ({changes.added.length})</h4>
+          <h4>Hinzugefügt ({changes.added.length})</h4>
           {changes.added.length === 0 ? (
             <p className="muted">–</p>
           ) : (
@@ -437,7 +463,7 @@ export default function UserPermissions() {
               ))}
             </ul>
           )}
-          <h4>Removed ({changes.removed.length})</h4>
+          <h4>Entfernt ({changes.removed.length})</h4>
           {changes.removed.length === 0 ? (
             <p className="muted">–</p>
           ) : (
@@ -452,10 +478,10 @@ export default function UserPermissions() {
           {saveError && <div className="error">{saveError}</div>}
           <div className="row">
             <button disabled={saving} onClick={() => void save()}>
-              {saving ? 'Speichert …' : 'Save changes'}
+              {saving ? 'Speichert …' : 'Änderungen speichern'}
             </button>
             <button className="secondary" disabled={saving} onClick={() => setReview(false)}>
-              Cancel
+              Abbrechen
             </button>
           </div>
         </Modal>
