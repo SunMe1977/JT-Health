@@ -1,0 +1,162 @@
+/* Patient 360° — central clinical workspace. Scoped with .p360 prefix. */
+
+.p360-hero {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+
+.p360-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: linear-gradient(90deg, #14b8a6, #0f766e 55%, #134e4a);
+}
+
+.p360-hero-top {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.p360-hero-top h2 {
+  margin: 0;
+}
+
+.p360-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.p360-badges {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.p360-badges .badge {
+  white-space: nowrap;
+}
+
+/* Dominant attention panel: the currently important information. */
+.p360-attention {
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  border: 2px solid transparent;
+}
+
+.p360-attention-warn {
+  background: var(--warning-soft);
+  border-color: #fedf89;
+}
+
+.p360-attention-info {
+  background: var(--info-soft);
+  border-color: #b2ddff;
+}
+
+.p360-attention-ok {
+  background: var(--success-soft);
+  border-color: #a6f4c5;
+}
+
+.p360-attention b {
+  font-size: 16px;
+}
+
+.p360-quickactions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.p360-quickactions button {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 13.5px;
+}
+
+.p360-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+
+.p360-status-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin-bottom: 12px;
+}
+
+.p360-status-cell {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 10px 14px;
+}
+
+.p360-status-cell .p360-num {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.p360-status-cell .p360-cap {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.p360-next-appt {
+  border: 2px solid var(--primary-border);
+  background: var(--primary-soft);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.p360-important {
+  border-left: 4px solid var(--warning);
+  background: var(--warning-soft);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.p360-doc-group {
+  margin-bottom: 16px;
+}
+
+.p360-cap-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+
+.p360-cap-list li {
+  margin-bottom: 4px;
+}

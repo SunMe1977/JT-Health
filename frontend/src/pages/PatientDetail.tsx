@@ -8,6 +8,17 @@ import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton } from '../u
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
 import type { Communication, Document, PatientContact, PatientDetail } from '../types'
+import './Patient360.css'
+
+/**
+ * Patient 360° — the central clinical workspace for one patient.
+ *
+ * One coherent page (no jumping between unrelated views) with: Overview,
+ * Documentation, AI Assistance, Communication, Activity timeline and a
+ * Permissions section. All actions keep their existing handlers and backend
+ * enforcement; visibility is additionally gated by the current user's
+ * permissions (display-only, never a security boundary).
+ */
 
 function isAbort(e: unknown): boolean {
   return typeof e === 'object' && e !== null && (e as { name?: string }).name === 'AbortError'
@@ -16,6 +27,43 @@ function isAbort(e: unknown): boolean {
 function messageOf(e: unknown, fallback: string): string {
   return e instanceof Error && e.message ? e.message : fallback
 }
+
+/** Enterprise status badges: Draft / Under Review / Edited / Approved / Rejected. */
+function DocBadges({ doc }: { doc: Document }) {
+  const edited = doc.content != null && doc.content !== doc.aiDraft
+  return (
+    <span className="p360-badges">
+      {doc.status === 'DRAFT' && (
+        <>
+          <span className="badge draft">Draft</span>
+          <span className="badge pending">Under Review</span>
+        </>
+      )}
+      {doc.status === 'APPROVED' && <span className="badge approved">Approved</span>}
+      {doc.status === 'REJECTED' && <span className="badge rejected">Rejected</span>}
+      {edited && (
+        <span className="badge action" title="Der freigegebene Text weicht vom KI-Entwurf ab">
+          Edited
+        </span>
+      )}
+    </span>
+  )
+}
+
+type PatientTab = 'overview' | 'docs' | 'appointments' | 'comm' | 'history' | 'permissions'
+
+const TAB_DEFS: {
+  id: PatientTab
+  label: string
+  icon: 'home' | 'doc' | 'calendar' | 'chat' | 'audit' | 'shield'
+}[] = [
+  { id: 'overview', label: 'Übersicht', icon: 'home' },
+  { id: 'docs', label: 'Dokumentation', icon: 'doc' },
+  { id: 'appointments', label: 'Termine', icon: 'calendar' },
+  { id: 'comm', label: 'Kommunikation', icon: 'chat' },
+  { id: 'history', label: 'Verlauf', icon: 'audit' },
+  { id: 'permissions', label: 'Berechtigungen', icon: 'shield' },
+]
 
 export default function PatientDetail() {
   const { id } = useParams()
@@ -27,21 +75,22 @@ export default function PatientDetail() {
   // UX-Gates aus Backend-Permissions (Enforcement liegt im Backend).
   const canApproveCommunication = hasPermission(user, 'COMMUNICATION_CREATE')
   const canSendCommunication = hasPermission(user, 'COMMUNICATION_SEND')
+  const canCreateAppointment = hasPermission(user, 'APPOINTMENT_CREATE')
+  const canApproveDocs = hasPermission(user, 'DOCUMENT_APPROVE') || hasPermission(user, 'DOCUMENT_REJECT')
 
   const abortRef = useRef<AbortController | null>(null)
 
   const [detail, setDetail] = useState<PatientDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-
   const [notesInput, setNotesInput] = useState('')
+  const [newNote, setNewNote] = useState('')
   const [appointmentAt, setAppointmentAt] = useState(todayLocal())
   const [appointmentReason, setAppointmentReason] = useState('')
-  const [newNote, setNewNote] = useState('')
 
   const [generating, setGenerating] = useState(false)
   const [selectedModel, setSelectedModel] = useState('')
-  const [tab, setTab] = useState<'overview' | 'docs' | 'appointments' | 'comm' | 'history'>('overview')
+  const [tab, setTab] = useState<PatientTab>('overview')
   const [activeDoc, setActiveDoc] = useState<Document | null>(null)
   const [editable, setEditable] = useState(false)
   const [docBusy, setDocBusy] = useState(false)
@@ -331,7 +380,7 @@ export default function PatientDetail() {
       setContactBusy(false)
     }
   }
-  const tabOrder = ['overview', 'docs', 'appointments', 'comm', 'history'] as const
+  const tabOrder = ['overview', 'docs', 'appointments', 'comm', 'history', 'permissions'] as const
   const moveTab = (current: (typeof tabOrder)[number], direction: number) => {
     const next = (tabOrder.indexOf(current) + direction + tabOrder.length) % tabOrder.length
     const nextTab = tabOrder[next]
@@ -339,23 +388,188 @@ export default function PatientDetail() {
     requestAnimationFrame(() => document.getElementById(`patient-tab-${nextTab}`)?.focus())
   }
 
+  /** Contextual action: jump to a section and focus its primary input. */
+  const goTo = (next: PatientTab, elementId?: string) => {
+    setTab(next)
+    if (elementId) {
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(elementId)?.focus()))
+    }
+  }
+
+  // ---- Derived 360° status (display only) ----
+  const drafts = detail.documents.filter((d) => d.status === 'DRAFT')
+  const approvedDocs = detail.documents.filter((d) => d.status === 'APPROVED')
+  const rejectedDocs = detail.documents.filter((d) => d.status === 'REJECTED')
+  const pendingComms = comms.filter((c) => c.status === 'DRAFT')
+  const approvedComms = comms.filter((c) => c.status === 'APPROVED')
+  const upcomingAppointments = detail.appointments
+    .filter((a) => new Date(a.occursAt).getTime() >= Date.now() - 60_000)
+    .sort((a, b) => new Date(a.occursAt).getTime() - new Date(b.occursAt).getTime())
+  const nextAppt = upcomingAppointments[0] ?? null
+  const activityTimes = [
+    ...detail.documents.map((d) => d.createdAt),
+    ...detail.notes.map((n) => n.createdAt),
+    ...detail.appointments.map((a) => a.createdAt),
+    ...comms.map((c) => c.createdAt),
+  ]
+  const lastActivity = activityTimes.length ? activityTimes.sort().slice(-1)[0] : null
+  const recentEvents = [
+    ...detail.appointments.map((a) => ({
+      at: a.occursAt,
+      badge: 'action' as const,
+      label: 'Termin',
+      text: `${a.reason ?? 'Termin'} · von ${a.createdBy ?? '–'}`,
+    })),
+    ...detail.documents.map((d) => ({
+      at: d.createdAt,
+      badge:
+        d.status === 'APPROVED'
+          ? ('approved' as const)
+          : d.status === 'REJECTED'
+            ? ('rejected' as const)
+            : ('pending' as const),
+      label: `Dokumentation (${documentStatusLabel(d.status)})`,
+      text: `von ${d.createdBy ?? '–'}${d.approvedBy ? ` · freigegeben von ${d.approvedBy}` : ''} · ${aiProvenanceSuffix(d)}`,
+    })),
+    ...detail.notes.map((n) => ({
+      at: n.createdAt,
+      badge: 'action' as const,
+      label: 'Notiz',
+      text: `${n.body} · von ${n.author ?? '–'}`,
+    })),
+    ...comms.map((c) => ({
+      at: c.createdAt,
+      badge:
+        c.status === 'SENT'
+          ? ('approved' as const)
+          : c.status === 'APPROVED'
+            ? ('pending' as const)
+            : ('action' as const),
+      label: `Patienteninfo: ${c.subject} (${commStatusLabel(c.status)})`,
+      text: c.deliveryMethod,
+    })),
+  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+
   return (
     <>
       <Link className="back-link" to="/patients">
         ← Patienten
       </Link>
-      <div className="card patient-header" style={{ marginBottom: 16 }}>
-        <span className="avatar-row">
-          <Avatar name={`${detail.firstName} ${detail.lastName}`} size={48} />
-          <div>
-            <h2 style={{ margin: 0 }}>
-              {detail.firstName} {detail.lastName}
-            </h2>
-            <p className="muted" style={{ margin: 4, fontSize: 14 }}>
-              {detail.organisation}
-            </p>
+
+      {/* 360° hero: identity + live status badges */}
+      <div className="card patient-header p360-hero" style={{ marginBottom: 12 }}>
+        <span className="p360-eyebrow">Patient 360° · Zentrale Arbeitsfläche</span>
+        <div className="p360-hero-top" style={{ marginTop: 6 }}>
+          <span className="avatar-row">
+            <Avatar name={`${detail.firstName} ${detail.lastName}`} size={48} />
+            <div>
+              <h2 style={{ margin: 0 }}>
+                {detail.firstName} {detail.lastName}
+              </h2>
+              <p className="muted" style={{ margin: 4, fontSize: 14 }}>
+                {detail.organisation}
+                {lastActivity ? ` · letzte Aktivität ${formatDateTime(lastActivity)}` : ''}
+              </p>
+            </div>
+          </span>
+          <span className="p360-badges" aria-label="Patientenstatus" style={{ marginLeft: 'auto' }}>
+            {drafts.length > 0 ? (
+              <span className="badge pending">
+                {drafts.length} {drafts.length === 1 ? 'Entwurf' : 'Entwürfe'} · Under Review
+              </span>
+            ) : (
+              <span className="badge approved">Dokumentation aktuell</span>
+            )}
+            {pendingComms.length > 0 && (
+              <span className="badge action">{pendingComms.length} Kommunikation offen</span>
+            )}
+            {nextAppt && (
+              <span className="badge action">Nächster Termin {formatDateTime(nextAppt.occursAt)}</span>
+            )}
+            {rejectedDocs.length > 0 && (
+              <span className="badge rejected">{rejectedDocs.length} abgelehnt</span>
+            )}
+          </span>
+        </div>
+      </div>
+
+      {/* Dominant attention: what matters right now */}
+      {drafts.length > 0 ? (
+        <div className="p360-attention p360-attention-warn" role="status">
+          <Icon name="approval" size={22} />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <b>
+              {drafts.length} {drafts.length === 1 ? 'KI-Entwurf wartet' : 'KI-Entwürfe warten'} auf fachliche
+              Prüfung
+            </b>
+            <div className="muted">
+              Menschliche Freigabe erforderlich — kein Entwurf darf ohne Prüfung verwendet werden. Neuester
+              Entwurf:{' '}
+              {formatDateTime(
+                drafts
+                  .map((d) => d.createdAt)
+                  .sort()
+                  .slice(-1)[0],
+              )}
+            </div>
           </div>
-        </span>
+          <button onClick={() => goTo('docs')}>
+            <Icon name="doc" size={15} />
+            Jetzt prüfen
+          </button>
+        </div>
+      ) : pendingComms.length > 0 ? (
+        <div className="p360-attention p360-attention-info" role="status">
+          <Icon name="chat" size={22} />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <b>{pendingComms.length} Patienteninformation wartet auf Freigabe</b>
+            <div className="muted">Dokumentation ist aktuell — Kommunikation ist der nächste Schritt.</div>
+          </div>
+          <button onClick={() => goTo('comm')}>Ansehen</button>
+        </div>
+      ) : (
+        <div className="p360-attention p360-attention-ok" role="status">
+          <Icon name="check" size={22} />
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <b>Alles freigegeben — keine offenen Prüfungen</b>
+            <div className="muted">
+              {approvedDocs.length} freigegebene Dokumentationen · {detail.notes.length} Notizen ·{' '}
+              {detail.appointments.length} Termine
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Contextual actions: common tasks without leaving the workspace */}
+      <div className="p360-quickactions" aria-label="Schnellaktionen">
+        {canGenerate && (
+          <button className="secondary" onClick={() => goTo('docs', 'notes-input')}>
+            <Icon name="sparkles" size={14} />
+            KI-Entwurf erstellen
+          </button>
+        )}
+        {drafts.length > 0 && canApproveDocs && (
+          <button className="secondary" onClick={() => goTo('docs')}>
+            <Icon name="approval" size={14} />
+            Prüfung öffnen ({drafts.length})
+          </button>
+        )}
+        {canWriteNotes && (
+          <button className="secondary" onClick={() => goTo('overview', 'new-note')}>
+            <Icon name="plus" size={14} />
+            Notiz anlegen
+          </button>
+        )}
+        {canCreateAppointment && (
+          <button className="secondary" onClick={() => goTo('appointments', 'appointment-at')}>
+            <Icon name="calendar" size={14} />
+            Termin anlegen
+          </button>
+        )}
+        <button className="secondary" onClick={() => goTo('history')}>
+          <Icon name="audit" size={14} />
+          Verlauf ansehen
+        </button>
       </div>
 
       {actionError && (
@@ -368,91 +582,63 @@ export default function PatientDetail() {
       )}
 
       <div className="tabs" role="tablist" aria-label="Patientenbereiche">
-        <button
-          role="tab"
-          id="patient-tab-overview"
-          aria-selected={tab === 'overview'}
-          aria-controls="patient-panel"
-          tabIndex={tab === 'overview' ? 0 : -1}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') moveTab('overview', 1)
-            if (e.key === 'ArrowLeft') moveTab('overview', -1)
-          }}
-          className={tab === 'overview' ? 'active' : ''}
-          onClick={() => setTab('overview')}
-        >
-          <Icon name="home" size={14} />
-          Übersicht
-        </button>
-        <button
-          role="tab"
-          id="patient-tab-docs"
-          aria-selected={tab === 'docs'}
-          aria-controls="patient-panel"
-          tabIndex={tab === 'docs' ? 0 : -1}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') moveTab('docs', 1)
-            if (e.key === 'ArrowLeft') moveTab('docs', -1)
-          }}
-          className={tab === 'docs' ? 'active' : ''}
-          onClick={() => setTab('docs')}
-        >
-          <Icon name="doc" size={14} />
-          Dokumentation
-        </button>
-        <button
-          role="tab"
-          id="patient-tab-appointments"
-          aria-selected={tab === 'appointments'}
-          aria-controls="patient-panel"
-          tabIndex={tab === 'appointments' ? 0 : -1}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') moveTab('appointments', 1)
-            if (e.key === 'ArrowLeft') moveTab('appointments', -1)
-          }}
-          className={tab === 'appointments' ? 'active' : ''}
-          onClick={() => setTab('appointments')}
-        >
-          <Icon name="calendar" size={14} />
-          Termine
-        </button>
-        <button
-          role="tab"
-          id="patient-tab-comm"
-          aria-selected={tab === 'comm'}
-          aria-controls="patient-panel"
-          tabIndex={tab === 'comm' ? 0 : -1}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') moveTab('comm', 1)
-            if (e.key === 'ArrowLeft') moveTab('comm', -1)
-          }}
-          className={tab === 'comm' ? 'active' : ''}
-          onClick={() => setTab('comm')}
-        >
-          <Icon name="chat" size={14} />
-          Kommunikation
-        </button>
-        <button
-          role="tab"
-          id="patient-tab-history"
-          aria-selected={tab === 'history'}
-          aria-controls="patient-panel"
-          tabIndex={tab === 'history' ? 0 : -1}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowRight') moveTab('history', 1)
-            if (e.key === 'ArrowLeft') moveTab('history', -1)
-          }}
-          className={tab === 'history' ? 'active' : ''}
-          onClick={() => setTab('history')}
-        >
-          <Icon name="audit" size={14} />
-          Verlauf
-        </button>
+        {TAB_DEFS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            id={`patient-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls="patient-panel"
+            tabIndex={tab === t.id ? 0 : -1}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') moveTab(t.id, 1)
+              if (e.key === 'ArrowLeft') moveTab(t.id, -1)
+            }}
+            className={tab === t.id ? 'active' : ''}
+            onClick={() => setTab(t.id)}
+          >
+            <Icon name={t.icon} size={14} />
+            {t.label}
+            {t.id === 'docs' && drafts.length > 0 && (
+              <span className="badge pending" style={{ marginLeft: 6 }}>
+                {drafts.length}
+              </span>
+            )}
+            {t.id === 'comm' && pendingComms.length > 0 && (
+              <span className="badge action" style={{ marginLeft: 6 }}>
+                {pendingComms.length}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
 
       <div id="patient-panel" role="tabpanel" tabIndex={0}>
         {tab === 'overview' && (
           <>
+            <div className="p360-status-grid" aria-label="Aktueller Status">
+              <div className="p360-status-cell">
+                <div className="p360-num">{drafts.length}</div>
+                <div className="p360-cap">Entwürfe zur Prüfung</div>
+              </div>
+              <div className="p360-status-cell">
+                <div className="p360-num">{approvedDocs.length}</div>
+                <div className="p360-cap">Freigegebene Dokumente</div>
+              </div>
+              <div className="p360-status-cell">
+                <div className="p360-num">{detail.notes.length}</div>
+                <div className="p360-cap">Notizen</div>
+              </div>
+              <div className="p360-status-cell">
+                <div className="p360-num">{upcomingAppointments.length}</div>
+                <div className="p360-cap">Anstehende Termine</div>
+              </div>
+              <div className="p360-status-cell">
+                <div className="p360-num">{comms.length}</div>
+                <div className="p360-cap">Kommunikationen</div>
+              </div>
+            </div>
+
             <div className="card">
               <div className="patient-row">
                 <b>
@@ -600,6 +786,62 @@ export default function PatientDetail() {
               )}
             </div>
 
+            {(detail.emergencyContactName || drafts.length > 0 || pendingComms.length > 0) && (
+              <div className="p360-important" role="note" aria-label="Wichtige Informationen">
+                <b>Wichtig</b>
+                <ul className="p360-cap-list" style={{ marginTop: 4 }}>
+                  {detail.emergencyContactName && (
+                    <li>
+                      Notfallkontakt: {detail.emergencyContactName}
+                      {detail.emergencyContactPhone ? ` (${detail.emergencyContactPhone})` : ''}
+                    </li>
+                  )}
+                  {drafts.length > 0 && (
+                    <li>
+                      {drafts.length} {drafts.length === 1 ? 'Entwurf wartet' : 'Entwürfe warten'} auf
+                      fachliche Prüfung —{' '}
+                      <button
+                        className="secondary"
+                        style={{ minHeight: 28, padding: '2px 10px', fontSize: 12 }}
+                        onClick={() => goTo('docs')}
+                      >
+                        Prüfen
+                      </button>
+                    </li>
+                  )}
+                  {pendingComms.length > 0 && (
+                    <li>{pendingComms.length} Patienteninformationen warten auf Freigabe.</li>
+                  )}
+                </ul>
+              </div>
+            )}
+
+            <h3 className="section-title">
+              <Icon name="audit" size={15} />
+              Letzte Aktivität
+            </h3>
+            <div className="card">
+              {recentEvents.length === 0 && <p className="muted">Noch keine Aktivität vorhanden.</p>}
+              {recentEvents.length > 0 && (
+                <ul className="timeline">
+                  {recentEvents.slice(0, 6).map((e, i) => (
+                    <li key={i}>
+                      <span className="timeline-time">{formatDateTime(e.at)}</span>
+                      <div className="timeline-body">
+                        <span className={`badge ${e.badge}`}>{e.label}</span>
+                        <span className="timeline-meta">{e.text}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {recentEvents.length > 6 && (
+                <button className="secondary" onClick={() => goTo('history')}>
+                  Vollständigen Verlauf ansehen ({recentEvents.length})
+                </button>
+              )}
+            </div>
+
             <h3 className="section-title">
               <Icon name="edit" size={15} />
               Notizen
@@ -711,54 +953,70 @@ export default function PatientDetail() {
             )}
 
             <h3 className="section-title">
-              <Icon name="doc" size={15} />
-              Dokumentationshistorie
+              <Icon name="approval" size={15} />
+              Zur Prüfung ({drafts.length})
             </h3>
-            {detail.documents.length === 0 && (
-              <div className="card muted">Noch keine Dokumentation vorhanden.</div>
-            )}
+            {drafts.length === 0 && <div className="card muted">Keine Entwürfe zur Prüfung.</div>}
             <div className="grid">
-              {detail.documents.map((doc) => (
-                <div className={`card${doc.status === 'DRAFT' ? ' approval-panel' : ''}`} key={doc.id}>
-                  <div className="patient-row">
-                    <b>Dokumentation #{doc.id}</b>
-                    <span className={`badge ${doc.status.toLowerCase()}`}>
-                      {documentStatusLabel(doc.status)}
-                    </span>
-                  </div>
-                  <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-                    {formatDateTime(doc.createdAt)} · von {doc.createdBy}
-                    {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''} · {aiProvenanceSuffix(doc)}
-                  </div>
-                  <DocCompare draft={doc.content ?? doc.aiDraft} source={doc.sourceNotes} />
-                  <MarkerChecklist text={doc.content ?? doc.aiDraft} />
-                  {doc.status === 'APPROVED' && (
-                    <div className="row" style={{ marginTop: 10 }}>
-                      <button className="secondary" onClick={() => setLetterDoc(doc)}>
-                        <Icon name="print" size={15} />
-                        Arztbrief drucken
-                      </button>
-                    </div>
-                  )}
-                  {canManageDocument(ability, doc) && (
-                    <div className="row" style={{ marginTop: 10 }}>
-                      <button disabled={docBusy} onClick={() => approveDoc(doc)}>
-                        <Icon name="check" size={15} />
-                        Freigeben
-                      </button>
-                      <button className="secondary" disabled={docBusy} onClick={() => openDocForEdit(doc)}>
-                        <Icon name="edit" size={15} />
-                        Bearbeiten
-                      </button>
-                      <button className="danger" disabled={docBusy} onClick={() => rejectDoc(doc)}>
-                        <Icon name="x" size={15} />
-                        Ablehnen
-                      </button>
-                    </div>
-                  )}
-                </div>
+              {drafts.map((doc) => (
+                <DocCard
+                  key={doc.id}
+                  doc={doc}
+                  ability={ability}
+                  docBusy={docBusy}
+                  onApprove={() => approveDoc(doc)}
+                  onEdit={() => openDocForEdit(doc)}
+                  onReject={() => rejectDoc(doc)}
+                  onPrint={() => setLetterDoc(doc)}
+                />
               ))}
             </div>
+
+            <h3 className="section-title">
+              <Icon name="doc" size={15} />
+              Freigegeben ({approvedDocs.length})
+            </h3>
+            {approvedDocs.length === 0 && <div className="card muted">Keine freigegebenen Dokumente.</div>}
+            <div className="grid">
+              {approvedDocs.slice(0, 5).map((doc) => (
+                <DocCard
+                  key={doc.id}
+                  doc={doc}
+                  ability={ability}
+                  docBusy={docBusy}
+                  onApprove={() => approveDoc(doc)}
+                  onEdit={() => openDocForEdit(doc)}
+                  onReject={() => rejectDoc(doc)}
+                  onPrint={() => setLetterDoc(doc)}
+                />
+              ))}
+            </div>
+            {approvedDocs.length > 5 && (
+              <p className="muted">+ {approvedDocs.length - 5} weitere freigegebene Dokumente im Verlauf.</p>
+            )}
+
+            {rejectedDocs.length > 0 && (
+              <>
+                <h3 className="section-title">
+                  <Icon name="x" size={15} />
+                  Abgelehnt ({rejectedDocs.length})
+                </h3>
+                <div className="grid">
+                  {rejectedDocs.map((doc) => (
+                    <DocCard
+                      key={doc.id}
+                      doc={doc}
+                      ability={ability}
+                      docBusy={docBusy}
+                      onApprove={() => approveDoc(doc)}
+                      onEdit={() => openDocForEdit(doc)}
+                      onReject={() => rejectDoc(doc)}
+                      onPrint={() => setLetterDoc(doc)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
 
@@ -768,6 +1026,15 @@ export default function PatientDetail() {
               <Icon name="calendar" size={15} />
               Termine
             </h3>
+            {nextAppt && (
+              <div className="p360-next-appt" role="status">
+                <Icon name="calendar" size={20} />
+                <div>
+                  <b>Nächster Termin: {formatDateTime(nextAppt.occursAt)}</b>
+                  <div className="muted">{nextAppt.reason ?? 'Kein Grund angegeben'}</div>
+                </div>
+              </div>
+            )}
             <div className="card">
               {detail.appointments.length === 0 && <p className="muted">Keine Termine vorhanden.</p>}
               <div className="table-scroll">
@@ -820,6 +1087,16 @@ export default function PatientDetail() {
               <Icon name="chat" size={15} />
               Patientenkommunikation
             </h3>
+            {(pendingComms.length > 0 || approvedComms.length > 0) && (
+              <div className="p360-badges" style={{ marginBottom: 10 }}>
+                {pendingComms.length > 0 && (
+                  <span className="badge action">{pendingComms.length} Entwurf wartet auf Freigabe</span>
+                )}
+                {approvedComms.length > 0 && (
+                  <span className="badge pending">{approvedComms.length} freigegeben, unversendet</span>
+                )}
+              </div>
+            )}
             <div className="card">
               {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
                 <div className="row" style={{ marginBottom: 12 }}>
@@ -908,46 +1185,18 @@ export default function PatientDetail() {
               <Icon name="audit" size={15} />
               Verlauf
             </h3>
+            <div className="p360-badges" style={{ marginBottom: 10 }} aria-label="Legende">
+              <span className="badge draft">Draft</span>
+              <span className="badge pending">Under Review</span>
+              <span className="badge action">Edited</span>
+              <span className="badge approved">Approved</span>
+              <span className="badge rejected">Rejected</span>
+            </div>
             <div className="card">
-              <ul className="timeline">
-                {[
-                  ...detail.appointments.map((a) => ({
-                    at: a.occursAt,
-                    badge: 'action' as const,
-                    label: 'Termin',
-                    text: `${a.reason ?? 'Termin'} · von ${a.createdBy ?? '–'}`,
-                  })),
-                  ...detail.documents.map((d) => ({
-                    at: d.createdAt,
-                    badge:
-                      d.status === 'APPROVED'
-                        ? ('approved' as const)
-                        : d.status === 'REJECTED'
-                          ? ('rejected' as const)
-                          : ('pending' as const),
-                    label: `Dokumentation (${documentStatusLabel(d.status)})`,
-                    text: `von ${d.createdBy ?? '–'}`,
-                  })),
-                  ...detail.notes.map((n) => ({
-                    at: n.createdAt,
-                    badge: 'action' as const,
-                    label: 'Notiz',
-                    text: `${n.body} · von ${n.author ?? '–'}`,
-                  })),
-                  ...comms.map((c) => ({
-                    at: c.createdAt,
-                    badge:
-                      c.status === 'SENT'
-                        ? ('approved' as const)
-                        : c.status === 'APPROVED'
-                          ? ('pending' as const)
-                          : ('action' as const),
-                    label: `Patienteninfo: ${c.subject} (${commStatusLabel(c.status)})`,
-                    text: c.deliveryMethod,
-                  })),
-                ]
-                  .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
-                  .map((e, i) => (
+              {recentEvents.length === 0 && <p className="muted">Noch kein Verlauf vorhanden.</p>}
+              {recentEvents.length > 0 && (
+                <ul className="timeline">
+                  {recentEvents.map((e, i) => (
                     <li key={i}>
                       <span className="timeline-time">{formatDateTime(e.at)}</span>
                       <div className="timeline-body">
@@ -956,7 +1205,67 @@ export default function PatientDetail() {
                       </div>
                     </li>
                   ))}
-              </ul>
+                </ul>
+              )}
+            </div>
+          </>
+        )}
+        {tab === 'permissions' && (
+          <>
+            <h3 className="section-title" style={{ marginTop: 0 }}>
+              <Icon name="shield" size={15} />
+              Ihre Berechtigungen für diesen Patienten
+            </h3>
+            <div className="card">
+              <p className="muted" style={{ marginTop: 0 }}>
+                Sie sehen ausschließlich Informationen, für die Ihre Rolle freigegeben ist. Jede Aktion wird
+                zusätzlich serverseitig geprüft.
+              </p>
+              <div
+                className="acc-grid-2"
+                style={{
+                  display: 'grid',
+                  gap: 12,
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                }}
+              >
+                <div>
+                  <b>Sie können</b>
+                  <ul className="p360-cap-list" style={{ marginTop: 4 }}>
+                    <li>Patientendaten und Verlauf einsehen</li>
+                    {canWriteNotes && <li>Notizen anlegen</li>}
+                    {canCreateAppointment && <li>Termine anlegen</li>}
+                    {canEditContact && <li>Stammdaten bearbeiten</li>}
+                    {canGenerate && <li>KI-Entwürfe erstellen (nur Entwürfe, keine Entscheidungen)</li>}
+                    {canApproveDocs && <li>Eigene Entwürfe freigeben oder ablehnen (ADMIN: alle)</li>}
+                    {canApproveCommunication && <li>Patienteninformationen freigeben</li>}
+                    {canSendCommunication && <li>Freigegebene Informationen versenden (Demo)</li>}
+                  </ul>
+                </div>
+                <div>
+                  <b>Nicht freigegeben</b>
+                  <ul className="p360-cap-list" style={{ marginTop: 4 }}>
+                    {!canWriteNotes && <li>Notizen anlegen</li>}
+                    {!canCreateAppointment && <li>Termine anlegen</li>}
+                    {!canEditContact && <li>Stammdaten bearbeiten</li>}
+                    {!canGenerate && <li>KI-Entwürfe erstellen</li>}
+                    {!canApproveDocs && <li>Entwürfe freigeben oder ablehnen</li>}
+                    {!canApproveCommunication && <li>Patienteninformationen freigeben</li>}
+                    {!canSendCommunication && <li>Informationen versenden</li>}
+                  </ul>
+                  {canWriteNotes &&
+                    canCreateAppointment &&
+                    canEditContact &&
+                    canGenerate &&
+                    canApproveDocs &&
+                    canApproveCommunication &&
+                    canSendCommunication && <p className="muted">Alles freigegeben — volle Arbeitsfläche.</p>}
+                </div>
+              </div>
+              <p className="muted" style={{ marginBottom: 0 }}>
+                Ausgeblendete Aktionen sind keine Sicherheitsmaßnahme der Anzeige: Das Backend lehnt
+                unberechtigte Anfragen mit 403 ab und protokolliert sie im Audit Log.
+              </p>
             </div>
           </>
         )}
@@ -1026,5 +1335,66 @@ export default function PatientDetail() {
         </Modal>
       )}
     </>
+  )
+}
+
+/** One documentation card — history content identical to the previous design, plus 360° badges. */
+function DocCard({
+  doc,
+  ability,
+  docBusy,
+  onApprove,
+  onEdit,
+  onReject,
+  onPrint,
+}: {
+  doc: Document
+  ability: ReturnType<typeof defineAbilitiesFor>
+  docBusy: boolean
+  onApprove: () => void
+  onEdit: () => void
+  onReject: () => void
+  onPrint: () => void
+}) {
+  return (
+    <div className={`card${doc.status === 'DRAFT' ? ' approval-panel' : ''}`}>
+      <div className="patient-row">
+        <b>Dokumentation #{doc.id}</b>
+        <span className="p360-badges">
+          <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
+          <DocBadges doc={doc} />
+        </span>
+      </div>
+      <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
+        {formatDateTime(doc.createdAt)} · von {doc.createdBy}
+        {doc.approvedBy ? ` · freigegeben von ${doc.approvedBy}` : ''} · {aiProvenanceSuffix(doc)}
+      </div>
+      <DocCompare draft={doc.content ?? doc.aiDraft} source={doc.sourceNotes} />
+      <MarkerChecklist text={doc.content ?? doc.aiDraft} />
+      {doc.status === 'APPROVED' && (
+        <div className="row" style={{ marginTop: 10 }}>
+          <button className="secondary" onClick={onPrint}>
+            <Icon name="print" size={15} />
+            Arztbrief drucken
+          </button>
+        </div>
+      )}
+      {canManageDocument(ability, doc) && (
+        <div className="row" style={{ marginTop: 10 }}>
+          <button disabled={docBusy} onClick={onApprove}>
+            <Icon name="check" size={15} />
+            Freigeben
+          </button>
+          <button className="secondary" disabled={docBusy} onClick={onEdit}>
+            <Icon name="edit" size={15} />
+            Bearbeiten
+          </button>
+          <button className="danger" disabled={docBusy} onClick={onReject}>
+            <Icon name="x" size={15} />
+            Ablehnen
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
