@@ -729,7 +729,7 @@ function UsersTab(props: {
           <div className="value">{admins}</div>
         </div>
         <div className="card stat">
-          <h3>Benutzer mit individuellen Rechten</h3>
+          <h3>Mit individuellen Rechten</h3>
           <div className="value">{usersWithCustom}</div>
         </div>
       </div>
