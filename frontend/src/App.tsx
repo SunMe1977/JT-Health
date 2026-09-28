@@ -23,7 +23,8 @@ import { reportError } from './observability'
 // Code-Splitting: schwere Bereiche als eigene Chunks, damit das initiale
 // Bundle nur Shell + Login/Login-Check enthaelt. Login/Legal/Forbidden
 // bleiben eager (Einstieg bzw. winzig).
-const AdminUsers = lazy(() => import('./pages/AdminUsers'))
+// Enterprise Admin Control Center (users, roles, permissions, audit, AI, system, security).
+const AdminUsers = lazy(() => import('./pages/AdminControlCenter'))
 const AdminPrompts = lazy(() => import('./pages/AdminPrompts'))
 const AdminProviders = lazy(() => import('./pages/AdminProviders'))
 const AdminConsent = lazy(() => import('./pages/AdminConsent'))
