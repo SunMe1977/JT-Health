@@ -563,7 +563,7 @@ export default function PatientDetail() {
         {canCreateAppointment && (
           <button className="secondary" onClick={() => goTo('appointments', 'appointment-at')}>
             <Icon name="calendar" size={14} />
-            Termin anlegen
+            Neuer Termin
           </button>
         )}
         <button className="secondary" onClick={() => goTo('history')}>
