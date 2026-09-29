@@ -62,8 +62,17 @@ class EvaluationRetryTest {
     void transient502IsRetriedAndPasses() throws Exception {
         DocumentAiClient flaky = org.mockito.Mockito.mock(DocumentAiClient.class);
         when(flaky.name()).thenReturn("mock");
-        String goodOutput = "1. Befund / Anamnese\nText\n2. Behandlung / Massnahmen\nText\n"
-            + "4. Empfehlung / naechste Schritte\nText";
+        // Provide output that includes ALL relevant entities from the first test case (KNIE_SCHMERZ)
+        // Input: "Patient klagt ueber Schmerzen im linken Knie beim Treppensteigen nach Laufbelastung. 
+        //         Heute Mobilisation und Krafstraining durchgefuehrt. Uebungen werden gut vertragen."
+        String goodOutput = "1. Befund / Anamnese\n"
+            + "Patient klagt ueber Schmerzen im linken Knie beim Treppensteigen nach Laufbelastung.\n"
+            + "2. Behandlung / Massnahmen\n"
+            + "Mobilisation und Krafstraining durchgefuehrt.\n"
+            + "3. Verlauf und Reaktion des Patienten\n"
+            + "Uebungen werden gut vertragen.\n"
+            + "4. Empfehlung / naechste Schritte\n"
+            + "Uebungsprogramm fortsetzen, Belastung schrittweise steigern.";
         when(flaky.generate(any(AiRequest.class), any()))
             .thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Proxy Timeout"))
             .thenAnswer(inv -> new AiResult("mock", "mock-doc", goodOutput));

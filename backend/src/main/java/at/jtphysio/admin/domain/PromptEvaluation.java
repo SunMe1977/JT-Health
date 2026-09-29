@@ -44,6 +44,18 @@ public class PromptEvaluation {
     @Column(length = 2000)
     private String note;
 
+    @Column(name = "missing_inputs", columnDefinition = "TEXT")
+    private String missingInputs;
+
+    @Column(name = "unsubstantiated_claims", columnDefinition = "TEXT")
+    private String unsubstantiatedClaims;
+
+    @Column(name = "structure_issues", columnDefinition = "TEXT")
+    private String structureIssues;
+
+    @Column(name = "evaluation_details", columnDefinition = "TEXT")
+    private String evaluationDetails;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -98,6 +110,38 @@ public class PromptEvaluation {
 
     public String getNote() {
         return note;
+    }
+
+    public String getMissingInputs() {
+        return missingInputs;
+    }
+
+    public void setMissingInputs(String missingInputs) {
+        this.missingInputs = missingInputs;
+    }
+
+    public String getUnsubstantiatedClaims() {
+        return unsubstantiatedClaims;
+    }
+
+    public void setUnsubstantiatedClaims(String unsubstantiatedClaims) {
+        this.unsubstantiatedClaims = unsubstantiatedClaims;
+    }
+
+    public String getStructureIssues() {
+        return structureIssues;
+    }
+
+    public void setStructureIssues(String structureIssues) {
+        this.structureIssues = structureIssues;
+    }
+
+    public String getEvaluationDetails() {
+        return evaluationDetails;
+    }
+
+    public void setEvaluationDetails(String evaluationDetails) {
+        this.evaluationDetails = evaluationDetails;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -1,7 +1,12 @@
 package at.jtphysio.admin.application;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -28,6 +33,26 @@ import at.jtphysio.organisation.OrganisationRepository;
 public class PromptEvaluationService {
 
     private static final String[] DEFAULT_SECTIONS = {"Befund", "Behandlung", "Empfehlung"};
+
+    // Medical claim patterns that require substantiation from input
+    private static final Pattern[] MEDICAL_CLAIM_PATTERNS = {
+        Pattern.compile("(?i)\\b(diagnose|diagnostiziert|leidet an|erkrankt an|krankheit|syndrom)\\b"),
+        Pattern.compile("(?i)\\b(verordnet|verschrieben|medikation|medikament|tablette|injektion)\\b"),
+        Pattern.compile("(?i)\\b(heilung|genesen|vollstaendig beschwerdefrei|schmerzfrei|symptomfrei)\\b"),
+        Pattern.compile("(?i)\\b(prognose|aussicht|erwartet wird|wird sich|aussichtsreich)\\b"),
+        Pattern.compile("(?i)\\b(freigabe|belastungsfreigabe|sportfreigabe|arbeitsfreigabe)\\b"),
+        Pattern.compile("(?i)\\b(kausal|verursacht durch|bedingung fur|ursache ist)\\b"),
+        Pattern.compile("(?i)\\b(ueberweisung an|facharzt|klinik|mrt|röntgen|ct|ultraschall)\\b"),
+    };
+
+    // Relevant clinical entities that should appear in output if present in input
+    private static final String[] RELEVANT_INPUT_ENTITIES = {
+        "schmerz", "beschwerde", "einschraenkung", "beweglichkeit", "kraft",
+        "mobilisation", "uebung", "training", "therapie", "behandlung",
+        "belastung", "reaktion", "vertraeglich", "fortschritt", "stagnation",
+        "rueckgang", "besserung", "verschlechterung", "ausfallserscheinung",
+        "sensibilitaet", "reflex", "koordination", "gleichgewicht", "gangbild"
+    };
 
     private final PromptEvaluationRepository evaluationRepository;
     private final PromptTestCaseRepository testCaseRepository;
@@ -143,16 +168,141 @@ public class PromptEvaluationService {
                 continue;
             }
             String output = result.content();
-            String status = regressionStatus(testCase.getExpectedOutput(), output);
+            
+            // Detailed evaluation
+            EvaluationResult evalResult = evaluateOutput(testCase.getInputNotes(), output, 
+                testCase.getExpectedOutput());
+            
+            String status = evalResult.regressionStatus;
             PromptEvaluation evaluation = new PromptEvaluation(version.getId(), testCase.getId(),
                 result.model(), output, status, reviewer);
             evaluation.setExpectedOutput(testCase.getExpectedOutput());
+            evaluation.setMissingInputs(joinOrNull(evalResult.missingInputs));
+            evaluation.setUnsubstantiatedClaims(joinOrNull(evalResult.unsubstantiatedClaims));
+            evaluation.setStructureIssues(joinOrNull(evalResult.structureIssues));
+            evaluation.setEvaluationDetails(evalResult.details);
             if ("FAIL".equals(status)) {
                 carryForwardAcceptance(evaluation);
             }
             batch.add(evaluationRepository.save(evaluation));
         }
         return batch;
+    }
+
+    private EvaluationResult evaluateOutput(String inputNotes, String output, String expectedOutput) {
+        List<String> missingMarkers = missingMarkers(expectedOutput, output);
+        List<String> missingInputs = findMissingInputs(inputNotes, output);
+        List<String> unsubstantiatedClaims = findUnsubstantiatedClaims(inputNotes, output);
+        List<String> structureIssues = findStructureIssues(output, expectedOutput);
+        
+        boolean hasIssues = !missingMarkers.isEmpty() || !missingInputs.isEmpty() 
+            || !unsubstantiatedClaims.isEmpty() || !structureIssues.isEmpty();
+        String status = hasIssues ? "FAIL" : "PASS";
+        
+        StringBuilder details = new StringBuilder();
+        details.append("Struktur-Marker: ").append(missingMarkers.isEmpty() ? "OK" : "FEHLEND: " + String.join(", ", missingMarkers));
+        details.append("; Eingabe-Abdeckung: ").append(missingInputs.isEmpty() ? "OK" : "FEHLEND: " + String.join(", ", missingInputs));
+        details.append("; Unbelegte Aussagen: ").append(unsubstantiatedClaims.isEmpty() ? "OK" : "Gefunden: " + String.join(", ", unsubstantiatedClaims));
+        details.append("; Struktur: ").append(structureIssues.isEmpty() ? "OK" : "Probleme: " + String.join(", ", structureIssues));
+        
+        return new EvaluationResult(missingMarkers, missingInputs, unsubstantiatedClaims, structureIssues, status, details.toString());
+    }
+
+    private List<String> findMissingInputs(String inputNotes, String output) {
+        if (inputNotes == null || output == null) return Collections.emptyList();
+        String normalizedInput = normalizeForMatch(inputNotes);
+        String normalizedOutput = normalizeForMatch(output);
+        
+        Set<String> missing = new TreeSet<>();
+        for (String entity : RELEVANT_INPUT_ENTITIES) {
+            String normEntity = normalizeForMatch(entity);
+            if (normalizedInput.contains(normEntity) && !normalizedOutput.contains(normEntity)) {
+                missing.add(entity);
+            }
+        }
+        return new ArrayList<>(missing);
+    }
+
+    private List<String> findUnsubstantiatedClaims(String inputNotes, String output) {
+        if (output == null) return Collections.emptyList();
+        String normalizedInput = inputNotes != null ? normalizeForMatch(inputNotes) : "";
+        String normalizedOutput = normalizeForMatch(output);
+        
+        Set<String> claims = new TreeSet<>();
+        for (Pattern pattern : MEDICAL_CLAIM_PATTERNS) {
+            java.util.regex.Matcher matcher = pattern.matcher(output);
+            while (matcher.find()) {
+                String claim = matcher.group();
+                // Check if this claim is substantiated in input
+                if (!isSubstantiated(claim, normalizedInput)) {
+                    claims.add(claim);
+                }
+            }
+        }
+        return new ArrayList<>(claims);
+    }
+
+    private boolean isSubstantiated(String claim, String normalizedInput) {
+        String normClaim = normalizeForMatch(claim);
+        // Simple check: if key terms from claim appear in input
+        String[] claimWords = normClaim.split("\\s+");
+        for (String word : claimWords) {
+            if (word.length() > 3 && normalizedInput.contains(word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<String> findStructureIssues(String output, String expectedOutput) {
+        if (output == null) return Collections.emptyList();
+        
+        List<String> issues = new ArrayList<>();
+        String normalized = normalizeForMatch(output);
+        
+        // Determine required sections from expected output or use defaults
+        String[] sections;
+        if (expectedOutput != null && !expectedOutput.isBlank()) {
+            sections = expectedOutput.split(";");
+        } else {
+            sections = DEFAULT_SECTIONS;
+        }
+        
+        for (String section : sections) {
+            String marker = section.trim();
+            if (!marker.isEmpty() && (normalized == null
+                || !normalized.contains(normalizeForMatch(marker)))) {
+                issues.add("Abschnitt '" + marker + "' fehlt");
+            }
+        }
+        
+        // Check for empty sections
+        if (normalized.contains("befund") && sectionIsEmpty(output, "befund")) issues.add("Befund-Abschnitt leer");
+        if (normalized.contains("behandlung") && sectionIsEmpty(output, "behandlung")) issues.add("Behandlungs-Abschnitt leer");
+        if (normalized.contains("verlauf") && sectionIsEmpty(output, "verlauf")) issues.add("Verlaufs-Abschnitt leer");
+        if (normalized.contains("empfehlung") && sectionIsEmpty(output, "empfehlung")) issues.add("Empfehlungs-Abschnitt leer");
+        
+        return issues;
+    }
+
+    private boolean sectionIsEmpty(String output, String sectionStart) {
+        int idx = output.toLowerCase(Locale.ROOT).indexOf(sectionStart);
+        if (idx < 0) return true;
+        // Find next section or end
+        int nextIdx = output.length();
+        String[] nextSections = {"behandlung", "verlauf", "empfehlung", "naechste"};
+        for (String next : nextSections) {
+            int pos = output.toLowerCase(Locale.ROOT).indexOf(next, idx + sectionStart.length());
+            if (pos > idx && pos < nextIdx) nextIdx = pos;
+        }
+        String sectionContent = output.substring(idx, nextIdx).trim();
+        // Remove the section header
+        sectionContent = sectionContent.replaceFirst("(?i)" + sectionStart + ".*?[\\n:]", "");
+        return sectionContent.trim().isEmpty() || sectionContent.trim().matches("[-–—\\s]*");
+    }
+
+    private String joinOrNull(List<String> list) {
+        return list == null || list.isEmpty() ? null : String.join("; ", list);
     }
 
     @Transactional
