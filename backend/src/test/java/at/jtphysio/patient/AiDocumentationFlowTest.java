@@ -214,6 +214,63 @@ class AiDocumentationFlowTest {
     }
 
     @Test
+    void minimalSourceNotesAreTreatedAsUnclear() throws Exception {
+        JsonNode doc = postJson("/api/patients/1/documents/generate",
+            "{\"sourceNotes\":\".\"}");
+        org.assertj.core.api.Assertions.assertThat(doc.get("status").asText()).isEqualTo("DRAFT");
+        String content = doc.get("aiDraft").asText();
+        org.assertj.core.api.Assertions.assertThat(content).contains("nicht dokumentiert");
+        org.assertj.core.api.Assertions.assertThat(content).contains("Eingabe unklar");
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("Behandlung gem. Notizen");
+    }
+
+    @Test
+    void unclearSourceNotesProduceDraftWithNotDocumentedMarkers() throws Exception {
+        JsonNode doc = postJson("/api/patients/1/documents/generate",
+            "{\"sourceNotes\":\"Patient fuehlt sich vielleicht besser.\"}");
+        org.assertj.core.api.Assertions.assertThat(doc.get("status").asText()).isEqualTo("DRAFT");
+        String content = doc.get("aiDraft").asText();
+        org.assertj.core.api.Assertions.assertThat(content).contains("nicht dokumentiert");
+        org.assertj.core.api.Assertions.assertThat(content).contains("Eingabe unklar");
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("Behandlung gem. Notizen");
+    }
+
+    @Test
+    void contradictorySourceNotesProduceDraftWithNotDocumentedMarkers() throws Exception {
+        JsonNode doc = postJson("/api/patients/1/documents/generate",
+            "{\"sourceNotes\":\"Patient klagt ueber Schmerzen, fuehlt sich aber besser.\"}");
+        org.assertj.core.api.Assertions.assertThat(doc.get("status").asText()).isEqualTo("DRAFT");
+        String content = doc.get("aiDraft").asText();
+        org.assertj.core.api.Assertions.assertThat(content).contains("nicht dokumentiert");
+        org.assertj.core.api.Assertions.assertThat(content).contains("Widerspruechliche Angaben");
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("Behandlung gem. Notizen");
+    }
+
+    @Test
+    void veryShortSourceNotesAreTreatedAsUnclear() throws Exception {
+        JsonNode doc = postJson("/api/patients/1/documents/generate",
+            "{\"sourceNotes\":\"OK\"}");
+        org.assertj.core.api.Assertions.assertThat(doc.get("status").asText()).isEqualTo("DRAFT");
+        String content = doc.get("aiDraft").asText();
+        org.assertj.core.api.Assertions.assertThat(content).contains("nicht dokumentiert");
+        org.assertj.core.api.Assertions.assertThat(content).contains("Eingabe unklar");
+    }
+
+    @Test
+    void mockNeverInventsTreatmentsOrDiagnoses() throws Exception {
+        JsonNode doc = postJson("/api/patients/1/documents/generate",
+            "{\"sourceNotes\":\"Patient klagt ueber Rueckenschmerzen nach Gartenarbeit.\"}");
+        org.assertj.core.api.Assertions.assertThat(doc.get("status").asText()).isEqualTo("DRAFT");
+        String content = doc.get("aiDraft").asText();
+        // Mock should not invent specific treatments, reactions, or diagnoses
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("Behandlung gem. Notizen");
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("verordnet");
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("Diagnose");
+        org.assertj.core.api.Assertions.assertThat(content).doesNotContain("Medikation");
+        org.assertj.core.api.Assertions.assertThat(content).contains("nicht dokumentiert");
+    }
+
+    @Test
     void auditLimitBoundsResultSize() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/audit?limit=1").with(admin)).andReturn();
         org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus()).isEqualTo(200);
