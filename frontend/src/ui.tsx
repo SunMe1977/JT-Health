@@ -29,6 +29,7 @@ export type IconName =
   | 'sun'
   | 'moon'
   | 'monitor'
+  | 'mic'
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   home: (
@@ -155,6 +156,13 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       <rect x="2" y="3" width="20" height="14" rx="2" />
       <line x1="8" y1="21" x2="16" y2="21" />
       <line x1="12" y1="17" x2="12" y2="21" />
+    </>
+  ),
+  mic: (
+    <>
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+      <line x1="12" y1="19" x2="12" y2="22" />
     </>
   ),
 }

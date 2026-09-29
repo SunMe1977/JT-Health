@@ -5,6 +5,7 @@ import { hasPermission } from '../rolePermissions'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
+import { VoiceInput, VoiceTextarea } from '../components/VoiceInput'
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
 import { LOCALES, getLang, t, useT } from '../i18n'
@@ -724,34 +725,38 @@ export default function PatientDetail() {
                     <div className="row" style={{ marginTop: 10 }}>
                       <div>
                         <label htmlFor="contact-street">{t('contact.street')}</label>
-                        <input
+                        <VoiceInput
                           id="contact-street"
                           value={contactDraft.street ?? ''}
-                          onChange={(e) => setContactField('street', e.target.value)}
+                          onChange={(v) => setContactField('street', v)}
+                          aria-label={t('contact.street')}
                         />
                       </div>
                       <div>
                         <label htmlFor="contact-zip">{t('contact.zip')}</label>
-                        <input
+                        <VoiceInput
                           id="contact-zip"
                           value={contactDraft.zipCode ?? ''}
-                          onChange={(e) => setContactField('zipCode', e.target.value)}
+                          onChange={(v) => setContactField('zipCode', v)}
+                          aria-label={t('contact.zip')}
                         />
                       </div>
                       <div>
                         <label htmlFor="contact-city">{t('contact.city')}</label>
-                        <input
+                        <VoiceInput
                           id="contact-city"
                           value={contactDraft.city ?? ''}
-                          onChange={(e) => setContactField('city', e.target.value)}
+                          onChange={(v) => setContactField('city', v)}
+                          aria-label={t('contact.city')}
                         />
                       </div>
                       <div>
                         <label htmlFor="contact-country">{t('contact.country')}</label>
-                        <input
+                        <VoiceInput
                           id="contact-country"
                           value={contactDraft.country ?? ''}
-                          onChange={(e) => setContactField('country', e.target.value)}
+                          onChange={(v) => setContactField('country', v)}
+                          aria-label={t('contact.country')}
                         />
                       </div>
                     </div>
@@ -760,6 +765,7 @@ export default function PatientDetail() {
                         <label htmlFor="contact-phone">{t('contact.phone')}</label>
                         <input
                           id="contact-phone"
+                          type="tel"
                           value={contactDraft.phone ?? ''}
                           onChange={(e) => setContactField('phone', e.target.value)}
                         />
@@ -786,16 +792,18 @@ export default function PatientDetail() {
                     <div className="row" style={{ marginTop: 8 }}>
                       <div>
                         <label htmlFor="contact-emergency-name">{t('contact.emName')}</label>
-                        <input
+                        <VoiceInput
                           id="contact-emergency-name"
                           value={contactDraft.emergencyContactName ?? ''}
-                          onChange={(e) => setContactField('emergencyContactName', e.target.value)}
+                          onChange={(v) => setContactField('emergencyContactName', v)}
+                          aria-label={t('contact.emName')}
                         />
                       </div>
                       <div>
                         <label htmlFor="contact-emergency-phone">{t('contact.emPhone')}</label>
                         <input
                           id="contact-emergency-phone"
+                          type="tel"
                           value={contactDraft.emergencyContactPhone ?? ''}
                           onChange={(e) => setContactField('emergencyContactPhone', e.target.value)}
                         />
@@ -901,12 +909,12 @@ export default function PatientDetail() {
                   <label htmlFor="new-note" className="sr-only">
                     {t('p360.notes.new')}
                   </label>
-                  <textarea
+                  <VoiceTextarea
                     id="new-note"
-                    style={{ marginTop: 12 }}
                     placeholder={t('p360.notes.ph')}
                     value={newNote}
-                    onChange={(e) => setNewNote(e.target.value)}
+                    onChange={setNewNote}
+                    aria-label={t('p360.notes.new')}
                   />
                   <div className="row" style={{ marginTop: 8 }}>
                     <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
@@ -929,11 +937,12 @@ export default function PatientDetail() {
                   {t('p360.docs.genTitle')}
                 </b>
                 <label htmlFor="notes-input">{t('p360.docs.input')}</label>
-                <textarea
+                <VoiceTextarea
                   id="notes-input"
                   placeholder={t('p360.docs.inputPh')}
                   value={notesInput}
-                  onChange={(e) => setNotesInput(e.target.value)}
+                  onChange={setNotesInput}
+                  aria-label={t('p360.docs.input')}
                 />
                 {promptOptions.length > 0 && (
                   <>
@@ -987,12 +996,12 @@ export default function PatientDetail() {
                   })}{' '}
                   · {aiProvenanceSuffix(activeDoc)}
                 </div>
-                <textarea
+                <VoiceTextarea
                   aria-label={t('p360.docs.draftText')}
-                  readOnly={!editable}
+                  disabled={!editable}
                   style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
                   value={activeDoc.content ?? activeDoc.aiDraft}
-                  onChange={(e) => setActiveDoc({ ...activeDoc, content: e.target.value })}
+                  onChange={(content) => setActiveDoc({ ...activeDoc, content })}
                 />
                 <div className="row" style={{ marginTop: 10 }}>
                   <button
@@ -1127,12 +1136,13 @@ export default function PatientDetail() {
                 <label htmlFor="appointment-reason" className="sr-only">
                   {t('p360.appt.reasonPh')}
                 </label>
-                <input
+                <VoiceInput
                   id="appointment-reason"
                   style={{ flex: 1 }}
                   placeholder={t('p360.appt.reasonPh')}
                   value={appointmentReason}
-                  onChange={(e) => setAppointmentReason(e.target.value)}
+                  onChange={setAppointmentReason}
+                  aria-label={t('p360.appt.reasonPh')}
                 />
                 <button className="secondary" onClick={addAppointment} disabled={appointmentBusy}>
                   <Icon name="plus" size={15} />
@@ -1177,18 +1187,19 @@ export default function PatientDetail() {
               {activeComm && (
                 <>
                   <label htmlFor="comm-subject">{t('p360.comm.subject')}</label>
-                  <input
+                  <VoiceInput
                     id="comm-subject"
                     value={commSubject}
-                    onChange={(e) => setCommSubject(e.target.value)}
-                    readOnly={activeComm.status !== 'DRAFT'}
+                    onChange={setCommSubject}
+                    aria-label={t('p360.comm.subject')}
                   />
                   <label htmlFor="comm-body">{t('p360.comm.body')}</label>
-                  <textarea
+                  <VoiceTextarea
                     id="comm-body"
                     value={commBody}
-                    onChange={(e) => setCommBody(e.target.value)}
-                    readOnly={activeComm.status !== 'DRAFT'}
+                    onChange={setCommBody}
+                    aria-label={t('p360.comm.body')}
+                    disabled={activeComm.status !== 'DRAFT'}
                   />
                   {activeComm.status === 'DRAFT' && canApproveCommunication && (
                     <div className="row" style={{ marginTop: 10 }}>

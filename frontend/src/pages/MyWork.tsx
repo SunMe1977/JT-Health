@@ -23,6 +23,7 @@ import {
 } from '../workflow'
 import { Avatar, EmptyState, ErrorPanel, Icon, Skeleton } from '../ui'
 import { t, useT } from '../i18n'
+import { VoiceInput } from '../components/VoiceInput'
 import type { AdminUser, AuditEntry, DashboardAppointment, OpenDocument, TherapistAuditEntry } from '../types'
 import './AdminControlCenter.css'
 
@@ -292,12 +293,12 @@ export default function MyWork() {
       {tab !== 'done' && (
         <>
           <div className="acc-toolbar" role="search">
-            <input
+            <VoiceInput
               type="search"
               aria-label={t('work.searchPh')}
               placeholder={t('work.searchPh')}
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={setQ}
             />
             <select
               aria-label={t('work.kindAll')}

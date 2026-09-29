@@ -5,6 +5,7 @@ import { documentStatusLabel, formatDateTime } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
 import { t, useT } from '../i18n'
 import { EmptyState, ErrorPanel, Skeleton, Avatar, Icon, PageHeader } from '../ui'
+import { VoiceInput } from '../components/VoiceInput'
 import type { OpenDocument } from '../types'
 
 function statusBadge(status: string): string {
@@ -81,11 +82,12 @@ export default function Documents() {
           <div className="filters">
             <div>
               <label htmlFor="doc-search">{t('docs.search')}</label>
-              <input
+              <VoiceInput
                 id="doc-search"
                 placeholder={t('docs.searchPh')}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={setQuery}
+                aria-label={t('docs.search')}
               />
             </div>
             <div>
