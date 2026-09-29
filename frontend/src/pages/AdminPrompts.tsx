@@ -167,7 +167,7 @@ export default function AdminPrompts() {
           <>
             System-Prompts ansehen, bearbeiten und testen. Bereits verwendete Versionen sind unveränderbar —
             Inhaltsänderungen legen automatisch eine neue Version an. Die Aktivierung ist exklusiv, jede
-            Änderung steht im Audit-Log.
+            Änderung steht im Audit-Log. Es werden nur Daten der eigenen Organisation angezeigt.
           </>
         }
         actions={

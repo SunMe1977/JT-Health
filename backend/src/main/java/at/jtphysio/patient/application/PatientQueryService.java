@@ -95,7 +95,8 @@ public class PatientQueryService {
         List<Document> documents = documentationRepository
             .findByOrganisationIdAndPatientIdOrderByCreatedAtDesc(organisationId, patientId)
             .stream()
-            .map(d -> PatientDtos.documentOf(d, patientName, promptLabel(d.getPromptVersionId())))
+            .map(d -> PatientDtos.documentOf(d, patientName,
+                promptLabel(organisationId, d.getPromptVersionId())))
             .toList();
         return new PatientDetail(patient.getId(), patient.getFirstName(), patient.getLastName(),
             patient.getOrganisation().getName(), patient.getStreet(), patient.getZipCode(),
@@ -115,8 +116,8 @@ public class PatientQueryService {
         return patient.getFirstName() + " " + patient.getLastName();
     }
 
-    public String promptLabel(Long promptVersionId) {
-        return promptCatalog.findById(promptVersionId).map(info -> info.label()).orElse("");
+    public String promptLabel(Long organisationId, Long promptVersionId) {
+        return promptCatalog.findById(organisationId, promptVersionId).map(info -> info.label()).orElse("");
     }
 
     private ResponseStatusException notFound() {

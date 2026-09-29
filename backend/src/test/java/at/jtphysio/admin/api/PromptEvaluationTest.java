@@ -57,10 +57,17 @@ class PromptEvaluationTest {
             .andExpect(jsonPath("$.length()").value(3));
     }
 
+    private PromptEvaluation ownEvaluation(String status) {
+        PromptEvaluation evaluation = new PromptEvaluation(1L, 1L, "test-model",
+            "Output ohne erwartete Marker", status, null);
+        evaluation.setOrganisation(appUserRepository.findByUsername("admin").orElseThrow()
+            .getOrganisation());
+        return evaluationRepository.save(evaluation);
+    }
+
     @Test
     void scoreReviewerCannotBeSpoofed() throws Exception {
-        PromptEvaluation eval = evaluationRepository.save(
-            new PromptEvaluation(1L, 1L, "test-model", "Output ohne erwartete Marker", "FAIL", null));
+        PromptEvaluation eval = ownEvaluation("FAIL");
 
         mockMvc.perform(put("/api/admin/evaluations/" + eval.getId() + "/score")
                 .with(as("admin"))
@@ -101,8 +108,7 @@ class PromptEvaluationTest {
 
     @Test
     void failedRegressionCanBeAcceptedAsValid() throws Exception {
-        PromptEvaluation fail = evaluationRepository.save(
-            new PromptEvaluation(1L, 1L, "test-model", "Output ohne erwartete Marker", "FAIL", null));
+        PromptEvaluation fail = ownEvaluation("FAIL");
 
         mockMvc.perform(put("/api/admin/evaluations/" + fail.getId() + "/accept")
                 .with(as("admin"))

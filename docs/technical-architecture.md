@@ -68,10 +68,15 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 - Zugriffe via `findByIdAndOrganisationId(...)`; fremde/unbekannte Ressourcen → **404**
   (kein Existenz-Leak). Bedingte Updates (`WHERE status=:from AND org …`) sichern
   Zustandsmaschinen gegen Races (Doppel-Freigabe → 409).
-- Ausnahme (global, bewusst): `prompt_version`, `ai_provider`, `prompt_test_case`,
-  `prompt_evaluation`, `kilo_model_selection` (eine Zeile `id=1`) — nur ADMIN bzw.
-  lesend für THERAPIST; keine Mandantendaten darin (Eingaben/Ausgaben der Regression
-  sind synthetische Testfälle).
+- Ausnahme (global, bewusst): `ai_provider`, `kilo_model_selection` (eine Zeile
+  `id=1`) — nur ADMIN; keine Mandantendaten darin.
+- `prompt_version`, `prompt_test_case`, `prompt_evaluation` sind seit V22/V23
+  strikt je Organisation getrennt (`organisation_id`; Eindeutigkeit von
+  Name/Version bzw. Test-Key je Organisation). Migration: Originale bei der
+  ältesten nutzenden Organisation, Klone + Verweis-Remap für mitnutzende
+  Organisationen; Frischinstallationen provisionieren die Grundausstattung per
+  Event (`OrganisationProvisionedEvent`). Fremde IDs liefern 404, `clearHistory`
+  löscht nur eigene Einträge.
 - CSV-Import: max. 100 KB / 1000 Zeilen, Feldlängen validiert.
 
 ## 4. KI-Architektur / Human-in-the-Loop

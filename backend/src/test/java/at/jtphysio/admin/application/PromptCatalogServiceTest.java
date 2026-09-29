@@ -20,9 +20,10 @@ class PromptCatalogServiceTest {
         when(version.getContent()).thenReturn("Prompt content");
         when(version.label()).thenReturn("Documentation v2");
         PromptVersionRepository repository = mock(PromptVersionRepository.class);
-        when(repository.findTopByActiveTrueOrderByIdDesc()).thenReturn(Optional.of(version));
+        when(repository.findTopByOrganisationIdAndActiveTrueOrderByIdDesc(7L))
+            .thenReturn(Optional.of(version));
 
-        var result = new PromptCatalogService(repository).findActive();
+        var result = new PromptCatalogService(repository).findActive(7L);
 
         assertThat(result).contains(new at.jtphysio.admin.api.PromptInfo(4L, "Prompt content", "Documentation v2"));
     }
@@ -31,6 +32,14 @@ class PromptCatalogServiceTest {
     void nullPromptIdReturnsEmptyWithoutRepositoryLookup() {
         PromptVersionRepository repository = mock(PromptVersionRepository.class);
 
-        assertThat(new PromptCatalogService(repository).findById(null)).isEmpty();
+        assertThat(new PromptCatalogService(repository).findById(7L, null)).isEmpty();
+    }
+
+    @Test
+    void foreignOrganisationPromptIsInvisible() {
+        PromptVersionRepository repository = mock(PromptVersionRepository.class);
+        when(repository.findByIdAndOrganisationId(4L, 7L)).thenReturn(Optional.empty());
+
+        assertThat(new PromptCatalogService(repository).findById(7L, 4L)).isEmpty();
     }
 }

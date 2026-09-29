@@ -128,7 +128,7 @@ export default function AdminEvaluations() {
       <PageHeader
         icon="approval"
         title="Prompt-Evaluierung & Regression"
-        context="Regression gegen Testfälle ausführen, Marker pflegen, Ergebnisse reviewen."
+        context="Regression gegen Testfälle ausführen, Marker pflegen, Ergebnisse reviewen. Nur Daten der eigenen Organisation — Verlauf löschen betrifft ausschließlich sie."
       />
       {error && <div className="error">{error}</div>}
       <div className="card">

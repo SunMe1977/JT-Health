@@ -2,11 +2,15 @@ package at.jtphysio.admin.domain;
 
 import java.time.LocalDateTime;
 
+import at.jtphysio.organisation.Organisation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -32,7 +36,23 @@ public class PromptTestCase {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /**
+     * Mandantenzugehoerigkeit (V22/V23). Testfaelle sind strikt pro
+     * Organisation getrennt; Eindeutigkeit von {@code testKey} gilt je
+     * Organisation. Technisch nullable (Uebergang vor Provisionierung).
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id")
+    private Organisation organisation;
+
     protected PromptTestCase() {
+    }
+
+    public PromptTestCase(Organisation organisation, String testKey, String title, String inputNotes) {
+        this.organisation = organisation;
+        this.testKey = testKey;
+        this.title = title;
+        this.inputNotes = inputNotes;
     }
 
     public Long getId() {
@@ -57,6 +77,14 @@ public class PromptTestCase {
 
     public void setExpectedOutput(String expectedOutput) {
         this.expectedOutput = expectedOutput;
+    }
+
+    public Organisation getOrganisation() {
+        return organisation;
+    }
+
+    public void setOrganisation(Organisation organisation) {
+        this.organisation = organisation;
     }
 
     public LocalDateTime getCreatedAt() {

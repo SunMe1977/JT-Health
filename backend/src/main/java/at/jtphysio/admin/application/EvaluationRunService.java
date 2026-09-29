@@ -46,7 +46,7 @@ public class EvaluationRunService {
     }
 
     public RunTicket start(Long organisationId, String actor, Long promptVersionId, String model) {
-        int total = evaluationService.testCases().size();
+        int total = evaluationService.testCases(organisationId).size();
         String runId = UUID.randomUUID().toString();
         runs.put(runId, new RunState(runId, organisationId, "RUNNING", total, 0, 0, null));
         executor.submit(() -> execute(runId, organisationId, actor, promptVersionId, model));

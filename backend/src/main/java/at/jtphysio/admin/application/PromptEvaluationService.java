@@ -76,31 +76,34 @@ public class PromptEvaluationService {
     }
 
     @Transactional(readOnly = true)
-    public List<PromptTestCase> testCases() {
-        return testCaseRepository.findAllByOrderById();
+    public List<PromptTestCase> testCases(Long organisationId) {
+        return testCaseRepository.findByOrganisationIdOrderById(organisationId);
     }
 
     /**
      * Passt die erwarteten Struktur-Marker eines Testfalls an, z. B. nach Modellwechsel
      * mit neuer (gewollter) Output-Struktur. Leerer Wert = Standard-Marker.
      * Danach bestehen folgende Regressionslaeufe mit der angepassten Struktur.
+     * Fremde Testfall-IDs liefern bewusst 404 (kein Existenz-Leak).
      */
     @Transactional
-    public PromptTestCase updateTestCaseExpected(Long testCaseId, String expectedOutput) {
-        PromptTestCase testCase = testCaseRepository.findById(testCaseId)
+    public PromptTestCase updateTestCaseExpected(Long organisationId, Long testCaseId, String expectedOutput) {
+        PromptTestCase testCase = testCaseRepository.findByIdAndOrganisationId(testCaseId, organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Testfall nicht gefunden"));
         testCase.setExpectedOutput(expectedOutput == null || expectedOutput.isBlank() ? null : expectedOutput.trim());
         return testCaseRepository.save(testCase);
     }
 
     @Transactional(readOnly = true)
-    public List<PromptEvaluation> listAll() {
-        return evaluationRepository.findAllByOrderByCreatedAtDesc();
+    public List<PromptEvaluation> listAll(Long organisationId) {
+        return evaluationRepository.findByOrganisationIdOrderByCreatedAtDesc(organisationId);
     }
 
     @Transactional(readOnly = true)
-    public List<PromptEvaluation> listForVersion(Long promptVersionId) {
-        return evaluationRepository.findByPromptVersionIdOrderByCreatedAtDesc(promptVersionId);
+    public List<PromptEvaluation> listForVersion(Long organisationId, Long promptVersionId) {
+        requireOwnVersion(organisationId, promptVersionId);
+        return evaluationRepository.findByOrganisationIdAndPromptVersionIdOrderByCreatedAtDesc(
+            organisationId, promptVersionId);
     }
 
     @Transactional
@@ -110,17 +113,23 @@ public class PromptEvaluationService {
 
     @Transactional
     public List<PromptEvaluation> run(Long organisationId, Long promptVersionId, String reviewer, String model) {
-        PromptVersion version = promptVersionRepository.findById(promptVersionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden"));
+        PromptVersion version = requireOwnVersion(organisationId, promptVersionId);
         return evaluate(version, organisationId, reviewer, model);
     }
 
     @Transactional
     public List<PromptEvaluation> runCurrent(Long organisationId, String reviewer) {
-        PromptVersion active = promptVersionRepository.findTopByActiveTrueOrderByIdDesc()
+        PromptVersion active = promptVersionRepository
+            .findTopByOrganisationIdAndActiveTrueOrderByIdDesc(organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Keine aktive Prompt-Version vorhanden"));
         return evaluate(active, organisationId, reviewer, null);
+    }
+
+    private PromptVersion requireOwnVersion(Long organisationId, Long promptVersionId) {
+        return promptVersionRepository.findByIdAndOrganisationId(promptVersionId, organisationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Prompt-Version nicht gefunden"));
     }
 
     private List<PromptEvaluation> evaluate(PromptVersion version, Long organisationId, String reviewer,
@@ -128,8 +137,9 @@ public class PromptEvaluationService {
         DocumentAiClient client = selectClient(organisationId);
         String patientRef = "Testperson (synthetischer Evaluierungsfall)";
         List<PromptEvaluation> batch = new ArrayList<>();
+        Organisation organisation = organisationRepository.getReferenceById(organisationId);
 
-        for (PromptTestCase testCase : testCaseRepository.findAllByOrderById()) {
+        for (PromptTestCase testCase : testCaseRepository.findByOrganisationIdOrderById(organisationId)) {
             AiRequest request = new AiRequest(
                 patientRef, testCase.getInputNotes(), version.getContent());
             AiResult result = null;
@@ -162,6 +172,7 @@ public class PromptEvaluationService {
                     failure != null ? failure : new RuntimeException("KI-Aufruf fehlgeschlagen");
                 PromptEvaluation failed = new PromptEvaluation(version.getId(), testCase.getId(),
                     null, null, "ERROR", reviewer);
+                failed.setOrganisation(organisation);
                 failed.setExpectedOutput(testCase.getExpectedOutput());
                 failed.setNote(providerFailureNote(cause, retried));
                 batch.add(evaluationRepository.save(failed));
@@ -176,6 +187,7 @@ public class PromptEvaluationService {
             String status = evalResult.regressionStatus;
             PromptEvaluation evaluation = new PromptEvaluation(version.getId(), testCase.getId(),
                 result.model(), output, status, reviewer);
+            evaluation.setOrganisation(organisation);
             evaluation.setExpectedOutput(testCase.getExpectedOutput());
             evaluation.setMissingInputs(joinOrNull(evalResult.missingInputs));
             evaluation.setUnsubstantiatedClaims(joinOrNull(evalResult.unsubstantiatedClaims));
@@ -306,27 +318,27 @@ public class PromptEvaluationService {
     }
 
     @Transactional
-    public PromptEvaluation createManual(Long promptVersionId, Long testCaseId, Integer manualScore,
-                                         String reviewer, String note) {
-        if (!promptVersionRepository.existsById(promptVersionId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Prompt-Version nicht gefunden");
-        }
-        if (!testCaseRepository.existsById(testCaseId)) {
+    public PromptEvaluation createManual(Long organisationId, Long promptVersionId, Long testCaseId,
+                                         Integer manualScore, String reviewer, String note) {
+        requireOwnVersion(organisationId, promptVersionId);
+        if (testCaseRepository.findByIdAndOrganisationId(testCaseId, organisationId).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Testfall nicht gefunden");
         }
         if (manualScore == null || manualScore < 1 || manualScore > 5) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Score muss zwischen 1 und 5 liegen");
         }
-        PromptEvaluation evaluation = evaluationRepository.save(
-            new PromptEvaluation(promptVersionId, testCaseId, null, null, "MANUAL", reviewer));
+        PromptEvaluation evaluation = new PromptEvaluation(promptVersionId, testCaseId, null, null,
+            "MANUAL", reviewer);
+        evaluation.setOrganisation(organisationRepository.getReferenceById(organisationId));
         evaluation.setManualScore(manualScore);
         evaluation.setNote(note);
         return evaluationRepository.save(evaluation);
     }
 
     @Transactional
-    public PromptEvaluation score(Long evaluationId, Integer manualScore, String reviewer, String note) {
-        PromptEvaluation evaluation = evaluationRepository.findById(evaluationId)
+    public PromptEvaluation score(Long organisationId, Long evaluationId, Integer manualScore,
+                                  String reviewer, String note) {
+        PromptEvaluation evaluation = evaluationRepository.findByIdAndOrganisationId(evaluationId, organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evaluation nicht gefunden"));
         evaluation.setManualScore(manualScore);
         evaluation.setReviewer(reviewer);
@@ -339,8 +351,8 @@ public class PromptEvaluationService {
      * mit neuer (gewollter) Output-Struktur. Reviewer + Notiz dokumentieren die Freigabe.
      */
     @Transactional
-    public PromptEvaluation accept(Long evaluationId, String reviewer, String note) {
-        PromptEvaluation evaluation = evaluationRepository.findById(evaluationId)
+    public PromptEvaluation accept(Long organisationId, Long evaluationId, String reviewer, String note) {
+        PromptEvaluation evaluation = evaluationRepository.findByIdAndOrganisationId(evaluationId, organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Evaluation nicht gefunden"));
         if (!"FAIL".equals(evaluation.getRegressionStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -363,10 +375,8 @@ public class PromptEvaluationService {
     @Transactional
     public OptimizeSuggestion optimize(Long organisationId, String actor, Long promptVersionId,
                                        String model) {
-        PromptVersion version = promptVersionRepository.findById(promptVersionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Prompt-Version nicht gefunden"));
-        List<String> failures = listForVersion(promptVersionId).stream()
+        PromptVersion version = requireOwnVersion(organisationId, promptVersionId);
+        List<String> failures = listForVersion(organisationId, promptVersionId).stream()
             .filter(e -> "FAIL".equals(e.getRegressionStatus()))
             .limit(5)
             .map(e -> "Testfall " + e.getTestCaseId() + ": fehlt "
@@ -414,9 +424,7 @@ public class PromptEvaluationService {
      */
     public AdHocResult adHoc(Long organisationId, Long promptVersionId, String inputNotes,
                              String model) {
-        PromptVersion version = promptVersionRepository.findById(promptVersionId)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                "Prompt-Version nicht gefunden"));
+        PromptVersion version = requireOwnVersion(organisationId, promptVersionId);
         if (inputNotes == null || inputNotes.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Eingabe darf nicht leer sein");
         }
@@ -441,13 +449,13 @@ public class PromptEvaluationService {
     }
 
     /**
-     * Loescht die gesamte Evaluierungs-Historie (globale Test-Artefakte,
-     * keine Patientendaten). Wird auditiert.
+     * Loescht die Evaluierungs-Historie der eigenen Organisation (Test-Artefakte,
+     * keine Patientendaten). Fremde Eintraege bleiben unangetastet. Wird auditiert.
      */
     @Transactional
     public long clearHistory(Long organisationId, String actor) {
-        long count = evaluationRepository.count();
-        evaluationRepository.deleteAllInBatch();
+        long count = evaluationRepository.countByOrganisationId(organisationId);
+        evaluationRepository.deleteByOrganisationId(organisationId);
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
             AuditActions.EVALUATION_HISTORY_CLEARED, "EVALUATION", null, null, null, null,
             "Evaluierungs-Historie geloescht (" + count + " Eintraege)"));
@@ -503,8 +511,8 @@ public class PromptEvaluationService {
             return;
         }
         evaluationRepository
-            .findByPromptVersionIdAndRegressionStatusOrderByCreatedAtDesc(
-                evaluation.getPromptVersionId(), "ACCEPTED")
+            .findByOrganisationIdAndPromptVersionIdAndRegressionStatusOrderByCreatedAtDesc(
+                evaluation.getOrganisation().getId(), evaluation.getPromptVersionId(), "ACCEPTED")
             .stream()
             .filter(prior -> prior.getTestCaseId().equals(evaluation.getTestCaseId())
                 && java.util.Objects.equals(prior.getModel(), evaluation.getModel())

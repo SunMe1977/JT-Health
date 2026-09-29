@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
+import at.jtphysio.common.events.OrganisationProvisionedEvent;
 import at.jtphysio.organisation.Organisation;
 import at.jtphysio.organisation.OrganisationRepository;
 
@@ -75,6 +76,8 @@ public class AdminBootstrap implements ApplicationRunner {
         eventPublisher.publishEvent(new AuditEvent(organisation.getId(), "system",
             AuditActions.USER_CREATED, "USER", saved.getId(), null, null, null,
             "Initialer Admin angelegt: " + saved.getUsername()));
+        // Mandanteneigene Grundausstattung (Default-Prompt, Testfaelle) bereitstellen.
+        eventPublisher.publishEvent(new OrganisationProvisionedEvent(organisation.getId()));
         log.info("Initialer Admin '{}' fuer Organisation '{}' angelegt.", saved.getUsername(), orgName);
     }
 }

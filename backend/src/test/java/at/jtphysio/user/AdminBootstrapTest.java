@@ -32,6 +32,12 @@ class AdminBootstrapTest {
     @Autowired
     private AppUserRepository appUserRepository;
 
+    @Autowired
+    private at.jtphysio.admin.domain.PromptVersionRepository promptVersionRepository;
+
+    @Autowired
+    private at.jtphysio.admin.domain.PromptTestCaseRepository testCaseRepository;
+
     @Test
     void bootstrapCreatesEnabledAdminOnEmptyDatabase() throws Exception {
         AppUser admin = appUserRepository.findByUsername("admin").orElseThrow();
@@ -44,5 +50,26 @@ class AdminBootstrapTest {
                 .content("""
                     {"username":"admin","password":"bootstrap-geheim-1"}"""))
             .andExpect(status().isOk());
+    }
+
+    @Test
+    void bootstrapProvisionsOwnPromptCatalogForNewOrganisation() {
+        Long orgId = appUserRepository.findByUsername("admin").orElseThrow()
+            .getOrganisation().getId();
+
+        // V4-Seed wurde adoptiert (kein lebloser Global-Rest): genau eine aktive
+        // Version im Besitz der Bootstrap-Organisation.
+        var prompts = promptVersionRepository.findByOrganisationIdOrderByIdAsc(orgId);
+        Assertions.assertThat(prompts).isNotEmpty();
+        Assertions.assertThat(prompts).allMatch(p -> orgId.equals(p.getOrganisation().getId()));
+        Assertions.assertThat(prompts.stream().filter(
+            at.jtphysio.admin.domain.PromptVersion::isActive).count()).isEqualTo(1);
+        Assertions.assertThat(prompts.get(0).getContent()).startsWith("Du bist eine unterstuetzende KI");
+
+        // V7-Testfaelle wurden adoptiert: alle drei Schluessel vorhanden.
+        var cases = testCaseRepository.findByOrganisationIdOrderById(orgId);
+        Assertions.assertThat(cases).extracting(
+            at.jtphysio.admin.domain.PromptTestCase::getTestKey)
+            .containsExactlyInAnyOrder("KNIE_SCHMERZ", "RUECKEN_AKUT", "SCHULTER_FOLGE");
     }
 }

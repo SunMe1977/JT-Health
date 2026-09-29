@@ -2,11 +2,15 @@ package at.jtphysio.admin.domain;
 
 import java.time.LocalDateTime;
 
+import at.jtphysio.organisation.Organisation;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -59,6 +63,14 @@ public class PromptEvaluation {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /**
+     * Mandantenzugehoerigkeit (V22). Evaluationen sind strikt pro Organisation
+     * getrennt - auch clearHistory loescht nur eigene Eintraege.
+     */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "organisation_id", nullable = false)
+    private Organisation organisation;
+
     protected PromptEvaluation() {
     }
 
@@ -78,6 +90,14 @@ public class PromptEvaluation {
 
     public Long getPromptVersionId() {
         return promptVersionId;
+    }
+
+    public Organisation getOrganisation() {
+        return organisation;
+    }
+
+    public void setOrganisation(Organisation organisation) {
+        this.organisation = organisation;
     }
 
     public Long getTestCaseId() {

@@ -51,8 +51,13 @@ services:
       # Profile: "postgres" = Schema + Referenzdaten (produktionsfaehig),
       # zusaetzlich "demo" = Demo-Seeds aus db/demo (Benutzer, Patienten, ...).
       # Produktion OHNE Demo-Seeds: SPRING_PROFILES_ACTIVE=postgres plus
-      # BOOTSTRAP_ADMIN_PASSWORD setzen (siehe .env.example).
+      # BOOTSTRAP_ADMIN_PASSWORD setzen (siehe .env.example) - oder einfacher
+      # das Produktions-Overlay nutzen (siehe compose.prod.yaml).
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-postgres,demo}
+      # Umgebung: dev (Default, tolerant) oder production (strikte
+      # Startpruefung: scheitert bei Demo-Profil, Mock-Provider, fehlendem
+      # API-Key, Demo-Secrets oder ungeeigneten CORS-Origins).
+      APP_ENV: ${APP_ENV:-dev}
       DB_URL: jdbc:postgresql://db:5432/jthealth
       DB_USERNAME: jthealth
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD im .env setzen}

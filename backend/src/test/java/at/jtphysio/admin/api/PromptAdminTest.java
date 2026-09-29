@@ -132,9 +132,11 @@ class PromptAdminTest {
         // Reine Aktivierung (Inhalt unveraendert) wirkt direkt auf der Version,
         // auch wenn sie bereits verwendet wird - es entsteht keine neue Version.
         String seedContent = promptContent(1L);
+        at.jtphysio.organisation.Organisation organisation = appUserRepository
+            .findByUsername("admin").orElseThrow().getOrganisation();
         at.jtphysio.admin.domain.PromptVersion second = promptVersionRepository.save(
             at.jtphysio.admin.domain.PromptVersion.create(
-                "Dokumentation Physiotherapie", 2, "Inhalt v2"));
+                "Dokumentation Physiotherapie", 2, "Inhalt v2", organisation));
 
         mockMvc.perform(put("/api/admin/prompts/" + second.getId()).with(as("admin"))
                 .contentType(MediaType.APPLICATION_JSON)

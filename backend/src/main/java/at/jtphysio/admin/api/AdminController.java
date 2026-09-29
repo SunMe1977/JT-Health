@@ -83,7 +83,8 @@ public class AdminController {
     @GetMapping("/prompts")
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_READ)")
     public List<PromptEntry> prompts() {
-        return promptVersionRepository.findAll().stream()
+        return promptVersionRepository
+            .findByOrganisationIdOrderByIdAsc(securityService.organisationId()).stream()
             .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive(),
                 p.isImmutable(), p.getCreatedAt()))
             .toList();
@@ -98,7 +99,8 @@ public class AdminController {
     @GetMapping("/prompts/options")
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_GENERATE_AI)")
     public List<PromptOption> promptOptions() {
-        return promptVersionRepository.findAll().stream()
+        return promptVersionRepository
+            .findByOrganisationIdOrderByIdAsc(securityService.organisationId()).stream()
             .map(p -> new PromptOption(p.getId(), p.getName(), p.getVersion(), p.isActive(), p.label()))
             .sorted((a, b) -> {
                 if (a.active() != b.active()) {
@@ -113,7 +115,8 @@ public class AdminController {
     @GetMapping("/prompts/{id}")
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_READ)")
     public PromptDetailEntry prompt(@PathVariable Long id) {
-        PromptVersion version = promptVersionRepository.findById(id)
+        PromptVersion version = promptVersionRepository
+            .findByIdAndOrganisationId(id, securityService.organisationId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Prompt-Version nicht gefunden"));
         return new PromptDetailEntry(version.getId(), version.getName(), version.getVersion(),

@@ -78,8 +78,10 @@ Stand: PoC/Demo-Handover. Markierung je Abschnitt: **IMPLEMENTED** (verifiziert)
   `AI_FALLBACK_TO_MOCK=true` (Prod-Default `false`, auditiert als
   `AI_FALLBACK_USED`).
 - PARTIAL: Mock ist ohne Env der Default (`AI_PROVIDER:mock`) — Startup warnt
-  laut (`AiProviderValidator` WARN), Fail-Stop in Prod fehlt bewusst nicht
-  (Demo-Profil braucht Mock). Produktion **muss** `AI_PROVIDER=kilo` + Key
+  laut (`AiProviderValidator` WARN); Fail-Stop nur mit `APP_ENV=production`
+  (`ProductionGuard`: scheitert bei Demo-Profil, Mock, fehlendem Key,
+  Demo-Secrets, ungeeigneten CORS-Origins; Demo/Dev bleiben tolerant).
+  Produktion **muss** `APP_ENV=production` + `AI_PROVIDER=kilo` + Key
   setzen (siehe Configuration). Kein `@Version`-Locking (nicht nötig: atomare
   Status-Transitionen; `PromptVersion`-Races geloest: Inhalte verwendeter
   Versionen sind unveraenderbar, Content-Edits forken per Copy-on-Write,

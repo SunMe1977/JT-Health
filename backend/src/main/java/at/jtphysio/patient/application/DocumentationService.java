@@ -132,10 +132,10 @@ public class DocumentationService {
                                       Long promptVersionId) {
         Patient patient = requirePatient(organisationId, patientId);
         PromptInfo prompt = promptVersionId != null
-            ? promptCatalog.findById(promptVersionId)
+            ? promptCatalog.findById(organisationId, promptVersionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "Prompt-Version nicht gefunden"))
-            : promptCatalog.findActive()
+            : promptCatalog.findActive(organisationId)
                 .orElseThrow(() -> new IllegalStateException("Keine aktive Prompt-Version vorhanden"));
         boolean externalConsent = patient.getOrganisation().isExternalAiConsent();
         String patientRef = pseudonymizer.patientReference(organisationId, patientId,
@@ -201,7 +201,7 @@ public class DocumentationService {
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_APPROVED,
             "DOCUMENTATION", documentId, patientId, model,
-            promptLabel(promptVersionId),
+            promptLabel(organisationId, promptVersionId),
             "Dokumentation freigegeben (documentId=" + documentId + ", patientId=" + patientId + ")"));
         return toDocument(requireDocument(organisationId, patientId, documentId), patientName);
     }
@@ -223,7 +223,7 @@ public class DocumentationService {
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.DOCUMENT_REJECTED,
             "DOCUMENTATION", documentId, patientId, model,
-            promptLabel(promptVersionId),
+            promptLabel(organisationId, promptVersionId),
             "Dokumentation abgelehnt (documentId=" + documentId + ", patientId=" + patientId + ")"));
         return toDocument(requireDocument(organisationId, patientId, documentId), patientName);
     }
@@ -243,13 +243,13 @@ public class DocumentationService {
         return patient.getFirstName() + " " + patient.getLastName();
     }
 
-    private String promptLabel(Long promptVersionId) {
-        return promptCatalog.findById(promptVersionId).map(info -> info.label()).orElse("");
+    private String promptLabel(Long organisationId, Long promptVersionId) {
+        return promptCatalog.findById(organisationId, promptVersionId).map(info -> info.label()).orElse("");
     }
 
     private Document toDocument(Documentation documentation, String patientName) {
         return PatientDtos.documentOf(documentation, patientName,
-            promptLabel(documentation.getPromptVersionId()));
+            promptLabel(documentation.getOrganisation().getId(), documentation.getPromptVersionId()));
     }
 
     private record GenerateContext(String patientName, String patientRef, String sourceNotes,

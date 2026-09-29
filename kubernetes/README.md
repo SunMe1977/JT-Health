@@ -43,6 +43,15 @@ curl -sf https://jt-health.example.com/actuator/health
 - StorageClass fuer PVC (`pgdata`, 10Gi)
 - CNI mit NetworkPolicy-Support (z.B. Calico/Cilium)
 
+## Produktions-Startpruefung (Guard)
+
+Das Deployment setzt `APP_ENV=production`: Der Backend-Start scheitert mit
+verstaendlicher Meldung bei Demo-Profil, Mock-Provider, fehlendem API-Key,
+Demo-Secrets (unveraenderte `CHANGEME`-Werte!) oder ungeeigneten CORS-Origins
+(nur https, kein localhost — `CORS_ALLOWED_ORIGINS` in `backend.yaml` an die
+echte Domain anpassen, passend zum Ingress-Host). Logs pruefen:
+`kubectl logs deploy/jt-health-backend | grep "Produktions-Start"`.
+
 ## Nicht enthalten (bewusst, s. Technik-Doku §7/§8)
 
 TLS-Zertifikatsverwaltung ausserhalb cert-manager, Vault/KMS-Anbindung,

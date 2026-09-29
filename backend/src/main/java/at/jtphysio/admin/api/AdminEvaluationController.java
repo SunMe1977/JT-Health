@@ -44,20 +44,22 @@ public class AdminEvaluationController {
 
     @GetMapping("/test-cases")
     public List<TestCaseEntry> testCases() {
-        return evaluationService.testCases().stream().map(this::toCase).toList();
+        return evaluationService.testCases(securityService.organisationId()).stream()
+            .map(this::toCase).toList();
     }
 
     @PutMapping("/test-cases/{testCaseId}")
     public TestCaseEntry updateTestCase(@PathVariable Long testCaseId,
                                         @RequestBody UpdateTestCaseRequest request) {
-        return toCase(evaluationService.updateTestCaseExpected(testCaseId,
-            request == null ? null : request.expectedOutput()));
+        return toCase(evaluationService.updateTestCaseExpected(securityService.organisationId(),
+            testCaseId, request == null ? null : request.expectedOutput()));
     }
 
     @GetMapping
     public List<EvaluationEntry> list() {
         java.util.Map<Long, PromptTestCase> cases = testCaseMap();
-        return evaluationService.listAll().stream().map(e -> toEntry(e, cases.get(e.getTestCaseId()))).toList();
+        return evaluationService.listAll(securityService.organisationId()).stream()
+            .map(e -> toEntry(e, cases.get(e.getTestCaseId()))).toList();
     }
 
     @PostMapping("/run")
@@ -89,7 +91,8 @@ public class AdminEvaluationController {
     @PostMapping("/run-current")
     public List<CurrentRunEntry> runCurrent() {
         java.util.Map<Long, TestCaseEntry> cases = new java.util.HashMap<>();
-        evaluationService.testCases().forEach(c -> cases.put(c.getId(), toCase(c)));
+        evaluationService.testCases(securityService.organisationId())
+            .forEach(c -> cases.put(c.getId(), toCase(c)));
         return evaluationService.runCurrent(securityService.organisationId(), securityService.username())
             .stream()
             .map(evaluation -> {
@@ -110,17 +113,21 @@ public class AdminEvaluationController {
     @PutMapping("/{evaluationId}/score")
     public EvaluationEntry score(@PathVariable Long evaluationId, @RequestBody ScoreRequest request) {
         // Reviewer ist immer der ausführende Benutzer (kein spoofbares Feld).
-        PromptEvaluation updated = evaluationService.score(evaluationId, request.manualScore(),
-            securityService.username(), request.note());
-        PromptTestCase testCase = testCaseRepository.findById(updated.getTestCaseId()).orElse(null);
+        PromptEvaluation updated = evaluationService.score(securityService.organisationId(),
+            evaluationId, request.manualScore(), securityService.username(), request.note());
+        PromptTestCase testCase = testCaseRepository
+            .findByIdAndOrganisationId(updated.getTestCaseId(), securityService.organisationId())
+            .orElse(null);
         return toEntry(updated, testCase);
     }
 
     @PutMapping("/{evaluationId}/accept")
     public EvaluationEntry accept(@PathVariable Long evaluationId, @RequestBody AcceptRequest request) {
-        PromptEvaluation updated = evaluationService.accept(evaluationId, securityService.username(),
-            request == null ? null : request.note());
-        PromptTestCase testCase = testCaseRepository.findById(updated.getTestCaseId()).orElse(null);
+        PromptEvaluation updated = evaluationService.accept(securityService.organisationId(),
+            evaluationId, securityService.username(), request == null ? null : request.note());
+        PromptTestCase testCase = testCaseRepository
+            .findByIdAndOrganisationId(updated.getTestCaseId(), securityService.organisationId())
+            .orElse(null);
         return toEntry(updated, testCase);
     }
 
@@ -141,7 +148,8 @@ public class AdminEvaluationController {
 
     private java.util.Map<Long, PromptTestCase> testCaseMap() {
         java.util.Map<Long, PromptTestCase> cases = new java.util.HashMap<>();
-        testCaseRepository.findAllByOrderById().forEach(c -> cases.put(c.getId(), c));
+        testCaseRepository.findByOrganisationIdOrderById(securityService.organisationId())
+            .forEach(c -> cases.put(c.getId(), c));
         return cases;
     }
 

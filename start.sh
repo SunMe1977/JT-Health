@@ -74,11 +74,13 @@ if [ "${READY}" != "true" ]; then
   echo "FEHLER: Backend meldet sich nicht (kein UP auf ${BACKEND_HEALTH_URL})." >&2
   echo "Diagnose:" >&2
   echo "  docker compose --file \"${COMPOSE_FILE}\" logs backend --tail=60" >&2
-  echo "Faelle:" >&2
-  echo "  - 'Migration checksum mismatch' -> ./start.sh --repair-flyway" >&2
-  echo "    (Daten bleiben erhalten; KEIN 'down -v' - das loescht die DB!)" >&2
-  echo "  - Falsches DB_PASSWORD bei existierendem Volume -> Passwort in .env" >&2
-  echo "    korrigieren (Aenderungen gelten nur fuer NEUE Volumes)." >&2
+echo "Faelle:" >&2
+echo "  - 'Migration checksum mismatch' -> ./start.sh --repair-flyway" >&2
+echo "    (Daten bleiben erhalten; KEIN 'down -v' - das loescht die DB!)" >&2
+echo "  - 'Produktions-Start abgebrochen' -> .env pruefen (APP_ENV=production" >&2
+echo "    verlangt echten Provider+Key, starke Secrets, https-CORS ohne localhost)." >&2
+echo "  - Falsches DB_PASSWORD bei existierendem Volume -> Passwort in .env" >&2
+echo "    korrigieren (Aenderungen gelten nur fuer NEUE Volumes)." >&2
   exit 1
 fi
 

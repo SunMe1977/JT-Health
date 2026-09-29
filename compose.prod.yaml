@@ -1,0 +1,19 @@
+# JT-Health Produktion — Overlay zu compose.yaml.
+# Nutzung: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Setzt strikte Startpruefung (APP_ENV=production): Der Backend-Start scheitert
+# mit verstaendlicher Meldung bei Demo-Profil, Mock-Provider, fehlendem API-Key,
+# Demo-Secrets oder ungeeigneten CORS-Origins (siehe ProductionGuard).
+# Benoetigt in .env (oder Umgebung): DB_PASSWORD, JWT_SECRET (stark, >=32 Zeichen),
+# AI_PROVIDER=kilo|deepseek plus passenden API-Key, CORS_ALLOWED_ORIGINS (nur https,
+# keine localhost-URIs), BOOTSTRAP_ADMIN_PASSWORD (Erststart ohne Demo-Seeds).
+
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      APP_ENV: production
+      AI_PROVIDER: ${AI_PROVIDER:?AI_PROVIDER=kilo oder deepseek setzen}
+      AI_FALLBACK_TO_MOCK: "false"
+      SWAGGER_ENABLED: "false"
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS mit https-Domain(s) setzen, z. B. https://praxis.example.com}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}

@@ -28,6 +28,15 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: "postgres"
+            # Strikte Startpruefung (ProductionGuard): scheitert bei Demo-Profil,
+            # Mock-Provider, fehlendem API-Key, Demo-Secrets oder ungeeigneten
+            # CORS-Origins. Niemals auf "dev" setzen.
+            - name: APP_ENV
+              value: "production"
+            # Nur https-Origins der oeffentlichen Domain (muss zum Ingress-Host
+            # passen); localhost-URIs/http lehnt der Guard ab.
+            - name: CORS_ALLOWED_ORIGINS
+              value: "https://jt-health.example.com"
             - name: DB_URL
               value: "jdbc:postgresql://jt-health-postgres:5432/jthealth"
             - name: DB_USERNAME

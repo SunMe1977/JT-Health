@@ -97,6 +97,28 @@ oder mit echten Patientendaten kombiniert werden.
   `BOOTSTRAP_ORG_NAME`/`BOOTSTRAP_ADMIN_USERNAME`) vergeben. Beim ersten Start
   mit leerer Benutzer-Tabelle legt der `AdminBootstrap` Organisation + Admin an
   (BCrypt-Hash, Audit-Eintrag `USER_CREATED`).
+
+## Produktions-Start (Guard)
+
+`APP_ENV=production` aktiviert die strikte Startprüfung (`ProductionGuard`):
+Der Backend-Start bricht mit verständlicher Meldung ab bei Demo-Profil,
+`AI_PROVIDER=mock`, fehlendem API-Key zum aktiven Provider, Demo-Secrets
+(`JWT_SECRET`/`DB_PASSWORD`/`BOOTSTRAP_ADMIN_PASSWORD` mit Platzhalter- oder
+Schwach-Werten) oder ungeeigneten `CORS_ALLOWED_ORIGINS` (nur https, kein
+localhost/Wildcard). Ohne `APP_ENV=production` (Default `dev`) bleibt alles
+tolerant — Demo und lokale Entwicklung funktionieren unverändert.
+
+```bash
+# Compose-Produktion (Overlay erzwingt postgres-Profil, Guard und https-CORS):
+# .env mit DB_PASSWORD, JWT_SECRET (>=32 Zeichen), AI_PROVIDER=kilo|deepseek
+# plus Key, CORS_ALLOWED_ORIGINS=https://<eigene-domain>, BOOTSTRAP_ADMIN_PASSWORD
+docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Logs bei Abbruch: docker compose logs backend | grep "Produktions-Start"
+```
+
+Kubernetes setzt `APP_ENV=production` bereits im Beispiel-Deployment
+(`kubernetes/backend.yaml`); `CORS_ALLOWED_ORIGINS` dort an die echte Domain
+anpassen, Secrets befüllen (unveränderte `CHANGEME`-Werte lehnt der Guard ab).
 - Einmalig nach diesem Umbau: lokale Dev-Volumes enthalten noch die alten
   Seeds an alter Stelle → `make demo-reset` (bzw. ohne make:
   `docker compose down -v && docker compose up -d --build`)

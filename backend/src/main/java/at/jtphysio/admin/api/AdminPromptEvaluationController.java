@@ -31,13 +31,15 @@ public class AdminPromptEvaluationController {
 
     @GetMapping("/{promptVersionId}/evaluations")
     public List<Entry> list(@PathVariable Long promptVersionId) {
-        return evaluationService.listForVersion(promptVersionId).stream().map(this::toEntry).toList();
+        return evaluationService.listForVersion(securityService.organisationId(), promptVersionId)
+            .stream().map(this::toEntry).toList();
     }
 
     @PostMapping("/{promptVersionId}/evaluations")
     public Entry createManual(@PathVariable Long promptVersionId, @RequestBody ManualRequest request) {
-        return toEntry(evaluationService.createManual(promptVersionId, request.testCaseId(),
-            request.manualScore(), securityService.username(), request.reviewerNote()));
+        return toEntry(evaluationService.createManual(securityService.organisationId(), promptVersionId,
+            request.testCaseId(), request.manualScore(), securityService.username(),
+            request.reviewerNote()));
     }
 
     private Entry toEntry(PromptEvaluation evaluation) {

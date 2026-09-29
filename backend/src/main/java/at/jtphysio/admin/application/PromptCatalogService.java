@@ -20,18 +20,19 @@ public class PromptCatalogService implements PromptCatalog {
     }
 
     @Override
-    @Cacheable(cacheNames = "prompts", key = "'active'")
-    public Optional<PromptInfo> findActive() {
-        return promptVersionRepository.findTopByActiveTrueOrderByIdDesc().map(this::toInfo);
+    @Cacheable(cacheNames = "prompts", key = "'active:' + #organisationId")
+    public Optional<PromptInfo> findActive(Long organisationId) {
+        return promptVersionRepository.findTopByOrganisationIdAndActiveTrueOrderByIdDesc(organisationId)
+            .map(this::toInfo);
     }
 
     @Override
-    @Cacheable(cacheNames = "prompts", key = "#id")
-    public Optional<PromptInfo> findById(Long id) {
+    @Cacheable(cacheNames = "prompts", key = "#organisationId + ':' + #id")
+    public Optional<PromptInfo> findById(Long organisationId, Long id) {
         if (id == null) {
             return Optional.empty();
         }
-        return promptVersionRepository.findById(id).map(this::toInfo);
+        return promptVersionRepository.findByIdAndOrganisationId(id, organisationId).map(this::toInfo);
     }
 
     private PromptInfo toInfo(PromptVersion version) {

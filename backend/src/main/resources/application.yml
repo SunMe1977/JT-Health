@@ -60,6 +60,9 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:false}
 
 app:
+  # Umgebung: dev (Default, tolerant) oder production (strikte Startpruefung,
+  # siehe ProductionGuard). Produktion: APP_ENV=production setzen.
+  environment: ${APP_ENV:dev}
   flyway:
     # Einmaliger Repair-Modus (Checksummen-Mismatch nach Seed-Umbau),
     # siehe FlywayRepairConfig. Einmalig via ./start.sh --repair-flyway.
