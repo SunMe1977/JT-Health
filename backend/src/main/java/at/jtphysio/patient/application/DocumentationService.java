@@ -22,6 +22,7 @@ import at.jtphysio.ai.DocumentAiClient;
 import at.jtphysio.ai.Pseudonymizer;
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
+import at.jtphysio.common.events.PromptVersionUsedEvent;
 import at.jtphysio.patient.application.PatientDtos.Document;
 import at.jtphysio.patient.domain.DocumentStatus;
 import at.jtphysio.patient.domain.Documentation;
@@ -152,6 +153,12 @@ public class DocumentationService {
             aiResult.content(), DocumentStatus.DRAFT, aiResult.provider(), aiResult.model(),
             ctx.promptVersionId(), actor);
         Documentation saved = documentationRepository.save(documentation);
+        if (ctx.promptVersionId() != null) {
+            // Die verwendete Prompt-Version wird unveraenderbar: Ihr Inhalt darf
+            // danach nicht mehr ueberschrieben werden (Copy-on-Write bei Aenderung).
+            // Als Event, damit patient.application keine Admin-Interna kennt.
+            eventPublisher.publishEvent(new PromptVersionUsedEvent(ctx.promptVersionId()));
+        }
 
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.AI_DOCUMENT_GENERATED,
             "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), ctx.promptLabel(),

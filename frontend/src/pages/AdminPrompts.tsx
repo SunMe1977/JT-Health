@@ -9,6 +9,11 @@ export default function AdminPrompts() {
   const [error, setError] = useState<string | null>(null)
   const [promptView, setPromptView] = useState<PromptDetail | null>(null)
   const [promptEdit, setPromptEdit] = useState<PromptDetail | null>(null)
+  // Stand beim Oeffnen des Editors — erkennt, ob der Inhalt geaendert wurde
+  // (Inhaltsaenderung an verwendeter Version legt eine neue Version an).
+  const [editOriginal, setEditOriginal] = useState<Pick<PromptDetail, 'id' | 'version' | 'content'> | null>(
+    null,
+  )
   const [promptSaving, setPromptSaving] = useState(false)
   const [editTestBusy, setEditTestBusy] = useState(false)
   const [editTestResults, setEditTestResults] = useState<PromptEvaluation[] | null>(null)
@@ -41,6 +46,7 @@ export default function AdminPrompts() {
     try {
       const detail = await api.adminPrompt(id)
       setPromptEdit(detail)
+      setEditOriginal({ id: detail.id, version: detail.version, content: detail.content })
       setEditTestResults(null)
       setEditSuggestion(null)
     } catch (e) {
@@ -65,8 +71,17 @@ export default function AdminPrompts() {
       // Neu laden: Bei exklusiver Aktivierung aendern sich auch andere Zeilen.
       const fresh = await api.adminPrompts()
       setPrompts(fresh)
+      const forked = updated.id !== promptEdit.id
       setPromptEdit(null)
-      notify(`Prompt ${updated.name} v${updated.version} gespeichert`, 'success')
+      setEditOriginal(null)
+      if (forked) {
+        notify(
+          `Neue Version ${updated.name} v${updated.version} angelegt — v${editOriginal?.version} bleibt unverändert`,
+          'success',
+        )
+      } else {
+        notify(`Prompt ${updated.name} v${updated.version} gespeichert`, 'success')
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Prompt konnte nicht gespeichert werden')
     } finally {
@@ -138,6 +153,11 @@ export default function AdminPrompts() {
     }
   }
 
+  const editContentChanged =
+    promptEdit != null && editOriginal != null && promptEdit.content.trim() !== editOriginal.content.trim()
+  // Inhaltsaenderung an verwendeter Version -> Server legt neue Version an.
+  const willFork = promptEdit != null && promptEdit.immutable && editContentChanged
+
   return (
     <>
       <PageHeader
@@ -145,8 +165,9 @@ export default function AdminPrompts() {
         title="Prompt-Versionen"
         context={
           <>
-            System-Prompts ansehen, bearbeiten und testen. Die Versionsnummer ist unveränderbar, die
-            Aktivierung exklusiv — jede Änderung steht im Audit-Log.
+            System-Prompts ansehen, bearbeiten und testen. Bereits verwendete Versionen sind unveränderbar —
+            Inhaltsänderungen legen automatisch eine neue Version an. Die Aktivierung ist exklusiv, jede
+            Änderung steht im Audit-Log.
           </>
         }
         actions={
@@ -169,6 +190,7 @@ export default function AdminPrompts() {
               <th>Name</th>
               <th>Version</th>
               <th>Aktiv</th>
+              <th>Schutz</th>
               <th>Aktionen</th>
             </tr>
           </thead>
@@ -178,6 +200,15 @@ export default function AdminPrompts() {
                 <td>{p.name}</td>
                 <td>v{p.version}</td>
                 <td>{p.active ? 'Ja' : 'Nein'}</td>
+                <td>
+                  {p.immutable ? (
+                    <span className="badge" title="Wird von Dokumenten verwendet — Inhalt unveränderbar">
+                      unveränderbar
+                    </span>
+                  ) : (
+                    <span className="muted">änderbar</span>
+                  )}
+                </td>
                 <td>
                   <div className="row">
                     <button className="secondary" onClick={() => void viewPrompt(p.id)}>
@@ -236,7 +267,9 @@ export default function AdminPrompts() {
       {promptView && (
         <Modal title={`${promptView.name} v${promptView.version}`} onClose={() => setPromptView(null)}>
           <p className="muted">
-            {promptView.active ? 'Aktiv' : 'Inaktiv'} · Erstellt: {promptView.createdAt}
+            {promptView.active ? 'Aktiv' : 'Inaktiv'} ·{' '}
+            {promptView.immutable ? 'Unveränderbar (wird verwendet)' : 'Noch ungenutzt'} · Erstellt:{' '}
+            {promptView.createdAt}
           </p>
           <pre className="draft">{normalizeLineBreaks(promptView.content)}</pre>
           <div className="row" style={{ marginTop: 12 }}>
@@ -278,6 +311,18 @@ export default function AdminPrompts() {
               />
             </div>
           </div>
+          {promptEdit.immutable ? (
+            <p className="muted">
+              Diese Version wird bereits von Dokumenten verwendet und ist unveränderbar. Speichern legt bei
+              geändertem Inhalt automatisch eine neue Version an — v{promptEdit.version} bleibt erhalten.
+              Reine Aktivierung wirkt direkt (Rückkehr zu älterer Version möglich).
+            </p>
+          ) : (
+            <p className="muted">
+              Noch ungenutzt — Name und Inhalt können direkt korrigiert werden. Sobald Dokumente auf diese
+              Version verweisen, wird sie unveränderbar.
+            </p>
+          )}
           <label>
             <input
               type="checkbox"
@@ -366,10 +411,13 @@ export default function AdminPrompts() {
           )}
           <div className="row" style={{ marginTop: 12 }}>
             <button disabled={promptSaving} onClick={() => void savePrompt()}>
-              {promptSaving ? 'Speichert …' : 'Speichern'}
+              {promptSaving ? 'Speichert …' : willFork ? 'Als neue Version speichern' : 'Speichern'}
             </button>
           </div>
-          <p className="muted">Jede Änderung wird im Audit-Log nachgewiesen (PROMPT_UPDATED).</p>
+          <p className="muted">
+            Jede Änderung wird im Audit-Log nachgewiesen (
+            {willFork ? 'PROMPT_CREATED für die neue Version' : 'PROMPT_UPDATED'}).
+          </p>
         </Modal>
       )}
     </>

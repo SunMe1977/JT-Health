@@ -81,8 +81,10 @@ Stand: PoC/Demo-Handover. Markierung je Abschnitt: **IMPLEMENTED** (verifiziert)
   laut (`AiProviderValidator` WARN), Fail-Stop in Prod fehlt bewusst nicht
   (Demo-Profil braucht Mock). Produktion **muss** `AI_PROVIDER=kilo` + Key
   setzen (siehe Configuration). Kein `@Version`-Locking (nicht nötig: atomare
-  Status-Transitionen; dokumentierte Race-Restrisiken bei `PromptVersion`-
-  Aktivierung und parallelen Content-Edits).
+  Status-Transitionen; `PromptVersion`-Races geloest: Inhalte verwendeter
+  Versionen sind unveraenderbar, Content-Edits forken per Copy-on-Write,
+  parallele Neuanlagen serialisiert per pessimistischem Lock + Retry in
+  eigener Transaktion, vgl. `PromptAdminService`/`PromptVersioningTest`).
 
 ## 6. Database & Flyway — IMPLEMENTED
 

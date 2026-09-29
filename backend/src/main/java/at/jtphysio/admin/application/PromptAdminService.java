@@ -2,6 +2,7 @@ package at.jtphysio.admin.application;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,44 +15,50 @@ import at.jtphysio.common.events.AuditEvent;
 
 /**
  * Verwaltung von Prompt-Versionen (nur ADMIN).
- * Versionsnummern sind unveraenderbar (Identitaet); Name, Inhalt und
- * Aktiv-Flag sind editierbar. Jede Aenderung leert den Prompt-Cache und
- * wird im Audit-Log nachgewiesen.
+ *
+ * <p>Prompt-Versionen sind inhaltlich unveraenderbar, sobald sie verwendet
+ * wurden: Der Inhalt einer Version, auf die Dokumente verweisen, wird nie
+ * ueberschrieben, weil Dokumente sonst auf eine Versionsnummer mit
+ * veraendertem Inhalt zeigen wuerden. Stattdessen legt jede Inhaltsaenderung
+ * an einer verwendeten Version eine neue Version an (Copy-on-Write); die alte
+ * Version bleibt mit ihrem Inhalt erhalten. Ungenutzte Entwuerfe duerfen
+ * direkt korrigiert werden. Reine Namens- und Aktivierungsaenderungen (auch
+ * die Rueckkehr zu einer aelteren Version) wirken immer direkt auf der
+ * gewaehlten Version - die Aktivierung bleibt exklusiv. Jede Aenderung leert
+ * den Prompt-Cache und wird im Audit-Log nachgewiesen.
  */
 @Service
 public class PromptAdminService {
 
     private final PromptVersionRepository promptVersionRepository;
+    private final PromptVersionInserter promptVersionInserter;
     private final ApplicationEventPublisher eventPublisher;
 
     public PromptAdminService(PromptVersionRepository promptVersionRepository,
+                              PromptVersionInserter promptVersionInserter,
                               ApplicationEventPublisher eventPublisher) {
         this.promptVersionRepository = promptVersionRepository;
+        this.promptVersionInserter = promptVersionInserter;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional
     @CacheEvict(cacheNames = "prompts", allEntries = true)
     public PromptVersion create(Long organisationId, String actor, String name, String content) {
-        if (name == null || name.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name darf nicht leer sein");
-        }
-        if (name.trim().length() > 200) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name zu lang (max. 200 Zeichen)");
-        }
-        if (content == null || content.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inhalt darf nicht leer sein");
-        }
-        int version = promptVersionRepository.findTopByNameOrderByVersionDesc(name.trim())
-            .map(PromptVersion::getVersion).orElse(0) + 1;
-        PromptVersion saved = promptVersionRepository.save(
-            PromptVersion.create(name.trim(), version, content.trim()));
+        String cleanName = requireName(name);
+        String cleanContent = requireContent(content);
+        PromptVersion saved = insertNextVersion(cleanName, cleanContent);
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_CREATED,
             "PROMPT", saved.getId(), null, null, saved.label(),
             "Prompt-Version angelegt: " + saved.label()));
         return saved;
     }
 
+    /**
+     * Aktualisiert eine Prompt-Version. Bei geaendertem Inhalt einer bereits
+     * verwendeten Version wird stattdessen eine neue Version angelegt und
+     * zurueckgegeben (erkennbar an anderer ID und hoeherer Versionsnummer).
+     */
     @Transactional
     @CacheEvict(cacheNames = "prompts", allEntries = true)
     public PromptVersion update(Long organisationId, String actor, Long promptVersionId,
@@ -59,17 +66,88 @@ public class PromptAdminService {
         PromptVersion version = promptVersionRepository.findById(promptVersionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Prompt-Version nicht gefunden"));
-        if (name == null || name.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name darf nicht leer sein");
+        String cleanName = requireName(name);
+        String cleanContent = requireContent(content);
+        if (!version.getContent().equals(cleanContent)) {
+            if (version.isImmutable()) {
+                return forkUsedVersion(organisationId, actor, version, cleanName, cleanContent, active);
+            }
+            version.setContent(cleanContent);
         }
-        if (name.trim().length() > 200) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name zu lang (max. 200 Zeichen)");
+        version.setName(cleanName);
+        int deactivated = applyActiveFlag(version, active);
+        PromptVersion saved = promptVersionRepository.save(version);
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_UPDATED,
+            "PROMPT", saved.getId(), null, null, saved.label(),
+            "Prompt-Version aktualisiert: " + saved.label()
+                + (deactivated > 0 ? " (exklusiv aktiviert, " + deactivated + " weitere deaktiviert)" : "")));
+        return saved;
+    }
+
+    /**
+     * Legt fuer eine verwendete Version eine neue Version mit dem geaenderten
+     * Inhalt an. Die alte Version bleibt unveraendert erhalten.
+     * Aktivierungswunsch gilt der neuen Version; der Vorgaenger bleibt aktiv,
+     * wenn sonst keine aktive Version uebrig waere.
+     */
+    private PromptVersion forkUsedVersion(Long organisationId, String actor, PromptVersion used,
+                                          String name, String content, Boolean active) {
+        PromptVersion fork = insertNextVersion(name, content);
+        String detail;
+        if (Boolean.TRUE.equals(active)) {
+            fork.setActive(true);
+            int deactivated = promptVersionRepository.deactivateAllExcept(fork.getId());
+            promptVersionRepository.save(fork);
+            detail = "Neue Prompt-Version aus " + used.label() + " erstellt (Inhalt geaendert)"
+                + ": " + fork.label() + " (exklusiv aktiviert, " + deactivated + " weitere deaktiviert)";
+        } else {
+            if (active == null && used.isActive()) {
+                detail = "Neue Prompt-Version aus " + used.label() + " erstellt (Inhalt geaendert)"
+                    + ": " + fork.label() + " (inaktiv, Vorgaenger bleibt aktiv)";
+            } else {
+                detail = "Neue Prompt-Version aus " + used.label() + " erstellt (Inhalt geaendert)"
+                    + ": " + fork.label();
+            }
         }
-        if (content == null || content.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inhalt darf nicht leer sein");
+        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_CREATED,
+            "PROMPT", fork.getId(), null, null, fork.label(), detail));
+        return fork;
+    }
+
+    /**
+     * Legt die naechste Version zum Namen an. Jeder Versuch laeuft in eigener
+     * Transaktion (PromptVersionInserter): Gewinnt parallel ein anderer
+     * Versuch dieselbe Versionsnummer, rollt nur dieser Versuch zurueck und
+     * wird mit frisch gelesener Nummer wiederholt. So erhalten parallele
+     * Aenderungen je eine eigene, lueckenlose Versionsnummer, statt dass eine
+     * still ueberschreibt oder verloren geht.
+     */
+    private PromptVersion insertNextVersion(String name, String content) {
+        for (int attempt = 1; attempt <= 5; attempt++) {
+            try {
+                return promptVersionInserter.insertNext(name, content);
+            } catch (DataIntegrityViolationException e) {
+                if (attempt == 5) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Parallel wurde eine neue Prompt-Version angelegt - bitte erneut versuchen");
+                }
+                waitBeforeRetry(attempt);
+            }
         }
-        version.setName(name.trim());
-        version.setContent(content.trim());
+        throw new IllegalStateException("Unerreichbar");
+    }
+
+    private void waitBeforeRetry(int attempt) {
+        try {
+            Thread.sleep(20L * attempt);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Parallel wurde eine neue Prompt-Version angelegt - bitte erneut versuchen");
+        }
+    }
+
+    private int applyActiveFlag(PromptVersion version, Boolean active) {
         int deactivated = 0;
         if (active != null) {
             if (!active && version.isActive()
@@ -85,11 +163,23 @@ public class PromptAdminService {
                 deactivated = promptVersionRepository.deactivateAllExcept(version.getId());
             }
         }
-        PromptVersion saved = promptVersionRepository.save(version);
-        eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.PROMPT_UPDATED,
-            "PROMPT", saved.getId(), null, null, saved.label(),
-            "Prompt-Version aktualisiert: " + saved.label()
-                + (deactivated > 0 ? " (exklusiv aktiviert, " + deactivated + " weitere deaktiviert)" : "")));
-        return saved;
+        return deactivated;
+    }
+
+    private String requireName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name darf nicht leer sein");
+        }
+        if (name.trim().length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Name zu lang (max. 200 Zeichen)");
+        }
+        return name.trim();
+    }
+
+    private String requireContent(String content) {
+        if (content == null || content.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Inhalt darf nicht leer sein");
+        }
+        return content.trim();
     }
 }

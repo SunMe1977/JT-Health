@@ -29,6 +29,9 @@ import at.jtphysio.user.AppUserRepository;
  * Prompt-Verwaltung (nur ADMIN): Inhalt ansehen, Name/Inhalt/Aktiv-Flag
  * aendern, pro Version testen (Regression) und KI-Optimierungsvorschlag.
  * Jede Aenderung wird auditiert (PROMPT_UPDATED / PROMPT_OPTIMIZED).
+ * Inhaltsaenderungen an bereits verwendeten Versionen legen eine neue Version
+ * an (siehe PromptVersioningTest); hier werden ungenutzte Versionen und
+ * reine Aktivierungen geprueft.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -48,6 +51,9 @@ class PromptAdminTest {
     @Autowired
     private PromptVersionRepository promptVersionRepository;
 
+    @Autowired
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
     private RequestPostProcessor as(String username) {
         AppUserPrincipal p = AppUserPrincipal.from(appUserRepository.findByUsername(username).orElseThrow());
         return authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
@@ -62,18 +68,30 @@ class PromptAdminTest {
     }
 
     @Test
-    void updatePromptChangesNameContentAndActiveAndAudits() throws Exception {
-        mockMvc.perform(put("/api/admin/prompts/1").with(as("admin"))
+    @org.springframework.transaction.annotation.Transactional
+    void updateUnusedVersionEditsContentInPlaceAndAudits() throws Exception {
+        // Eigene, noch ungenutzte Serie: Inhaltsaenderung wirkt direkt, keine neue Version.
+        MvcResult created = mockMvc.perform(post("/api/admin/prompts").with(as("admin"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"1. Befund\\n2. Behandlung\\n3. Verlauf\\n4. Empfehlung\",\"active\":true}"))
+                .content("{\"name\":\"Entwurf-Prompt\",\"content\":\"Entwurf v1\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+        long id = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(put("/api/admin/prompts/" + id).with(as("admin"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Entwurf-Prompt\",\"content\":\"Entwurf v1 korrigiert\",\"active\":false}"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.content").value("1. Befund\n2. Behandlung\n3. Verlauf\n4. Empfehlung"))
-            .andExpect(jsonPath("$.active").value(true));
+            .andExpect(jsonPath("$.id").value(id))
+            .andExpect(jsonPath("$.version").value(1))
+            .andExpect(jsonPath("$.content").value("Entwurf v1 korrigiert"))
+            .andExpect(jsonPath("$.active").value(false));
 
         Long orgId = appUserRepository.findByUsername("admin").orElseThrow()
             .getOrganisation().getId();
         org.assertj.core.api.Assertions.assertThat(auditLogRepository.findByOrganisation(orgId))
-            .anyMatch(e -> "PROMPT_UPDATED".equals(e.getAction()));
+            .anyMatch(e -> "PROMPT_UPDATED".equals(e.getAction())
+                && Long.valueOf(id).equals(e.getEntityId()));
     }
 
     @Test
@@ -111,48 +129,52 @@ class PromptAdminTest {
     @Test
     @org.springframework.transaction.annotation.Transactional
     void activatingOneVersionDeactivatesOthersExclusively() throws Exception {
-        at.jtphysio.admin.domain.PromptVersion second = newVersion(
-            "Dokumentation Physiotherapie", 2, "Inhalt v2", false);
-        second = promptVersionRepository.save(second);
+        // Reine Aktivierung (Inhalt unveraendert) wirkt direkt auf der Version,
+        // auch wenn sie bereits verwendet wird - es entsteht keine neue Version.
+        String seedContent = promptContent(1L);
+        at.jtphysio.admin.domain.PromptVersion second = promptVersionRepository.save(
+            at.jtphysio.admin.domain.PromptVersion.create(
+                "Dokumentation Physiotherapie", 2, "Inhalt v2"));
 
         mockMvc.perform(put("/api/admin/prompts/" + second.getId()).with(as("admin"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Inhalt v2\",\"active\":true}"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(second.getId()))
             .andExpect(jsonPath("$.active").value(true));
 
-        // Seed-Version v1 muss jetzt inaktiv sein ...
+        // Seed-Version v1 muss jetzt inaktiv sein, ihr Inhalt bleibt unberuehrt ...
         mockMvc.perform(get("/api/admin/prompts/1").with(as("admin")))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.active").value(false));
+            .andExpect(jsonPath("$.active").value(false))
+            .andExpect(jsonPath("$.content").value(seedContent));
 
-        // ... und wird fuer die uebrigen Tests wieder aktiviert.
+        // ... und wird fuer die uebrigen Tests wieder aktiviert (Rueckkehr moeglich).
         mockMvc.perform(put("/api/admin/prompts/1").with(as("admin"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Inhalt v1\",\"active\":true}"))
+                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":"
+                    + objectMapper.writeValueAsString(seedContent) + ",\"active\":true}"))
             .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(1))
             .andExpect(jsonPath("$.active").value(true));
     }
 
-    private at.jtphysio.admin.domain.PromptVersion newVersion(
-        String name, int version, String content, boolean active) throws Exception {
-        java.lang.reflect.Constructor<at.jtphysio.admin.domain.PromptVersion> ctor =
-            at.jtphysio.admin.domain.PromptVersion.class.getDeclaredConstructor();
-        ctor.setAccessible(true);
-        at.jtphysio.admin.domain.PromptVersion pv = ctor.newInstance();
-        org.springframework.test.util.ReflectionTestUtils.setField(pv, "name", name);
-        org.springframework.test.util.ReflectionTestUtils.setField(pv, "version", version);
-        org.springframework.test.util.ReflectionTestUtils.setField(pv, "content", content);
-        org.springframework.test.util.ReflectionTestUtils.setField(pv, "active", active);
-        return pv;
+    private String promptContent(long id) throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/admin/prompts/" + id).with(as("admin")))
+            .andExpect(status().isOk())
+            .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("content").asText();
     }
 
     @Test
     void cannotDeactivateLastActiveVersion() throws Exception {
         // v1 ist die einzige aktive Version -> Deaktivieren gibt 409, Flag bleibt.
+        // Inhalt unveraendert mitsenden, damit keine neue Version angelegt wird.
+        String seedContent = promptContent(1L);
         mockMvc.perform(put("/api/admin/prompts/1").with(as("admin"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":\"Inhalt\",\"active\":false}"))
+                .content("{\"name\":\"Dokumentation Physiotherapie\",\"content\":"
+                    + objectMapper.writeValueAsString(seedContent) + ",\"active\":false}"))
             .andExpect(status().isConflict());
         mockMvc.perform(get("/api/admin/prompts/1").with(as("admin")))
             .andExpect(status().isOk())

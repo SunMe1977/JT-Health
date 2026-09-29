@@ -232,6 +232,8 @@ export interface PromptEntry {
   name: string
   version: number
   active: boolean
+  /** True, sobald Dokumente auf diese Version verweisen — Inhalt ist dann unveränderbar. */
+  immutable: boolean
 }
 
 /** Master-Prompt-Auswahl fuer die Generierung: Metadaten only, nie Inhalte. */
@@ -248,6 +250,8 @@ export interface PromptDetail {
   name: string
   version: number
   active: boolean
+  /** True, sobald Dokumente auf diese Version verweisen — Inhalt ist dann unveränderbar. */
+  immutable: boolean
   content: string
   createdAt: string
 }

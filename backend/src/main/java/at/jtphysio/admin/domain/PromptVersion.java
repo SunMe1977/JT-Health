@@ -29,6 +29,14 @@ public class PromptVersion {
     @Column(nullable = false)
     private boolean active = true;
 
+    /**
+     * Unveraenderbar, sobald die Version von einem Dokument verwendet wurde
+     * (documentation.prompt_version_id). Unveraenderbare Inhalte werden nie
+     * ueberschrieben - Inhaltsaenderungen legen eine neue Version an.
+     */
+    @Column(nullable = false)
+    private boolean immutable = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -68,6 +76,10 @@ public class PromptVersion {
         return active;
     }
 
+    public boolean isImmutable() {
+        return immutable;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -86,5 +98,9 @@ public class PromptVersion {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public void setImmutable(boolean immutable) {
+        this.immutable = immutable;
     }
 }

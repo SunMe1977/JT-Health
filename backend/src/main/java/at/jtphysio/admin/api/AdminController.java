@@ -84,7 +84,8 @@ public class AdminController {
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_READ)")
     public List<PromptEntry> prompts() {
         return promptVersionRepository.findAll().stream()
-            .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive(), p.getCreatedAt()))
+            .map(p -> new PromptEntry(p.getId(), p.getName(), p.getVersion(), p.isActive(),
+                p.isImmutable(), p.getCreatedAt()))
             .toList();
     }
 
@@ -116,7 +117,7 @@ public class AdminController {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                 "Prompt-Version nicht gefunden"));
         return new PromptDetailEntry(version.getId(), version.getName(), version.getVersion(),
-            version.isActive(), version.getContent(), version.getCreatedAt());
+            version.isActive(), version.isImmutable(), version.getContent(), version.getCreatedAt());
     }
 
     @PostMapping("/prompts")
@@ -126,16 +127,21 @@ public class AdminController {
         PromptVersion saved = promptAdminService.create(securityService.organisationId(),
             securityService.username(), request.name(), request.content());
         return new PromptDetailEntry(saved.getId(), saved.getName(), saved.getVersion(), saved.isActive(),
-            saved.getContent(), saved.getCreatedAt());
+            saved.isImmutable(), saved.getContent(), saved.getCreatedAt());
     }
 
+    /**
+     * Aktualisiert eine Prompt-Version. Wurde der Inhalt einer bereits
+     * verwendeten Version geaendert, legt der Service stattdessen eine neue
+     * Version an - die Antwort enthaelt dann deren ID und Versionsnummer.
+     */
     @PutMapping("/prompts/{id}")
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).AI_PROMPT_MANAGE)")
     public PromptDetailEntry updatePrompt(@PathVariable Long id, @RequestBody UpdatePromptRequest request) {
         PromptVersion saved = promptAdminService.update(securityService.organisationId(),
             securityService.username(), id, request.name(), request.content(), request.active());
         return new PromptDetailEntry(saved.getId(), saved.getName(), saved.getVersion(), saved.isActive(),
-            saved.getContent(), saved.getCreatedAt());
+            saved.isImmutable(), saved.getContent(), saved.getCreatedAt());
     }
 
     @PostMapping("/prompts/{id}/optimize")
@@ -214,14 +220,14 @@ public class AdminController {
     }
 
     public record PromptEntry(Long id, String name, int version, boolean active,
-                              java.time.LocalDateTime createdAt) {
+                              boolean immutable, java.time.LocalDateTime createdAt) {
     }
 
     public record PromptOption(Long id, String name, int version, boolean active, String label) {
     }
 
-    public record PromptDetailEntry(Long id, String name, int version, boolean active, String content,
-                                    java.time.LocalDateTime createdAt) {
+    public record PromptDetailEntry(Long id, String name, int version, boolean active, boolean immutable,
+                                    String content, java.time.LocalDateTime createdAt) {
     }
 
     public record UpdatePromptRequest(String name, String content, Boolean active) {
