@@ -56,3 +56,7 @@ backups/
 *.dump.enc
 *.sha256
 frontend/dist/bundle-stats.html
+
+# Versehentliche Maven-Log-Umleitungen (nie committen)
+test_output.txt
+backend/test_output.txt
