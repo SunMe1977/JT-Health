@@ -16,6 +16,7 @@ import { useEnhancedToast, ToastContainer } from './components/EnhancedToast'
 import { AppSplash, RouteLoader } from './components/PageLoader'
 import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { GlobalSearch } from './components/GlobalSearch'
+import { BuildVersion } from './components/BuildVersion'
 import { APP_SHORTCUTS, buildNavSectionsFromPermissions } from './appNav'
 import { reportError } from './observability'
 import { LANGS, getLang, setLang, t, useT } from './i18n'
@@ -258,6 +259,7 @@ function AppInner() {
             <span className="role">{t(`role.${u.role}`)}</span>
             <span className="muted">{u.displayName}</span>
           </div>
+          <BuildVersion />
         </header>
         {mobileNavOpen && (
           <button

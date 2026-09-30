@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,9 +42,10 @@ public class NoteController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).NOTE_CREATE)")
-    public Note create(@PathVariable Long patientId, @Valid @RequestBody NoteRequest request) {
+    public Note create(@PathVariable Long patientId, @Valid @RequestBody NoteRequest request,
+                       @RequestHeader(value = "Idempotency-Key", required = false) String key) {
         return noteService.create(securityService.organisationId(), securityService.username(),
-            patientId, request.body());
+            patientId, request.body(), key);
     }
 
     public record NoteRequest(

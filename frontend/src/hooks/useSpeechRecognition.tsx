@@ -57,9 +57,18 @@ export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) 
   const [isListening, setIsListening] = useState(false)
   const [isSupported, setIsSupported] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [status, setStatus] = useState<
+    'idle' | 'starting' | 'listening' | 'recognized' | 'stopping' | 'error'
+  >('idle')
+  const receivedTextRef = useRef(false)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
   const finalTranscriptRef = useRef('')
   const listeningRef = useRef(false)
+  const startTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearStartTimer = useCallback(() => {
+    if (startTimerRef.current !== null) clearTimeout(startTimerRef.current)
+    startTimerRef.current = null
+  }, [])
 
   // Callbacks als Refs nachziehen, damit der Effect unten stabil bleibt:
   // Inline-Closures aendern pro Render ihre Identitaet — wuerden sie als
@@ -102,72 +111,130 @@ export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) 
           interimTranscript += transcript
         }
       }
+      if ((finalTranscriptRef.current + interimTranscript).trim()) {
+        receivedTextRef.current = true
+        setStatus('recognized')
+      }
       onResultRef.current?.(finalTranscriptRef.current + interimTranscript, hasFinal)
     }
 
     recognition.onerror = (event) => {
+      clearStartTimer()
       const code = event.error ?? 'unknown'
       onErrorRef.current?.(code)
-      // Voruebergehend/benutzerseitig: kein Fehlerstatus, weiter geht's.
-      if (code === 'no-speech' || code === 'aborted') return
+      // Ein bewusstes Abbrechen braucht keinen Fehlerhinweis.
+      if (code === 'aborted') return
       setError(code)
+      setStatus('error')
       listeningRef.current = false
       setIsListening(false)
       finalTranscriptRef.current = ''
     }
 
     recognition.onend = () => {
+      clearStartTimer()
       listeningRef.current = false
       setIsListening(false)
+      setStatus((current) =>
+        current === 'error' ? current : receivedTextRef.current ? 'recognized' : 'idle',
+      )
     }
 
     recognition.onstart = () => {
+      clearStartTimer()
       listeningRef.current = true
       setIsListening(true)
       setError(null)
+      setStatus('listening')
     }
 
     recognitionRef.current = recognition
 
     return () => {
+      clearStartTimer()
       recognitionRef.current = null
+      recognition.onstart = null
+      recognition.onend = null
+      recognition.onerror = null
+      recognition.onresult = null
       try {
         recognition.abort()
       } catch {
         // Bereits beendet — nichts zu tun.
       }
     }
-  }, [lang, continuous, interimResults])
+  }, [lang, continuous, interimResults, clearStartTimer])
 
   const start = useCallback(() => {
     const recognition = recognitionRef.current
     if (!recognition || listeningRef.current) return
+    if (window.isSecureContext === false) {
+      setError('insecure-context')
+      setStatus('error')
+      return
+    }
     try {
       // Jede Sitzung beginnt mit leerem Transkript (kein Ueberlauf aus
       // frueheren Sitzungen bei continuous=true).
       finalTranscriptRef.current = ''
+      receivedTextRef.current = false
       setError(null)
-      recognition.start()
+      setStatus('starting')
       // onstart bestaetigt; optimistisch schon hier fuer sofortiges Feedback.
       listeningRef.current = true
       setIsListening(true)
-    } catch {
+      startTimerRef.current = setTimeout(() => {
+        startTimerRef.current = null
+        listeningRef.current = false
+        setIsListening(false)
+        setError('start-timeout')
+        setStatus('error')
+        try {
+          recognition.abort()
+        } catch {
+          // Der Dienst hat die Aufnahme nicht gestartet.
+        }
+      }, 10000)
+      recognition.start()
+    } catch (cause) {
+      clearStartTimer()
       listeningRef.current = false
       setIsListening(false)
+      const code =
+        cause instanceof DOMException && (cause.name === 'NotAllowedError' || cause.name === 'SecurityError')
+          ? 'not-allowed'
+          : 'start-failed'
+      setError(code)
+      setStatus('error')
+      onErrorRef.current?.(code)
     }
-  }, [])
+  }, [clearStartTimer])
 
   const stop = useCallback(() => {
+    clearStartTimer()
     const recognition = recognitionRef.current
     if (!recognition) return
     try {
+      setStatus('stopping')
+      startTimerRef.current = setTimeout(() => {
+        startTimerRef.current = null
+        listeningRef.current = false
+        setIsListening(false)
+        setStatus(receivedTextRef.current ? 'recognized' : 'idle')
+        try {
+          recognition.abort()
+        } catch {
+          /* Already stopped. */
+        }
+      }, 5000)
       recognition.stop()
     } catch {
-      // War nicht aktiv — nichts zu tun.
+      clearStartTimer()
+      listeningRef.current = false
+      setIsListening(false)
+      setStatus(receivedTextRef.current ? 'recognized' : 'idle')
     }
-    listeningRef.current = false
-    setIsListening(false)
-  }, [])
+  }, [clearStartTimer])
 
   const toggle = useCallback(() => {
     if (listeningRef.current) {
@@ -178,6 +245,7 @@ export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) 
   }, [start, stop])
 
   const abort = useCallback(() => {
+    clearStartTimer()
     const recognition = recognitionRef.current
     if (recognition) {
       try {
@@ -188,8 +256,9 @@ export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) 
     }
     listeningRef.current = false
     setIsListening(false)
+    setStatus('idle')
     finalTranscriptRef.current = ''
-  }, [])
+  }, [clearStartTimer])
 
-  return { isListening, isSupported, error, start, stop, toggle, abort }
+  return { isListening, isSupported, error, status, start, stop, toggle, abort }
 }

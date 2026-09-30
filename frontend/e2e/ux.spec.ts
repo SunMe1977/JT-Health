@@ -2,6 +2,24 @@ import { expect, test } from '@playwright/test'
 import { loginAsRole, openMobileNavIfNeeded } from './helpers'
 
 test.describe('UX: Suche, Kalender, Verlauf, Einstellungen', () => {
+  test('Notiz anlegen zeigt und fokussiert das Eingabefeld', async ({ page }) => {
+    await loginAsRole(page, 'therapeut')
+    await page.goto('/patients')
+    await page
+      .locator('.patient-card', { hasText: 'Lukas Berger' })
+      .getByRole('link', { name: 'Details →' })
+      .click()
+    await page.getByRole('tab', { name: 'Verlauf', exact: true }).click()
+    await page.getByRole('button', { name: 'Notiz anlegen', exact: true }).click()
+    const note = page
+      .getByRole('dialog', { name: 'Neue Notiz' })
+      .getByRole('textbox', { name: 'Notiztext', exact: true })
+    await expect(note).toBeFocused()
+    await expect(note).toBeInViewport({ ratio: 1 })
+    await note.fill('Synthetischer Testentwurf')
+    await expect(page.getByRole('button', { name: 'Notiz speichern' })).toBeEnabled()
+  })
+
   test('Onboarding ist sichtbar und ausblendbar', async ({ page }) => {
     await loginAsRole(page, 'therapeut')
     const onboarding = page.locator('.onboarding')

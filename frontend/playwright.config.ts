@@ -10,7 +10,7 @@ export default defineConfig({
   // (z. B. Freigabe eines DRAFTs, den ein anderer Test gerade prueft).
   workers: 1,
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5173',
     trace: 'retain-on-failure',
   },
   projects: [

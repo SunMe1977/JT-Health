@@ -7,6 +7,10 @@ import { newIdempotencyKey, sameGenerationPayload, type GenerationPayload } from
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
 import { VoiceInput, VoiceTextarea } from '../components/VoiceInput'
+import { NoteComposer } from '../components/NoteComposer'
+import { noteDraftKey } from '../hooks/useNoteDraft'
+import { useSourceDraft } from '../hooks/useSourceDraft'
+import { DocumentReview } from '../components/DocumentReview'
 import { documentStatusLabel, formatDateTime, formatDate, normalizeLineBreaks, todayLocal } from '../format'
 import { aiProvenanceSuffix } from '../components/AiProvenance'
 import { LOCALES, getLang, t, useT } from '../i18n'
@@ -87,8 +91,14 @@ export default function PatientDetail() {
   const [detail, setDetail] = useState<PatientDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [notesInput, setNotesInput] = useState('')
-  const [newNote, setNewNote] = useState('')
+  const sourceDraft = useSourceDraft(
+    `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:source`,
+  )
+  const notesInput = sourceDraft.text
+  const setNotesInput = sourceDraft.update
+  const [noteOpen, setNoteOpen] = useState(false)
+  const [noteSaved, setNoteSaved] = useState<string | null>(null)
+  const [pendingSource, setPendingSource] = useState<string | null>(null)
   const [appointmentAt, setAppointmentAt] = useState(todayLocal())
   const [appointmentReason, setAppointmentReason] = useState('')
 
@@ -109,7 +119,6 @@ export default function PatientDetail() {
   const [docBusy, setDocBusy] = useState(false)
   const [rejectingDoc, setRejectingDoc] = useState<Document | null>(null)
   const [appointmentBusy, setAppointmentBusy] = useState(false)
-  const [noteBusy, setNoteBusy] = useState(false)
 
   const [comms, setComms] = useState<Communication[]>([])
   const [activeComm, setActiveComm] = useState<Communication | null>(null)
@@ -166,10 +175,11 @@ export default function PatientDetail() {
     setDetail(null)
     setLoadError(null)
     setActionError(null)
-    setNotesInput('')
     setAppointmentAt(todayLocal())
     setAppointmentReason('')
-    setNewNote('')
+    setNoteOpen(false)
+    setNoteSaved(null)
+    setPendingSource(null)
     setGenerating(false)
     setSelectedModel('')
     setPromptOptions([])
@@ -179,7 +189,6 @@ export default function PatientDetail() {
     setDocBusy(false)
     setRejectingDoc(null)
     setAppointmentBusy(false)
-    setNoteBusy(false)
     setComms([])
     setActiveComm(null)
     setCommSubject('')
@@ -299,21 +308,6 @@ export default function PatientDetail() {
       if (!isAbort(e)) setActionError(messageOf(e, t('p360.appt.createError')))
     } finally {
       setAppointmentBusy(false)
-    }
-  }
-
-  const addNote = async () => {
-    if (!newNote.trim() || noteBusy) return
-    setNoteBusy(true)
-    setActionError(null)
-    try {
-      await api.addNote(patientId, newNote.trim())
-      setNewNote('')
-      load(abortRef.current?.signal)
-    } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, t('p360.notes.saveError')))
-    } finally {
-      setNoteBusy(false)
     }
   }
 
@@ -443,8 +437,23 @@ export default function PatientDetail() {
   const goTo = (next: PatientTab, elementId?: string) => {
     setTab(next)
     if (elementId) {
-      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(elementId)?.focus()))
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const input = document.getElementById(elementId)
+          input?.scrollIntoView({ block: 'center', behavior: 'instant' })
+          input?.focus({ preventScroll: true })
+        }),
+      )
     }
+  }
+
+  const prepareNoteDocument = (body: string) => {
+    if (notesInput.trim() && notesInput.trim() !== body.trim()) {
+      setPendingSource(body)
+      return
+    }
+    setNotesInput(body)
+    goTo('docs', 'notes-input')
   }
 
   // ---- Derived 360° status (display only) ----
@@ -619,7 +628,7 @@ export default function PatientDetail() {
           </button>
         )}
         {canWriteNotes && (
-          <button className="secondary" onClick={() => goTo('overview', 'new-note')}>
+          <button className="secondary" onClick={() => setNoteOpen(true)}>
             <Icon name="plus" size={14} />
             {t('p360.act.note')}
           </button>
@@ -935,27 +944,31 @@ export default function PatientDetail() {
                   <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
                     {n.author ?? '–'} · {formatDateTime(n.createdAt)}
                   </div>
+                  {canGenerate && (
+                    <button
+                      className="secondary"
+                      style={{ marginTop: 8 }}
+                      onClick={() => prepareNoteDocument(n.body)}
+                    >
+                      {t('workflow.prepareFromNote')}
+                    </button>
+                  )}
                 </div>
               ))}
               {canWriteNotes && (
-                <>
-                  <label htmlFor="new-note" className="sr-only">
-                    {t('p360.notes.new')}
-                  </label>
-                  <VoiceTextarea
-                    id="new-note"
-                    placeholder={t('p360.notes.ph')}
-                    value={newNote}
-                    onChange={setNewNote}
-                    aria-label={t('p360.notes.new')}
-                  />
-                  <div className="row" style={{ marginTop: 8 }}>
-                    <button className="secondary" onClick={addNote} disabled={!newNote.trim() || noteBusy}>
-                      <Icon name="plus" size={15} />
-                      {t('p360.notes.save')}
+                <button className="secondary" style={{ marginTop: 12 }} onClick={() => setNoteOpen(true)}>
+                  Neue Notiz öffnen / Entwurf fortsetzen
+                </button>
+              )}
+              {noteSaved && (
+                <div role="status" className="hint-bar">
+                  {t('workflow.noteSaved')}
+                  {canGenerate && (
+                    <button className="secondary" onClick={() => prepareNoteDocument(noteSaved)}>
+                      {t('workflow.prepare')}
                     </button>
-                  </div>
-                </>
+                  )}
+                </div>
               )}
             </div>
           </>
@@ -975,8 +988,21 @@ export default function PatientDetail() {
                   placeholder={t('p360.docs.inputPh')}
                   value={notesInput}
                   onChange={setNotesInput}
+                  disabled={generating}
                   aria-label={t('p360.docs.input')}
                 />
+                <p role="status">{t(sourceDraft.error ? 'workflow.storageError' : 'workflow.sourceSaved')}</p>
+                {notesInput && (
+                  <button
+                    className="secondary"
+                    disabled={generating}
+                    onClick={() => {
+                      if (window.confirm(t('workflow.confirmDelete'))) setNotesInput('')
+                    }}
+                  >
+                    {t('workflow.deleteSource')}
+                  </button>
+                )}
                 {promptOptions.length > 0 && (
                   <>
                     <label htmlFor="prompt-select" style={{ marginTop: 10 }}>
@@ -1029,30 +1055,32 @@ export default function PatientDetail() {
                   })}{' '}
                   · {aiProvenanceSuffix(activeDoc)}
                 </div>
-                <VoiceTextarea
-                  aria-label={t('p360.docs.draftText')}
-                  disabled={!editable}
-                  style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
-                  value={activeDoc.content ?? activeDoc.aiDraft}
-                  onChange={(content) => setActiveDoc({ ...activeDoc, content })}
-                />
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button
-                    disabled={docBusy}
-                    onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
-                  >
-                    <Icon name="check" size={15} />
-                    {t('p360.docs.approve')}
-                  </button>
-                  <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
-                    <Icon name="edit" size={15} />
-                    {t('p360.docs.edit')}
-                  </button>
-                  <button className="danger" disabled={docBusy} onClick={() => setRejectingDoc(activeDoc)}>
-                    <Icon name="x" size={15} />
-                    {t('p360.docs.reject')}
-                  </button>
-                </div>
+                <DocumentReview source={activeDoc.sourceNotes}>
+                  <VoiceTextarea
+                    aria-label={t('p360.docs.draftText')}
+                    disabled={!editable}
+                    style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
+                    value={activeDoc.content ?? activeDoc.aiDraft}
+                    onChange={(content) => setActiveDoc({ ...activeDoc, content })}
+                  />
+                  <div className="row" style={{ marginTop: 10 }}>
+                    <button
+                      disabled={docBusy}
+                      onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
+                    >
+                      <Icon name="check" size={15} />
+                      {t('p360.docs.approve')}
+                    </button>
+                    <button className="secondary" disabled={docBusy} onClick={() => setEditable(true)}>
+                      <Icon name="edit" size={15} />
+                      {t('p360.docs.edit')}
+                    </button>
+                    <button className="danger" disabled={docBusy} onClick={() => setRejectingDoc(activeDoc)}>
+                      <Icon name="x" size={15} />
+                      {t('p360.docs.reject')}
+                    </button>
+                  </div>
+                </DocumentReview>
               </div>
             )}
 
@@ -1379,6 +1407,35 @@ export default function PatientDetail() {
           </>
         )}
       </div>
+      {noteOpen && canWriteNotes && user && (
+        <NoteComposer
+          key={noteDraftKey(user.organisation, user.username, patientId)}
+          storageKey={noteDraftKey(user.organisation, user.username, patientId)}
+          patientId={patientId}
+          patientName={`${detail.firstName} ${detail.lastName}`}
+          canGenerate={canGenerate}
+          onClose={() => setNoteOpen(false)}
+          onSaved={(body, prepareDocument) => {
+            setNoteOpen(false)
+            setNoteSaved(body)
+            load(abortRef.current?.signal)
+            if (prepareDocument) prepareNoteDocument(body)
+          }}
+        />
+      )}
+      {pendingSource !== null && (
+        <ConfirmDialog
+          title={t('workflow.replaceTitle')}
+          body={<p>{t('workflow.replaceBody')}</p>}
+          confirmLabel={t('workflow.replace')}
+          onCancel={() => setPendingSource(null)}
+          onConfirm={() => {
+            setNotesInput(pendingSource)
+            setPendingSource(null)
+            goTo('docs', 'notes-input')
+          }}
+        />
+      )}
       {rejectingDoc && (
         <ConfirmDialog
           title={t('p360.reject.title')}

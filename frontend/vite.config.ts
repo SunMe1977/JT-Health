@@ -1,8 +1,32 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { createHash } from 'node:crypto'
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve, relative } from 'node:path'
+
+function buildVersion() {
+  const root = process.cwd()
+  const files: string[] = []
+  const visit = (directory: string) => {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = resolve(directory, entry.name)
+      if (entry.isDirectory()) visit(path)
+      else if (!entry.name.includes('.test.')) files.push(path)
+    }
+  }
+  visit(resolve(root, 'src'))
+  files.push(resolve(root, 'package-lock.json'), resolve(root, 'vite.config.ts'))
+  const hash = createHash('sha256')
+  for (const file of files.sort()) {
+    hash.update(relative(root, file).replaceAll('\\', '/'))
+    hash.update(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'))
+  }
+  return { version: `0.1.0+${hash.digest('hex').slice(0, 12)}` }
+}
 
 export default defineConfig(({ mode }) => {
+  const version = buildVersion()
   const env = loadEnv(mode, '.', '')
   // Default entspricht dem Compose-Mapping (Host: 8095 -> Container: 8080).
   // In CI wird zusaetzlich VITE_API_TARGET explizit gesetzt (siehe ci.yml).
@@ -10,7 +34,21 @@ export default defineConfig(({ mode }) => {
   const apiTarget = process.env.VITE_API_TARGET ?? env.VITE_API_TARGET ?? 'http://localhost:8095'
 
   return {
+    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(version.version) },
     plugins: [
+      {
+        name: 'app-version',
+        generateBundle() {
+          this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(version) })
+        },
+        configureServer(server) {
+          server.middlewares.use('/version.json', (_request, response) => {
+            response.setHeader('Content-Type', 'application/json')
+            response.setHeader('Cache-Control', 'no-store')
+            response.end(JSON.stringify(version))
+          })
+        },
+      },
       react(),
       // Bundle-Report nur auf Wunsch: `ANALYZE=1 npm run build`
       // erzeugt dist/bundle-stats.html (git-ignoriert).

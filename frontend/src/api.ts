@@ -58,7 +58,11 @@ function notifyUnauthenticated() {
 let refreshInFlight: Promise<boolean> | null = null
 function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
-    refreshInFlight = fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: API_CREDENTIALS })
+    refreshInFlight = timedRequest(
+      (signal) => fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: API_CREDENTIALS, signal }),
+      undefined,
+      10000,
+    )
       .then((response) => response.ok)
       .catch(() => false)
       .finally(() => {
@@ -110,6 +114,39 @@ function friendlyHttpMessage(status: number): string {
 }
 
 async function request<T>(path: string, options: RequestInit = {}, opts: RequestOptions = {}): Promise<T> {
+  return timedRequest(
+    (signal) => requestInner<T>(path, { ...options, signal }, opts),
+    options.signal,
+    path.includes('/generate') ? 120000 : 20000,
+  )
+}
+
+async function timedRequest<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+  parent?: AbortSignal | null,
+  milliseconds = 20000,
+): Promise<T> {
+  const controller = new AbortController()
+  const cancel = () => controller.abort(parent?.reason)
+  if (parent?.aborted) cancel()
+  parent?.addEventListener('abort', cancel, { once: true })
+  let timedOut = false
+  const timer = setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, milliseconds)
+  try {
+    return await run(controller.signal)
+  } catch (error) {
+    if (timedOut) throw new Error(t('workflow.requestTimeout'))
+    throw error
+  } finally {
+    clearTimeout(timer)
+    parent?.removeEventListener('abort', cancel)
+  }
+}
+
+async function requestInner<T>(path: string, options: RequestInit, opts: RequestOptions): Promise<T> {
   const { retryOnUnauthorized = true } = opts
   const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) }
   if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json'
@@ -124,7 +161,9 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
   }
   for (let attempt = 0; attempt < 3; attempt++) {
     if (response.ok) break
-    const shouldRetry = response.status === 429 || response.status >= 500
+    const safeToRetry =
+      ['GET', 'HEAD'].includes(options.method ?? 'GET') || Boolean(headers['Idempotency-Key'])
+    const shouldRetry = safeToRetry && (response.status === 429 || response.status >= 500)
     if (!shouldRetry) break
     const retryAfter = response.headers.get('Retry-After')
     const parsed = retryAfter ? Number(retryAfter) : NaN
@@ -132,7 +171,18 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
       retryAfter && Number.isFinite(parsed) && parsed >= 0
         ? Math.min(parsed * 1000, 10_000)
         : Math.min(500 * Math.pow(2, attempt) + Math.random() * 200, 10_000)
-    await new Promise((r) => setTimeout(r, delayMs))
+    await new Promise<void>((resolve, reject) => {
+      const abort = () => {
+        clearTimeout(timer)
+        reject(new DOMException('Aborted', 'AbortError'))
+      }
+      const timer = setTimeout(() => {
+        options.signal?.removeEventListener('abort', abort)
+        resolve()
+      }, delayMs)
+      if (options.signal?.aborted) abort()
+      else options.signal?.addEventListener('abort', abort, { once: true })
+    })
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
       headers,
@@ -193,8 +243,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ occursAt, reason }),
     }),
-  addNote: (patientId: number, body: string) =>
-    request(`/patients/${patientId}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
+  addNote: (patientId: number, body: string, key = newIdempotencyKey()) =>
+    request(`/patients/${patientId}/notes`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': key },
+      body: JSON.stringify({ body }),
+    }),
 
   generateDocument: (
     patientId: number,

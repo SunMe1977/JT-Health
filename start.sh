@@ -85,6 +85,7 @@ echo "    korrigieren (Aenderungen gelten nur fuer NEUE Volumes)." >&2
 fi
 
 echo ""
+bash "${PROJECT_DIR}/scripts/verify-frontend.sh"
 echo "JT-Health laeuft:"
 echo "  Frontend (nginx):  http://127.0.0.1:5173"
 echo "  Backend  (Spring): http://127.0.0.1:8095"

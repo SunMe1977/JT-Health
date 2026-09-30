@@ -94,6 +94,8 @@ beforeEach(installMock)
 afterEach(() => {
   cleanup()
   uninstallMock()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('VoiceInput ohne Speech-API', () => {
@@ -106,6 +108,69 @@ describe('VoiceInput ohne Speech-API', () => {
 })
 
 describe('VoiceInput mit Speech-API', () => {
+  it('bewahrt manuelle Korrekturen trotz nachlaufender Sprachergebnisse', () => {
+    render(<Harness textarea initial="Anfang" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Spracherkennung starten' }))
+    const recognition = MockRecognition.instances.at(-1)!
+    recognition.fireResult([{ text: 'Sprache', isFinal: false }])
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Manuell korrigiert' } })
+    recognition.fireResult([{ text: 'Verspätetes Ergebnis', isFinal: true }])
+    expect(fieldValue()).toBe('Manuell korrigiert')
+    expect(recognition.stop).toHaveBeenCalled()
+  })
+  it('zeigt den Aufnahmestatus und meldet nicht erkannte Sprache', () => {
+    render(<Harness textarea />)
+    fireEvent.click(screen.getByRole('button', { name: /starten/i }))
+    expect(screen.getByRole('status').textContent).toContain('Hört zu')
+    MockRecognition.instances[0].fireError('no-speech')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('alert').textContent).toContain('Keine Sprache erkannt')
+    expect(fieldValue()).toBe('')
+  })
+
+  it('zeigt Startfehler an und erlaubt einen erneuten Versuch', () => {
+    render(<Harness />)
+    const recognition = MockRecognition.instances[0]
+    recognition.start.mockImplementationOnce(() => {
+      throw new DOMException('Denied', 'NotAllowedError')
+    })
+    fireEvent.click(screen.getByRole('button', { name: /starten/i }))
+    expect(screen.getByRole('alert').textContent).toContain('Mikrofonzugriff blockiert')
+    fireEvent.click(screen.getByRole('button', { name: /starten/i }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: /stoppen/i })).toBeTruthy()
+  })
+
+  it('meldet einen Sprachdienst, der nicht auf den Start reagiert', () => {
+    vi.useFakeTimers()
+    render(<Harness />)
+    const recognition = MockRecognition.instances[0]
+    recognition.start.mockImplementationOnce(() => {})
+    fireEvent.click(screen.getByRole('button', { name: /starten/i }))
+    expect(screen.getByRole('status').textContent).toContain('startet')
+    act(() => vi.advanceTimersByTime(10000))
+    expect(screen.getByRole('alert').textContent).toContain('konnte nicht starten')
+    expect(recognition.abort).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: /starten/i })).toBeTruthy()
+  })
+
+  it('bricht eine erfolgreich gestartete Aufnahme nicht nach dem Timeout ab', () => {
+    vi.useFakeTimers()
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: /starten/i }))
+    act(() => vi.advanceTimersByTime(10000))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(MockRecognition.instances[0].abort).not.toHaveBeenCalled()
+  })
+
+  it('erklaert den fehlenden sicheren Kontext', () => {
+    vi.stubGlobal('isSecureContext', false)
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: /starten/i }))
+    expect(screen.getByRole('alert').textContent).toContain('HTTPS oder localhost')
+    expect(MockRecognition.instances[0].start).not.toHaveBeenCalled()
+  })
+
   it('startet per Klick und bricht nicht sofort wieder ab', () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: /starten/i }))
@@ -148,6 +213,7 @@ describe('VoiceInput mit Speech-API', () => {
     expect(seen.length).toBeGreaterThan(0)
     expect(seen[seen.length - 1]).toBe('Notiz. Hallo Welt')
     expect(fieldValue()).toBe('Notiz. Hallo Welt')
+    expect(screen.getByRole('status').textContent).toContain('Text erkannt')
     for (const call of seen) {
       expect(call).not.toContain('HalloHallo')
       expect(call.startsWith('Notiz.')).toBe(true)

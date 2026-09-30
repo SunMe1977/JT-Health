@@ -12,6 +12,10 @@ import org.springframework.data.repository.query.Param;
 
 public interface PatientRepository extends JpaRepository<Patient, Long> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Patient p where p.id = :id and p.organisation.id = :orgId")
+    Optional<Patient> lockForNote(@Param("id") Long id, @Param("orgId") Long orgId);
+
     @Query("select p from Patient p join fetch p.organisation where p.organisation.id = :orgId")
     List<Patient> findAllWithOrganisation(@Param("orgId") Long orgId, Sort sort);
 

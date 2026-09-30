@@ -1,3 +1,4 @@
+import { t, useT } from '../i18n'
 import { useCallback, useEffect, useRef } from 'react'
 import { useSpeechRecognition } from '../hooks/useSpeechRecognition'
 import { Icon } from '../ui'
@@ -7,7 +8,12 @@ interface VoiceInputProps {
   onChange: (value: string) => void
   placeholder?: string
   disabled?: boolean
+  voiceDisabled?: boolean
+  onListeningChange?: (listening: boolean) => void
+  stopRequest?: number
   'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
   lang?: string
   id?: string
   style?: React.CSSProperties
@@ -16,16 +22,25 @@ interface VoiceInputProps {
 
 function errorHint(code: string | null): string | null {
   if (!code) return null
+  if (code === 'no-speech') {
+    return t('workflow.text31')
+  }
+  if (code === 'insecure-context') {
+    return t('workflow.text32')
+  }
+  if (code === 'start-timeout' || code === 'start-failed') {
+    return t('workflow.text33')
+  }
   if (code === 'not-allowed' || code === 'service-not-allowed') {
-    return 'Mikrofonzugriff blockiert – bitte im Browser freigeben und erneut tippen.'
+    return t('workflow.text34')
   }
   if (code === 'audio-capture') {
-    return 'Kein Mikrofon gefunden.'
+    return t('workflow.text35')
   }
   if (code === 'network') {
-    return 'Spracherkennung derzeit nicht verfügbar (Netzwerk prüfen).'
+    return t('workflow.text36')
   }
-  return 'Spracherkennung derzeit nicht verfügbar.'
+  return t('workflow.text37')
 }
 
 /**
@@ -43,15 +58,17 @@ function useVoiceField(
 ) {
   const valueRef = useRef(value)
   const baseRef = useRef('')
+  const manualRef = useRef(false)
   useEffect(() => {
     valueRef.current = value
   }, [value])
 
-  const { isListening, isSupported, error, toggle } = useSpeechRecognition({
+  const { isListening, isSupported, error, status, toggle, stop } = useSpeechRecognition({
     lang,
     continuous: true,
     interimResults: true,
     onResult: (transcript: string) => {
+      if (manualRef.current) return
       if (!transcript.trim()) return
       const base = baseRef.current
       onChange(base ? `${base.replace(/\s+$/, '')} ${transcript.trimStart()}` : transcript)
@@ -69,12 +86,21 @@ function useVoiceField(
       // Stand zu Sitzungsbeginn einfriegen — danach eingehende Teilergebnisse
       // werden daran angehaengt, bestehender Text bleibt erhalten.
       baseRef.current = valueRef.current
+      manualRef.current = false
       focusField()
     }
     toggle()
   }, [disabled, isSupported, isListening, toggle, focusField])
 
-  return { isListening, isSupported, hint: errorHint(error), handleToggle }
+  const manualChange = (text: string) => {
+    if (isListening) {
+      manualRef.current = true
+      stop()
+    }
+    valueRef.current = text
+    onChange(text)
+  }
+  return { isListening, isSupported, status, hint: errorHint(error), handleToggle, manualChange, stop }
 }
 
 const micButtonStyle = (isListening: boolean, disabled: boolean): React.CSSProperties => ({
@@ -110,7 +136,7 @@ function MicButton({
       type="button"
       onClick={onToggle}
       disabled={disabled}
-      aria-label={isListening ? 'Spracherkennung stoppen' : 'Spracherkennung starten'}
+      aria-label={isListening ? t('workflow.text39') : t('workflow.text40')}
       aria-pressed={isListening}
       style={micButtonStyle(isListening, disabled)}
     >
@@ -141,8 +167,30 @@ function VoiceStyle() {
   )
 }
 
-function ErrorHint({ hint }: { hint: string | null }) {
-  if (!hint) return null
+function ErrorHint({
+  hint,
+  isListening,
+  status,
+}: {
+  hint: string | null
+  isListening: boolean
+  status: string
+}) {
+  if (!hint) {
+    return status !== 'idle' ? (
+      <div role="status" style={{ marginTop: 4 }}>
+        {status === 'starting'
+          ? t('workflow.text41')
+          : status === 'stopping'
+            ? t('workflow.text42')
+            : status === 'recognized'
+              ? isListening
+                ? t('workflow.text43')
+                : t('workflow.text44')
+              : t('workflow.text45')}
+      </div>
+    ) : null
+  }
   return (
     <div className="error" role="alert" style={{ marginTop: 4 }}>
       {hint}
@@ -155,41 +203,41 @@ export function VoiceTextarea({
   onChange,
   placeholder,
   disabled,
+  voiceDisabled = false,
+  onListeningChange,
+  stopRequest = 0,
   'aria-label': ariaLabel,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   lang = 'de-DE',
   id,
   style,
 }: VoiceInputProps) {
+  useT()
+
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const { isListening, isSupported, hint, handleToggle } = useVoiceField(
+  const { isListening, isSupported, status, hint, handleToggle, manualChange, stop } = useVoiceField(
     value,
     onChange,
     () => textareaRef.current?.focus(),
     lang,
-    disabled ?? false,
+    (disabled ?? false) || voiceDisabled,
   )
+
+  useEffect(() => {
+    onListeningChange?.(isListening)
+  }, [isListening, onListeningChange])
+
+  useEffect(() => {
+    if (stopRequest > 0) stop()
+  }, [stopRequest, stop])
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-      onChange(e.target.value)
+      manualChange(e.target.value)
     },
-    [onChange],
+    [manualChange],
   )
-
-  if (!isSupported) {
-    return (
-      <textarea
-        ref={textareaRef}
-        id={id}
-        value={value}
-        onChange={handleChange}
-        placeholder={placeholder}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        style={style}
-      />
-    )
-  }
 
   return (
     <div style={{ position: 'relative', display: 'flex', flexDirection: 'column' }}>
@@ -201,11 +249,20 @@ export function VoiceTextarea({
         placeholder={placeholder}
         disabled={disabled}
         aria-label={ariaLabel}
-        style={{ paddingRight: 48, ...style }}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+        style={{ ...(isSupported ? { paddingRight: 48 } : {}), ...style }}
       />
-      <MicButton isListening={isListening} disabled={disabled ?? false} onToggle={handleToggle} />
+      {isSupported && (
+        <MicButton
+          isListening={isListening}
+          disabled={(disabled ?? false) || voiceDisabled}
+          onToggle={handleToggle}
+        />
+      )}
+      {!isSupported && <p className="muted">{t('workflow.text46')}</p>}
       <VoiceStyle />
-      <ErrorHint hint={hint} />
+      <ErrorHint hint={hint} isListening={isListening} status={status} />
     </div>
   )
 }
@@ -221,8 +278,10 @@ export function VoiceInput({
   style,
   type = 'text',
 }: VoiceInputProps) {
+  useT()
+
   const inputRef = useRef<HTMLInputElement>(null)
-  const { isListening, isSupported, hint, handleToggle } = useVoiceField(
+  const { isListening, isSupported, status, hint, handleToggle, manualChange } = useVoiceField(
     value,
     onChange,
     () => inputRef.current?.focus(),
@@ -232,9 +291,9 @@ export function VoiceInput({
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      onChange(e.target.value)
+      manualChange(e.target.value)
     },
-    [onChange],
+    [manualChange],
   )
 
   if (!isSupported) {
@@ -270,7 +329,7 @@ export function VoiceInput({
         <MicButton isListening={isListening} disabled={disabled ?? false} onToggle={handleToggle} />
         <VoiceStyle />
       </div>
-      <ErrorHint hint={hint} />
+      <ErrorHint hint={hint} isListening={isListening} status={status} />
     </div>
   )
 }

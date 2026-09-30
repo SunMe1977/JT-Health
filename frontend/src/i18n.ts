@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { workflowDe, workflowEn } from './i18n/workflow'
 import { de } from './i18n/de'
 import { en } from './i18n/en'
 import { hi } from './i18n/hi'
@@ -210,7 +211,7 @@ export function setLang(lang: Lang): void {
 /** Dictionary lookup with German fallback; supports `{var}` interpolation. */
 export function t(key: string, vars?: Record<string, string | number>): string {
   const dict = DICTS[current] ?? de
-  let text = dict[key] ?? de[key] ?? key
+  let text = dict[key] ?? (current === 'de' ? workflowDe[key] : workflowEn[key]) ?? de[key] ?? key
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       text = text.split(`{${name}}`).join(String(value))

@@ -1,0 +1,112 @@
+.workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+.modal {
+  min-width: 0;
+  max-width: calc(100vw - 32px);
+}
+.workflow-actions > button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .workflow-note-actions {
+    padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+    background: var(--card, white);
+    border-top: 1px solid var(--border);
+  }
+  .modal textarea,
+  .modal input {
+    font-size: 16px;
+  }
+}
+.modal.modal-with-footer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modal-with-footer > .patient-row,
+.modal-footer {
+  flex-shrink: 0;
+}
+.modal-scroll-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.modal-footer .workflow-actions {
+  margin-bottom: 0;
+}
+@media (max-height: 500px) {
+  .modal.modal-with-footer {
+    display: block;
+    overflow-y: auto;
+  }
+  .modal-scroll-body {
+    overflow: visible;
+  }
+}
+.microphone-test {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.microphone-test meter {
+  width: 100%;
+  margin-top: 8px;
+}
+.microphone-test p {
+  font-size: 13px;
+}
+.workflow-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 16px;
+}
+.workflow-review > section {
+  min-width: 0;
+}
+.workflow-source {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  max-height: 520px;
+  overflow-y: auto;
+}
+.workflow-source-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.workflow-source:focus-visible {
+  outline: 2px solid var(--primary, #087f8c);
+  outline-offset: 2px;
+}
+.modal-overlay .modal {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+  overscroll-behavior: contain;
+}
+.workflow-review textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.workflow-version {
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .workflow-review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

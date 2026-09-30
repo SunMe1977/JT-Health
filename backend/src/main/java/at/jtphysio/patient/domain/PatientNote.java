@@ -35,6 +35,13 @@ public class PatientNote {
     @Column(length = 100)
     private String author;
 
+    @Column(name = "request_key", length = 36)
+    private String requestKey;
+
+    public void setRequestKey(String requestKey) {
+        this.requestKey = requestKey;
+    }
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 

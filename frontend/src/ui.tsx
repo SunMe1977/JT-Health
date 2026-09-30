@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { normalizeLineBreaks } from './format'
 import { t, useT } from './i18n'
@@ -258,70 +259,117 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 /* ---------- Modal ---------- */
+const openModals: HTMLDivElement[] = []
+let previousBodyOverflow = ''
 
 export function Modal({
   title,
   onClose,
   children,
+  initialFocusSelector,
+  footer,
 }: {
   title: string
   onClose: () => void
   children: React.ReactNode
+  initialFocusSelector?: string
+  footer?: React.ReactNode
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const previousFocus = useRef<HTMLElement | null>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useT()
 
   useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    if (openModals.length === 0) {
+      previousBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
+    openModals.push(box)
     previousFocus.current = document.activeElement as HTMLElement | null
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (openModals.at(-1) !== box) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        closeRef.current()
+      }
       if (e.key !== 'Tab' || !boxRef.current) return
       const focusable = Array.from(
         boxRef.current.querySelectorAll<HTMLElement>(
           'button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])',
         ),
-      ).filter((element) => !element.hasAttribute('disabled'))
-      if (focusable.length === 0) return
+      ).filter(
+        (element) =>
+          !element.hasAttribute('disabled') &&
+          element.tabIndex >= 0 &&
+          !element.closest('[hidden], [inert]') &&
+          getComputedStyle(element).display !== 'none',
+      )
+      if (focusable.length === 0) {
+        e.preventDefault()
+        box.focus()
+        return
+      }
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) {
         e.preventDefault()
         last.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && (document.activeElement === last || !box.contains(document.activeElement))) {
         e.preventDefault()
         first.focus()
       }
     }
     document.addEventListener('keydown', onKey)
-    const first = boxRef.current?.querySelector<HTMLElement>(
-      'input, textarea, select, button, a[href], [tabindex]:not([tabindex="-1"])',
-    )
-    first?.focus()
+    const first =
+      (initialFocusSelector ? boxRef.current?.querySelector<HTMLElement>(initialFocusSelector) : null) ??
+      boxRef.current?.querySelector<HTMLElement>(
+        'input, textarea, select, button, a[href], [tabindex]:not([tabindex="-1"])',
+      )
+    ;(first ?? box).focus({ preventScroll: true })
     return () => {
       document.removeEventListener('keydown', onKey)
-      previousFocus.current?.focus()
+      const wasTop = openModals.at(-1) === box
+      const index = openModals.indexOf(box)
+      if (index >= 0) openModals.splice(index, 1)
+      if (openModals.length === 0) document.body.style.overflow = previousBodyOverflow
+      if (wasTop && previousFocus.current?.isConnected) previousFocus.current.focus({ preventScroll: true })
     }
-  }, [onClose])
+  }, [initialFocusSelector])
 
-  return (
+  return createPortal(
     <div
       className="modal-overlay"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={boxRef}>
+      <div
+        className={footer ? 'modal modal-with-footer' : 'modal'}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={boxRef}
+        tabIndex={-1}
+      >
         <div className="patient-row">
           <b id={titleId}>{title}</b>
           <button className="secondary" aria-label={t('ui.modal.close')} onClick={onClose}>
             ×
           </button>
         </div>
-        <div style={{ marginTop: 12 }}>{children}</div>
+        <div className={footer ? 'modal-scroll-body' : undefined} style={{ marginTop: 12 }}>
+          {children}
+        </div>
+        {footer && <div className="modal-footer">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

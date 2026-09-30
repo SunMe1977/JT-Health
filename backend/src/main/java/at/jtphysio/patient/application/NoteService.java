@@ -33,8 +33,29 @@ public class NoteService {
 
     @Transactional
     public Note create(Long organisationId, String author, Long patientId, String body) {
-        Patient patient = requirePatient(organisationId, patientId);
+        return create(organisationId, author, patientId, body, null);
+    }
+
+    @Transactional
+    public Note create(Long organisationId, String author, Long patientId, String body, String key) {
+        if (key != null && !key.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ungültiger Idempotenz-Schlüssel");
+        }
+        // Serialize the lookup and insert in one DB transaction, also across server instances.
+        Patient patient = patientRepository.lockForNote(patientId, organisationId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient nicht gefunden"));
+        if (key != null) {
+            var previous = noteRepository.findByOrganisationIdAndPatientIdAndAuthorAndRequestKey(
+                organisationId, patientId, author, key);
+            if (previous.isPresent()) {
+                if (!previous.get().getBody().equals(body)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Schlüssel bereits für anderen Notiztext verwendet");
+                }
+                return PatientDtos.noteOf(previous.get());
+            }
+        }
         PatientNote note = new PatientNote(patient.getOrganisation(), patient, body, author);
+        note.setRequestKey(key);
         return PatientDtos.noteOf(noteRepository.save(note));
     }
 
