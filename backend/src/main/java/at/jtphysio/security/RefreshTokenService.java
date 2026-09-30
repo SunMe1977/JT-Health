@@ -35,14 +35,19 @@ public class RefreshTokenService {
     private final UserSessionRepository sessionRepository;
     private final AppUserRepository appUserRepository;
     private final UserPermissionOverrideRepository overrideRepository;
+    private final MfaService mfa;
     private final long refreshDays;
+    private final boolean pilot;
     private final TransactionTemplate requiresNewTx;
 
     public RefreshTokenService(UserSessionRepository sessionRepository,
                                AppUserRepository appUserRepository,
                                UserPermissionOverrideRepository overrideRepository,
                                @Value("${app.jwt.refresh-days}") long refreshDays,
-                               PlatformTransactionManager transactionManager) {
+                               PlatformTransactionManager transactionManager, MfaService mfa,
+                               @Value("${app.pilot.enabled:false}") boolean pilot) {
+        this.mfa = mfa;
+        this.pilot = pilot;
         this.sessionRepository = sessionRepository;
         this.appUserRepository = appUserRepository;
         this.overrideRepository = overrideRepository;
@@ -54,12 +59,18 @@ public class RefreshTokenService {
 
     @Transactional
     public SessionIssue issue(AppUserPrincipal principal, HttpServletRequest request) {
+        return issue(principal, request, null);
+    }
+
+    @Transactional
+    public SessionIssue issue(AppUserPrincipal principal, HttpServletRequest request, String mfaKeyId) {
         AppUser user = appUserRepository.findById(principal.getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Benutzer nicht gefunden"));
         String raw = randomToken();
-        sessionRepository.save(new UserSession(user, hash(raw), userAgent(request),
-            LocalDateTime.now().plusDays(refreshDays)));
-        return new SessionIssue(raw, user);
+        UserSession created = new UserSession(user, hash(raw), userAgent(request), sessionExpiry());
+        created.setMfaKeyId(mfaKeyId);
+        sessionRepository.save(created);
+        return new SessionIssue(raw, user, mfaKeyId);
     }
 
     @Transactional
@@ -91,10 +102,13 @@ public class RefreshTokenService {
         if (!user.isEnabled()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Benutzer deaktiviert");
         }
+        if (!mfa.acceptsSession(user.getUsername(), user.getRole().name(), session.getMfaKeyId()))
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Erneute Anmeldung mit Sicherheitscode erforderlich");
         String raw = randomToken();
-        sessionRepository.save(new UserSession(user, hash(raw), userAgent(request),
-            LocalDateTime.now().plusDays(refreshDays)));
-        return new SessionIssue(raw, user);
+        UserSession created = new UserSession(user, hash(raw), userAgent(request), sessionExpiry());
+        created.setMfaKeyId(session.getMfaKeyId());
+        sessionRepository.save(created);
+        return new SessionIssue(raw, user, session.getMfaKeyId());
     }
 
     @Transactional
@@ -122,6 +136,10 @@ public class RefreshTokenService {
         overrideRepository.findByUserId(user.getId())
             .forEach(o -> overrides.put(o.getPermission(), o.isGranted()));
         return AppUserPrincipal.from(user, overrides);
+    }
+
+    private LocalDateTime sessionExpiry() {
+        return pilot ? LocalDateTime.now().plusMinutes(15) : LocalDateTime.now().plusDays(refreshDays);
     }
 
     private String randomToken() {
@@ -154,6 +172,6 @@ public class RefreshTokenService {
             : (userAgent.length() > 300 ? userAgent.substring(0, 300) : userAgent);
     }
 
-    public record SessionIssue(String rawRefreshToken, AppUser user) {
+    public record SessionIssue(String rawRefreshToken, AppUser user, String mfaKeyId) {
     }
 }

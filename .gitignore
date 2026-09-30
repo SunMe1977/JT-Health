@@ -60,3 +60,12 @@ frontend/dist/bundle-stats.html
 # Versehentliche Maven-Log-Umleitungen (nie committen)
 test_output.txt
 backend/test_output.txt
+
+# Pilot state and private provisioning
+.pilot/
+.env.pilot
+pilot-mfa*.json
+*.otpauth
+
+__pycache__/
+!.env.pilot.example

@@ -1,3 +1,4 @@
+import { draftStorage } from '../draftStorage'
 import { useEffect, useState } from 'react'
 import { readDraft, DRAFT_RETENTION_DAYS } from './useNoteDraft'
 export function useSourceDraft(key: string) {
@@ -15,7 +16,7 @@ export function useSourceDraft(key: string) {
     let error = false
     try {
       if (text)
-        localStorage.setItem(
+        draftStorage.setItem(
           key,
           JSON.stringify({
             text,
@@ -23,7 +24,7 @@ export function useSourceDraft(key: string) {
             expiresAt: new Date(Date.now() + DRAFT_RETENTION_DAYS * 86400000).toISOString(),
           }),
         )
-      else localStorage.removeItem(key)
+      else draftStorage.removeItem(key)
     } catch {
       error = true
     }

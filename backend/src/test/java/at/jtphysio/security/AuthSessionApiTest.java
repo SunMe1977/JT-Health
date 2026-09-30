@@ -107,6 +107,7 @@ class AuthSessionApiTest {
     private Map<String, String> cookies(MvcResult result) {
         Map<String, String> values = new HashMap<>();
         for (String header : result.getResponse().getHeaders("Set-Cookie")) {
+            if (header.contains("Max-Age=0")) continue; // expired legacy-path cookie
             String nameValue = header.split(";", 2)[0];
             int eq = nameValue.indexOf('=');
             values.put(nameValue.substring(0, eq), nameValue.substring(eq + 1));

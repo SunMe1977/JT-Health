@@ -18,11 +18,14 @@ function buildVersion() {
   visit(resolve(root, 'src'))
   files.push(resolve(root, 'package-lock.json'), resolve(root, 'vite.config.ts'))
   const hash = createHash('sha256')
+  hash.update(process.env.VITE_PILOT === 'true' ? 'pilot' : 'demo')
   for (const file of files.sort()) {
     hash.update(relative(root, file).replaceAll('\\', '/'))
     hash.update(readFileSync(file, 'utf8').replaceAll('\r\n', '\n'))
   }
-  return { version: `0.1.0+${hash.digest('hex').slice(0, 12)}` }
+  return {
+    version: `${process.env.VITE_PILOT === 'true' ? '0.2.0-pilot.1' : '0.1.0'}+${hash.digest('hex').slice(0, 12)}`,
+  }
 }
 
 export default defineConfig(({ mode }) => {

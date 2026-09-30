@@ -23,12 +23,14 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
+    private final MfaService mfa;
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
     private final RevokedJwtStore revokedJwtStore;
 
     public JwtAuthFilter(JwtService jwtService, UserDetailsService userDetailsService,
-                            RevokedJwtStore revokedJwtStore) {
+                            RevokedJwtStore revokedJwtStore, MfaService mfa) {
+        this.mfa = mfa;
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
         this.revokedJwtStore = revokedJwtStore;
@@ -49,7 +51,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 }
                 if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-                    if (!userDetails.isEnabled()) {
+                    if (!userDetails.isEnabled() || (userDetails instanceof AppUserPrincipal p
+                        && !mfa.acceptsSession(p.getUsername(), p.getRole().name(), jwtService.extractMfaKeyId(token)))) {
                         SecurityContextHolder.clearContext();
                     } else {
                         var authentication = new UsernamePasswordAuthenticationToken(

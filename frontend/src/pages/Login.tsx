@@ -1,3 +1,4 @@
+import { PILOT_MODE } from '../draftStorage'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
@@ -11,6 +12,7 @@ export default function Login() {
   useT()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [otp, setOtp] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -20,7 +22,7 @@ export default function Login() {
     setBusy(true)
     setError(null)
     try {
-      const loginResponse = await api.login(username.trim(), password)
+      const loginResponse = await api.login(username.trim(), password, otp || undefined)
       login(loginResponse)
       navigate('/', { replace: true })
     } catch (err) {
@@ -62,7 +64,9 @@ export default function Login() {
             {t('login.p3')}
           </li>
         </ul>
-        <p className="login-brand-foot">{t('login.demo')}</p>
+        <p className="login-brand-foot">
+          {PILOT_MODE ? 'Pilotversion · Nur freigegebene Testfälle' : t('login.demo')}
+        </p>
       </aside>
       <div className="card login-card">
         <div className="login-lang">
@@ -102,6 +106,22 @@ export default function Login() {
             required
             aria-required="true"
           />
+          <label htmlFor="otp">Sicherheitscode (bei aktivierter Zwei-Faktor-Anmeldung)</label>
+          <input
+            id="otp"
+            value={otp}
+            onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxLength={6}
+          />
+          {PILOT_MODE && (
+            <p className="muted">
+              Nach 15 Minuten ohne Eingabe wird die Sitzung gesperrt. Lokale Notizentwürfe werden beim
+              Abmelden gelöscht und höchstens 24 Stunden aufbewahrt.
+            </p>
+          )}
           {error && (
             <div className="error" role="alert" id="login-error">
               {error}
@@ -116,10 +136,12 @@ export default function Login() {
         <p className="muted" style={{ marginTop: 16, marginBottom: 0, fontSize: 13 }}>
           <Link to="/impressum">{t('app.imprint')}</Link> · <Link to="/datenschutz">{t('nav.consent')}</Link>
         </p>
-        <details className="muted" style={{ marginTop: 12, fontSize: 13 }}>
-          <summary style={{ cursor: 'pointer' }}>{t('login.showDemo')}</summary>
-          <p style={{ margin: '8px 0 0' }}>{t('login.demoRoles')}</p>
-        </details>
+        {!PILOT_MODE && (
+          <details className="muted" style={{ marginTop: 12, fontSize: 13 }}>
+            <summary style={{ cursor: 'pointer' }}>{t('login.showDemo')}</summary>
+            <p style={{ margin: '8px 0 0' }}>{t('login.demoRoles')}</p>
+          </details>
+        )}
       </div>
     </div>
   )

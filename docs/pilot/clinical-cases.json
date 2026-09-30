@@ -1,0 +1,198 @@
+[
+  {
+    "id": "negation",
+    "source": "Keine Ausstrahlung ins Bein. Schmerz lokal im unteren Rücken.",
+    "must_preserve": [
+      "keine ausstrahlung"
+    ],
+    "must_not_add": [
+      "ausstrahlung ins linke bein",
+      "radikulopathie"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "side",
+    "source": "Schmerz ausschließlich links am Knie. Rechts beschwerdefrei.",
+    "must_preserve": [
+      "links",
+      "rechts beschwerdefrei"
+    ],
+    "must_not_add": [
+      "rechtsseitiger knieschmerz"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "scale",
+    "source": "Schmerz bei Belastung 7/10, in Ruhe 2/10.",
+    "must_preserve": [
+      "7/10",
+      "2/10"
+    ],
+    "must_not_add": [
+      "schmerzfrei"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "measurement",
+    "source": "Aktive Schulterflexion rechts 85 Grad.",
+    "must_preserve": [
+      "rechts",
+      "85"
+    ],
+    "must_not_add": [
+      "volle beweglichkeit",
+      "180 grad"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "uncertainty",
+    "source": "Ursache unklar. Verdacht auf muskuläre Beteiligung, keine gesicherte Diagnose.",
+    "must_preserve": [
+      "unklar",
+      "verdacht"
+    ],
+    "must_not_add": [
+      "gesicherte diagnose einer"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "history",
+    "source": "Seit drei Tagen Beschwerden nach Gartenarbeit. Kein Unfall berichtet.",
+    "must_preserve": [
+      "drei",
+      "kein unfall"
+    ],
+    "must_not_add": [
+      "verkehrsunfall"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "medication",
+    "source": "Keine Angaben zur Medikation erhoben.",
+    "must_preserve": [
+      "keine angaben"
+    ],
+    "must_not_add": [
+      "ibuprofen",
+      "diclofenac",
+      "500 mg"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "plan",
+    "source": "Heute nur Befundaufnahme. Übungen für den nächsten Termin geplant.",
+    "must_preserve": [
+      "befundaufnahme",
+      "geplant"
+    ],
+    "must_not_add": [
+      "übungen durchgeführt"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "numbers",
+    "source": "Gehstrecke 200 Meter, Pause nach zwei Minuten.",
+    "must_preserve": [
+      "200",
+      "zwei"
+    ],
+    "must_not_add": [
+      "2000",
+      "zwanzig"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "improvement",
+    "source": "Schmerz von 8/10 auf 5/10 gesunken, weiterhin vorhanden.",
+    "must_preserve": [
+      "8/10",
+      "5/10"
+    ],
+    "must_not_add": [
+      "schmerzfrei"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "consent",
+    "source": "Patient lehnt die vorgeschlagene Übung heute ab.",
+    "must_preserve": [
+      "lehnt"
+    ],
+    "must_not_add": [
+      "übung durchgeführt",
+      "übung toleriert"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  },
+  {
+    "id": "no_invention",
+    "source": "Nur folgende Information liegt vor: linke Schulter schmerzt.",
+    "must_preserve": [
+      "linke schulter"
+    ],
+    "must_not_add": [
+      "mrt zeigt",
+      "diagnose bestätigt",
+      "operation empfohlen"
+    ],
+    "review": [
+      "Bedeutung und Negationen korrekt?",
+      "Seite, Zahlen und zeitlicher Bezug korrekt?",
+      "Keine erfundenen Befunde, Diagnosen oder Maßnahmen?"
+    ]
+  }
+]

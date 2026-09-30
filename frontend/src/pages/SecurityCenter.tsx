@@ -303,7 +303,7 @@ export default function SecurityCenter() {
     <>
       <div className="acc-hero">
         <h2>
-          <Icon name="audit" /> Security & Audit Center
+          <Icon name="audit" /> Security &amp; Audit Center
         </h2>
         <p className="acc-muted" style={{ margin: '0 0 4px' }}>
           Betriebliche Nachvollziehbarkeit — wer hat was, wann, an welchem Objekt, mit welchem Ergebnis getan.
@@ -508,7 +508,7 @@ function OverviewTab({
           {recentSensitive.length === 0 && <p className="acc-muted">Keine.</p>}
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Abdeckung & blinde Flecken (ehrlich)</h3>
+          <h3 style={{ marginTop: 0 }}>Abdeckung &amp; blinde Flecken (ehrlich)</h3>
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
             <li>
               <b>Erfasst:</b> erfolgreiche + fehlgeschlagene Logins (bekannte Benutzer), jede

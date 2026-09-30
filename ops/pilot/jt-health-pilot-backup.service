@@ -1,0 +1,9 @@
+[Unit]
+Description=JT Health pilot encrypted offsite backup
+After=docker.service network-online.target
+Requires=docker.service
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jt-health-pilot
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/jt-health-pilot/scripts/pilot-release.py backup --manifest /opt/jt-health-pilot/.pilot/active-release.json --env-file /etc/jt-health/pilot.env

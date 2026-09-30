@@ -218,3 +218,49 @@ jobs:
             frontend/test-results/
             frontend/playwright-report/
           retention-days: 7
+
+  pilot-tools:
+    name: Pilot operations and frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: python3 scripts/test-pilot-ops.py
+      - run: bash -n scripts/backup.sh scripts/restore.sh
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+        env:
+          VITE_PILOT: 'true'
+
+  pilot-integration:
+    name: Pilot HTTPS and MFA
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, pilot-tools]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: python3 scripts/prepare-pilot-verification.py
+      - run: docker build -t jt-health-pilot-candidate-backend backend
+      - run: docker build --build-arg VITE_PILOT=true -t jt-health-pilot-candidate-frontend frontend
+      - run: docker build -t jt-health-pilot-candidate-whisper whisper
+      - name: Start isolated pilot with production safeguards
+        run: docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml -f .pilot/verify-proxy.yaml up -d --wait --wait-timeout 360
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: MFA, cookie refresh, cross-tab logout and synthetic workflows
+        working-directory: frontend
+        env:
+          PILOT_E2E_ENV: ${{ github.workspace }}/.pilot/verify.env
+          PILOT_TEST_TLS: 'true'
+        run: npx playwright test --config playwright.pilot.config.ts
+      - if: failure()
+        run: docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml logs --tail 50 backend whisper

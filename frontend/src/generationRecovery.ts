@@ -1,3 +1,4 @@
+import { draftStorage, DRAFT_MAX_AGE_MS } from './draftStorage'
 import type { GenerationPayload } from './idempotency'
 export interface GenerationAttempt {
   key: string
@@ -6,10 +7,10 @@ export interface GenerationAttempt {
 }
 export function readGeneration(key: string): GenerationAttempt | null {
   try {
-    const value = JSON.parse(localStorage.getItem(key) ?? 'null')
+    const value = JSON.parse(draftStorage.getItem(key) ?? 'null')
     if (!value) return null
-    if (!Number.isFinite(value.savedAt) || Date.now() - value.savedAt > 30 * 86400000) {
-      localStorage.removeItem(key)
+    if (!Number.isFinite(value.savedAt) || Date.now() - value.savedAt > DRAFT_MAX_AGE_MS) {
+      draftStorage.removeItem(key)
       return null
     }
     if (
@@ -27,6 +28,6 @@ export function readGeneration(key: string): GenerationAttempt | null {
   }
 }
 export function writeGeneration(key: string, attempt: GenerationAttempt | null) {
-  if (attempt) localStorage.setItem(key, JSON.stringify(attempt))
-  else localStorage.removeItem(key)
+  if (attempt) draftStorage.setItem(key, JSON.stringify(attempt))
+  else draftStorage.removeItem(key)
 }

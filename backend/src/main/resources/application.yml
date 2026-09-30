@@ -60,6 +60,11 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:false}
 
 app:
+  pilot:
+    enabled: ${PILOT_ENABLED:false}
+  mfa:
+    admin-required: ${MFA_ADMIN_REQUIRED:false}
+    secrets-file: ${MFA_SECRETS_FILE:}
   # Umgebung: dev (Default, tolerant) oder production (strikte Startpruefung,
   # siehe ProductionGuard). Produktion: APP_ENV=production setzen.
   environment: ${APP_ENV:dev}

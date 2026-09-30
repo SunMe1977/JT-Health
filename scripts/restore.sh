@@ -13,6 +13,7 @@
 # Umgebung (optional): DB_USER (jthealth), DB_NAME (jthealth).
 # Verschluesselte Dumps (*.dump.enc): BACKUP_ENCRYPTION_PASSWORD setzen.
 set -euo pipefail
+umask 077
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
@@ -34,6 +35,12 @@ else
   echo "WARNUNG: keine .sha256-Datei gefunden - Integritaet ungeprueft." >&2
 fi
 
+if [ "${PILOT_BACKUP_STRICT:-false}" = true ] && [[ "${DUMP}" != *.enc ]]; then
+  echo 'Pilot restore requires an authenticated encrypted backup' >&2; exit 2
+fi
+if [ -f "${DUMP}.hmac" ] || [ "${PILOT_BACKUP_STRICT:-false}" = true ]; then
+  "${PYTHON:-python3}" scripts/backup-auth.py verify "${DUMP}"
+fi
 if [[ "${DUMP}" == *.enc ]]; then
   if [ -z "${BACKUP_ENCRYPTION_PASSWORD:-}" ]; then
     echo "FEHLER: verschluesselter Dump - BACKUP_ENCRYPTION_PASSWORD setzen." >&2
@@ -54,15 +61,21 @@ counts() {
 }
 
 if [ "${FORCE}" != "--force" ]; then
-  echo "Pruefmodus: stelle in Scratch-DB 'restorecheck' wieder her ..."
-  docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS restorecheck;" > /dev/null
-  docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "CREATE DATABASE restorecheck;" > /dev/null
-  docker compose exec -T db pg_restore -U "${DB_USER}" -d restorecheck --no-owner --role="${DB_USER}" < "${DUMP}" > /dev/null
+  SCRATCH_DB="restorecheck_$(date +%s)_$$"
+  cleanup_scratch() {
+    docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS ${SCRATCH_DB};" > /dev/null
+    if [ -n "${DECRYPTED:-}" ]; then rm -f "${DECRYPTED}"; fi
+  }
+  trap cleanup_scratch EXIT
+  echo "Pruefmodus: stelle in separater Scratch-DB wieder her ..."
+  docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS ${SCRATCH_DB};" > /dev/null
+  docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "CREATE DATABASE ${SCRATCH_DB};" > /dev/null
+  docker compose exec -T db pg_restore --exit-on-error -U "${DB_USER}" -d "${SCRATCH_DB}" --no-owner --role="${DB_USER}" < "${DUMP}" > /dev/null
   echo "--- Kennzahlen Produktiv-DB (${DB_NAME}) ---"
   counts "${DB_NAME}"
   echo "--- Kennzahlen Restore (restorecheck) ---"
-  counts restorecheck
-  docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS restorecheck;" > /dev/null
+  counts "${SCRATCH_DB}"
+  docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS ${SCRATCH_DB};" > /dev/null
   echo "Pruef-Restore OK (Scratch-DB wieder entfernt)."
   exit 0
 fi
@@ -77,7 +90,7 @@ trap 'docker compose start backend > /dev/null; rm -f "${DECRYPTED:-}"' EXIT
 
 docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "DROP DATABASE IF EXISTS \"${DB_NAME}\";" > /dev/null
 docker compose exec -T db psql -U "${DB_USER}" -d postgres -c "CREATE DATABASE \"${DB_NAME}\";" > /dev/null
-docker compose exec -T db pg_restore -U "${DB_USER}" -d "${DB_NAME}" --no-owner --role="${DB_USER}" < "${DUMP}" > /dev/null
+docker compose exec -T db pg_restore --exit-on-error -U "${DB_USER}" -d "${DB_NAME}" --no-owner --role="${DB_USER}" < "${DUMP}" > /dev/null
 
 echo "--- Kennzahlen nach Restore ---"
 counts "${DB_NAME}"

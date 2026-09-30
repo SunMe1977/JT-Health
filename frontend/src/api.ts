@@ -234,10 +234,10 @@ async function requestInner<T>(path: string, options: RequestInit, opts: Request
 }
 
 export const api = {
-  login: (username: string, password: string) =>
+  login: (username: string, password: string, otp?: string) =>
     request<LoginResponse>(
       '/auth/login',
-      { method: 'POST', body: JSON.stringify({ username, password }) },
+      { method: 'POST', body: JSON.stringify({ username, password, otp }) },
       { retryOnUnauthorized: false },
     ),
 

@@ -11,6 +11,10 @@ Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumen
 > Datenschutz-/AV-Verträge, Pseudonymisierung, Löschung, Backups, Secrets-Management,
 > Monitoring, Penetrationstests und ein formaler Security-/DSGVO-Check erforderlich.
 
+## Pilotkandidat
+
+Die technische Pilotversion und ihre noch offenen Freigaben sind in [docs/PILOT.md](docs/PILOT.md) beschrieben. Sie verwendet einen separaten Stack und keine Kopie der Demo-Datenbank.
+
 ## Stack
 
 | Bereich     | Technologie                                                     |
@@ -340,7 +344,7 @@ oles.spec.ts (Playwright).
    GET /api/integrations/adapters, Webhook bei DOCUMENT_APPROVED (WEBHOOK_URL). FHIR/OAuth/OpenAPI-Clients
    dokumentiert, aber bewusst nicht implementiert.
 4. **Infrastruktur** – Beigaben: kubernetes/backend.yaml (Rolling-Update, Probes, Resource-Limits, Secrets-Refs),
-   scripts/backup.sh (pg_dump + gzip, Restore-Hinweis). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
+   scripts/backup.sh (pg_dump-Custom-Format, optionale Verschlüsselung und HMAC, Restore-Prüfung). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
 5. **Patientenkommunikation** – Freigegebene Doku → KI-Zusammenfassung (DRAFT) → Freigabe → Versand
    (Delivery MOCK) → Audit COMMUNICATION_SENT. UI im Patientenscreen.
 6. **Observability** – ECS-JSON-Logs (Boot logging.structured), MDC 
@@ -351,4 +355,4 @@ equestId/	enantId/userId/username,
 8. **Security-Hardening** – Security-Header (X-Frame-Options DENY, nosniff, CSP, Referrer-Policy, HSTS),
     stateless Cookie-JWT (kein Spring-CSRF-Token; CSRF-Schutz via SameSite=Strict + OriginValidationFilter,
     siehe `docs/security-architecture.md` §2), Tenant-Scoping, Rollen/ABAC, Rate-Limit, Append-only-Audit.
-    API-Versionierung (Stabilisierung unter /api/v1) ist fuer den Produktionsuebergang geplant.
+    API-Versionierung unter /api/v1 ist implementiert.

@@ -34,8 +34,14 @@ public class AuthCookies {
                 .path("/").maxAge(accessMinutes * 60).build().toString(),
             ResponseCookie.from(REFRESH_COOKIE, refreshToken)
                 .httpOnly(true).secure(secure).sameSite(sameSite)
-                .path("/api/auth").maxAge(refreshDays * 24 * 60 * 60).build().toString()
+                .path("/api").maxAge(refreshDays * 24 * 60 * 60).build().toString(),
+            expiredLegacyRefresh()
         );
+    }
+
+    private String expiredLegacyRefresh() {
+        return ResponseCookie.from(REFRESH_COOKIE, "").httpOnly(true).secure(secure)
+            .sameSite(sameSite).path("/api/auth").maxAge(0).build().toString();
     }
 
     public List<String> clear() {
@@ -43,7 +49,8 @@ public class AuthCookies {
             ResponseCookie.from(ACCESS_COOKIE, "").httpOnly(true).secure(secure)
                 .sameSite(sameSite).path("/").maxAge(0).build().toString(),
             ResponseCookie.from(REFRESH_COOKIE, "").httpOnly(true).secure(secure)
-                .sameSite(sameSite).path("/api/auth").maxAge(0).build().toString()
+                .sameSite(sameSite).path("/api").maxAge(0).build().toString(),
+            expiredLegacyRefresh()
         );
     }
 }

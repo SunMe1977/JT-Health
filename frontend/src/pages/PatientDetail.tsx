@@ -1,13 +1,17 @@
+import { PatientPermissions } from './patient/PatientPermissions'
+import { CommunicationTab } from './patient/CommunicationTab'
+import { DocCard } from './patient/DocumentCards'
+import { draftStorage } from '../draftStorage'
 import { NoteBundle } from '../components/NoteBundle'
 import { readGeneration, writeGeneration, type GenerationAttempt } from '../generationRecovery'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { canEditDraft, canManageDocument, defineAbilitiesFor } from '../abilities'
+import { canEditDraft, defineAbilitiesFor } from '../abilities'
 import { hasPermission } from '../rolePermissions'
 import { api, ApiError } from '../api'
 import { newIdempotencyKey, sameGenerationPayload, type GenerationPayload } from '../idempotency'
 import { useAuth } from '../auth'
-import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
+import { Avatar, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
 import { DraftConflictDialog } from '../components/DraftConflictDialog'
 import { DraftSaveIndicator } from '../components/DraftSaveIndicator'
 import { useDocumentDraft } from '../hooks/useDocumentDraft'
@@ -42,27 +46,6 @@ function messageOf(e: unknown, fallback: string): string {
 }
 
 /** Enterprise status badges: Draft / Under Review / Edited / Approved / Rejected. */
-function DocBadges({ doc }: { doc: Document }) {
-  const edited = doc.content != null && doc.content !== doc.aiDraft
-  return (
-    <span className="p360-badges">
-      {doc.status === 'DRAFT' && (
-        <>
-          <span className="badge draft">{t('docbadge.draft')}</span>
-          <span className="badge pending">{t('docbadge.review')}</span>
-        </>
-      )}
-      {doc.status === 'APPROVED' && <span className="badge approved">{t('docbadge.approved')}</span>}
-      {doc.status === 'REJECTED' && <span className="badge rejected">{t('docbadge.rejected')}</span>}
-      {edited && (
-        <span className="badge action" title={t('docbadge.editedHint')}>
-          {t('docbadge.edited')}
-        </span>
-      )}
-    </span>
-  )
-}
-
 type PatientTab = 'overview' | 'docs' | 'appointments' | 'comm' | 'history' | 'permissions'
 
 const TAB_DEFS: {
@@ -353,7 +336,7 @@ function PatientWorkspace() {
       writeGeneration(recoveryKey, attempt)
       setLastAttempt(attempt)
       const submittedRevision = sourceRevision.current
-      const submittedStorage = localStorage.getItem(
+      const submittedStorage = draftStorage.getItem(
         `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:source`,
       )
       const submittedSource = sourceNow.current
@@ -372,7 +355,7 @@ function PatientWorkspace() {
       setEditable(false)
       if (
         sourceRevision.current === submittedRevision &&
-        localStorage.getItem(
+        draftStorage.getItem(
           `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:source`,
         ) === submittedStorage &&
         sourceNow.current === submittedSource &&
@@ -1478,109 +1461,26 @@ function PatientWorkspace() {
         )}
 
         {tab === 'comm' && (
-          <>
-            <h3 className="section-title" style={{ marginTop: 0 }}>
-              <Icon name="chat" size={15} />
-              {t('p360.comm.title')}
-            </h3>
-            {(pendingComms.length > 0 || approvedComms.length > 0) && (
-              <div className="p360-badges" style={{ marginBottom: 10 }}>
-                {pendingComms.length > 0 && (
-                  <span className="badge action">
-                    {pendingComms.length === 1
-                      ? t('p360.comm.pendingOne', { n: pendingComms.length })
-                      : t('p360.comm.pendingMany', { n: pendingComms.length })}
-                  </span>
-                )}
-                {approvedComms.length > 0 && (
-                  <span className="badge pending">
-                    {t('p360.comm.approvedUnsent', { n: approvedComms.length })}
-                  </span>
-                )}
-              </div>
-            )}
-            <div className="card">
-              {canGenerate && detail.documents.some((d) => d.status === 'APPROVED') && (
-                <div className="row" style={{ marginBottom: 12 }}>
-                  <button onClick={generateComm} disabled={commBusy}>
-                    <Icon name="sparkles" size={15} />
-                    {t('p360.comm.generate')}
-                  </button>
-                </div>
-              )}
-              {activeComm && (
-                <>
-                  <label htmlFor="comm-subject">{t('p360.comm.subject')}</label>
-                  <VoiceInput
-                    id="comm-subject"
-                    value={commSubject}
-                    onChange={setCommSubject}
-                    aria-label={t('p360.comm.subject')}
-                  />
-                  <label htmlFor="comm-body">{t('p360.comm.body')}</label>
-                  <VoiceTextarea
-                    id="comm-body"
-                    value={commBody}
-                    onChange={setCommBody}
-                    aria-label={t('p360.comm.body')}
-                    disabled={activeComm.status !== 'DRAFT'}
-                  />
-                  {activeComm.status === 'DRAFT' && canApproveCommunication && (
-                    <div className="row" style={{ marginTop: 10 }}>
-                      <button onClick={() => approveComm()} disabled={commBusy}>
-                        <Icon name="check" size={15} />
-                        {t('p360.docs.approve')}
-                      </button>
-                    </div>
-                  )}
-                  {activeComm.status === 'APPROVED' && canSendCommunication && (
-                    <div className="row" style={{ marginTop: 10 }}>
-                      <button onClick={() => sendComm()} disabled={commBusy}>
-                        <Icon name="check" size={15} />
-                        {t('p360.comm.send')}
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-              {comms.length === 0 && <p className="muted">{t('p360.comm.none')}</p>}
-              {comms.map((c) => (
-                <div key={c.id} style={{ borderBottom: '1px solid var(--border)', padding: '10px 0' }}>
-                  <div className="patient-row">
-                    <b>{c.subject}</b>
-                    <span className={`badge ${c.status.toLowerCase()}`}>{commStatusLabel(c.status)}</span>
-                  </div>
-                  <p style={{ margin: '6px 0 0' }}>{c.body}</p>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                    {c.deliveryMethod}
-                    {c.sentAt ? ` · ${formatDateTime(c.sentAt)}` : ''}
-                  </div>
-                  {(c.status === 'DRAFT' || c.status === 'APPROVED') && (
-                    <div className="row" style={{ marginTop: 8 }}>
-                      {c.status === 'DRAFT' && canApproveCommunication && (
-                        <>
-                          <button className="secondary" disabled={commBusy} onClick={() => openComm(c)}>
-                            <Icon name="edit" size={15} />
-                            {t('p360.docs.edit')}
-                          </button>
-                          <button disabled={commBusy} onClick={() => approveComm(c)}>
-                            <Icon name="check" size={15} />
-                            {t('p360.docs.approve')}
-                          </button>
-                        </>
-                      )}
-                      {c.status === 'APPROVED' && canSendCommunication && (
-                        <button disabled={commBusy} onClick={() => sendComm(c)}>
-                          <Icon name="check" size={15} />
-                          {t('p360.comm.send')}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </>
+          <CommunicationTab
+            pendingComms={pendingComms}
+            approvedComms={approvedComms}
+            canGenerate={canGenerate}
+            detail={detail}
+            generateComm={generateComm}
+            commBusy={commBusy}
+            activeComm={activeComm}
+            commSubject={commSubject}
+            setCommSubject={setCommSubject}
+            commBody={commBody}
+            setCommBody={setCommBody}
+            canApproveCommunication={canApproveCommunication}
+            approveComm={approveComm}
+            canSendCommunication={canSendCommunication}
+            sendComm={sendComm}
+            comms={comms}
+            commStatusLabel={commStatusLabel}
+            openComm={openComm}
+          />
         )}
         {tab === 'history' && (
           <>
@@ -1614,60 +1514,15 @@ function PatientWorkspace() {
           </>
         )}
         {tab === 'permissions' && (
-          <>
-            <h3 className="section-title" style={{ marginTop: 0 }}>
-              <Icon name="shield" size={15} />
-              {t('p360.perm.title')}
-            </h3>
-            <div className="card">
-              <p className="muted" style={{ marginTop: 0 }}>
-                {t('p360.perm.intro')}
-              </p>
-              <div
-                style={{
-                  display: 'grid',
-                  gap: 12,
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                }}
-              >
-                <div>
-                  <b>{t('p360.perm.can')}</b>
-                  <ul className="p360-cap-list" style={{ marginTop: 4 }}>
-                    <li>{t('p360.perm.view')}</li>
-                    {canWriteNotes && <li>{t('p360.perm.note')}</li>}
-                    {canCreateAppointment && <li>{t('p360.perm.appt')}</li>}
-                    {canEditContact && <li>{t('p360.perm.contact')}</li>}
-                    {canGenerate && <li>{t('p360.perm.generate')}</li>}
-                    {canApproveDocs && <li>{t('p360.perm.approve')}</li>}
-                    {canApproveCommunication && <li>{t('p360.perm.commApprove')}</li>}
-                    {canSendCommunication && <li>{t('p360.perm.commSend')}</li>}
-                  </ul>
-                </div>
-                <div>
-                  <b>{t('p360.perm.cannot')}</b>
-                  <ul className="p360-cap-list" style={{ marginTop: 4 }}>
-                    {!canWriteNotes && <li>{t('p360.perm.note')}</li>}
-                    {!canCreateAppointment && <li>{t('p360.perm.appt')}</li>}
-                    {!canEditContact && <li>{t('p360.perm.contact')}</li>}
-                    {!canGenerate && <li>{t('p360.docs.genTitle')}</li>}
-                    {!canApproveDocs && <li>{t('p360.perm.approve')}</li>}
-                    {!canApproveCommunication && <li>{t('p360.perm.commApprove')}</li>}
-                    {!canSendCommunication && <li>{t('p360.perm.commSend')}</li>}
-                  </ul>
-                  {canWriteNotes &&
-                    canCreateAppointment &&
-                    canEditContact &&
-                    canGenerate &&
-                    canApproveDocs &&
-                    canApproveCommunication &&
-                    canSendCommunication && <p className="muted">{t('p360.perm.all')}</p>}
-                </div>
-              </div>
-              <p className="muted" style={{ marginBottom: 0 }}>
-                {t('p360.perm.enforced')}
-              </p>
-            </div>
-          </>
+          <PatientPermissions
+            canWriteNotes={canWriteNotes}
+            canCreateAppointment={canCreateAppointment}
+            canEditContact={canEditContact}
+            canGenerate={canGenerate}
+            canApproveDocs={canApproveDocs}
+            canApproveCommunication={canApproveCommunication}
+            canSendCommunication={canSendCommunication}
+          />
         )}
       </div>
       {noteOpen && canWriteNotes && user && (
@@ -1765,63 +1620,3 @@ function PatientWorkspace() {
 }
 
 /** One documentation card — history content identical to the previous design, plus 360° badges. */
-function DocCard({
-  doc,
-  ability,
-  docBusy,
-  onApprove,
-  onEdit,
-  onReject,
-  onPrint,
-}: {
-  doc: Document
-  ability: ReturnType<typeof defineAbilitiesFor>
-  docBusy: boolean
-  onApprove: () => void
-  onEdit: () => void
-  onReject: () => void
-  onPrint: () => void
-}) {
-  return (
-    <div className={`card${doc.status === 'DRAFT' ? ' approval-panel' : ''}`}>
-      <div className="patient-row">
-        <b>{t('p360.docs.title', { id: doc.id })}</b>
-        <span className="p360-badges">
-          <span className={`badge ${doc.status.toLowerCase()}`}>{documentStatusLabel(doc.status)}</span>
-          <DocBadges doc={doc} />
-        </span>
-      </div>
-      <div className="muted" style={{ fontSize: 12, margin: '6px 0 10px' }}>
-        {formatDateTime(doc.createdAt)} · {t('p360.docs.from', { by: doc.createdBy ?? '–' })}
-        {doc.approvedBy ? ` · ${t('p360.docs.approvedBy', { by: doc.approvedBy })}` : ''} ·{' '}
-        {aiProvenanceSuffix(doc)}
-      </div>
-      <DocCompare draft={doc.content ?? doc.aiDraft} source={doc.sourceNotes} />
-      <MarkerChecklist text={doc.content ?? doc.aiDraft} />
-      {doc.status === 'APPROVED' && (
-        <div className="row" style={{ marginTop: 10 }}>
-          <button className="secondary" onClick={onPrint}>
-            <Icon name="print" size={15} />
-            {t('p360.docs.print')}
-          </button>
-        </div>
-      )}
-      {canManageDocument(ability, doc) && (
-        <div className="row" style={{ marginTop: 10 }}>
-          <button disabled={docBusy} onClick={onApprove}>
-            <Icon name="check" size={15} />
-            {t('p360.docs.approve')}
-          </button>
-          <button className="secondary" disabled={docBusy} onClick={onEdit}>
-            <Icon name="edit" size={15} />
-            {t('p360.docs.edit')}
-          </button>
-          <button className="danger" disabled={docBusy} onClick={onReject}>
-            <Icon name="x" size={15} />
-            {t('p360.docs.reject')}
-          </button>
-        </div>
-      )}
-    </div>
-  )
-}
