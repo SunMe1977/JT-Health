@@ -80,6 +80,7 @@ export const pa: Record<string, string> = {
   'audit.PATIENT_PURGED': 'ਮਰੀਜ਼ ਦਾ ਡਾਟਾ ਮਿਟਾਇਆ ਗਿਆ',
   'audit.AI_DOCUMENT_GENERATED': 'AI ਡਰਾਫਟ ਬਣਾਇਆ ਗਿਆ',
   'audit.AI_FALLBACK_USED': 'AI ਫਾਲਬੈਕ ਵਰਤਿਆ ਗਿਆ',
+  'audit.AI_INJECTION_SUSPECTED': 'ਸ਼ੱਕੀ AI ਆਉਟਪੁੱਟ',
   'audit.DOCUMENT_APPROVED': 'ਪ੍ਰਵਾਨਿਤ',
   'audit.DOCUMENT_REJECTED': 'ਅਸਵੀਕਾਰਿਆ',
   'audit.COMMUNICATION_GENERATED': 'ਮਰੀਜ਼ ਦੀ ਜਾਣਕਾਰੀ ਬਣਾਈ ਗਈ',
@@ -93,6 +94,8 @@ export const pa: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} ਨੇ ਮਰੀਜ਼ #{id} ਦਾ ਡਾਟਾ ਮਿਟਾਇਆ',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} ਨੇ AI ਡਰਾਫਟ ਬਣਾਇਆ{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI ਫਾਲਬੈਕ ਵਰਤਿਆ ਗਿਆ{patient} (ਬਾਹਰੀ ਦੀ ਥਾਂ mock)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} ਨੇ ਦਸਤਾਵੇਜ਼ #{id}{patient} ਲਈ ਸ਼ੱਕੀ AI ਆਉਟਪੁੱਟ ਦਰਜ ਕੀਤਾ (ਇੰਜੈਕਸ਼ਨ ਸੰਕੇਤ, ਸਮੀਖਿਆ ਲੋੜੀਂਦੀ)',
   'audit.s.DOCUMENT_APPROVED': '{actor} ਨੇ ਦਸਤਾਵੇਜ਼ #{id}{patient} ਪ੍ਰਵਾਨਿਤ ਕੀਤਾ',
   'audit.s.DOCUMENT_REJECTED': '{actor} ਨੇ ਦਸਤਾਵੇਜ਼ #{id}{patient} ਅਸਵੀਕਾਰਿਆ',
   'audit.s.COMMUNICATION_GENERATED': '{actor} ਨੇ ਜਾਣਕਾਰੀ #{id}{patient} ਬਣਾਈ',

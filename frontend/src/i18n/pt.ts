@@ -80,6 +80,7 @@ export const pt: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Dados do paciente removidos',
   'audit.AI_DOCUMENT_GENERATED': 'Rascunho de IA criado',
   'audit.AI_FALLBACK_USED': 'Fallback de IA usado',
+  'audit.AI_INJECTION_SUSPECTED': 'Saída de IA suspeita',
   'audit.DOCUMENT_APPROVED': 'Aprovado',
   'audit.DOCUMENT_REJECTED': 'Rejeitado',
   'audit.COMMUNICATION_GENERATED': 'Informação do paciente criada',
@@ -93,6 +94,8 @@ export const pt: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} removeu dados do paciente #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} criou um rascunho de IA{patient}',
   'audit.s.AI_FALLBACK_USED': 'Fallback de IA usado{patient} (mock em vez do provedor externo)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} marcou saída de IA suspeita para a documentação #{id}{patient} (sinais de injeção, revisão necessária)',
   'audit.s.DOCUMENT_APPROVED': '{actor} aprovou a documentação #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} rejeitou a documentação #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} criou a informação #{id}{patient}',

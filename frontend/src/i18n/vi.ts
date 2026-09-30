@@ -80,6 +80,7 @@ export const vi: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Đã xóa dữ liệu bệnh nhân',
   'audit.AI_DOCUMENT_GENERATED': 'Đã tạo bản nháp AI',
   'audit.AI_FALLBACK_USED': 'Đã dùng AI dự phòng',
+  'audit.AI_INJECTION_SUSPECTED': 'Đầu ra AI đáng ngờ',
   'audit.DOCUMENT_APPROVED': 'Đã duyệt',
   'audit.DOCUMENT_REJECTED': 'Đã từ chối',
   'audit.COMMUNICATION_GENERATED': 'Đã tạo thông tin bệnh nhân',
@@ -93,6 +94,8 @@ export const vi: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} đã xóa dữ liệu bệnh nhân #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} đã tạo bản nháp AI{patient}',
   'audit.s.AI_FALLBACK_USED': 'Đã dùng AI dự phòng{patient} (mock thay vì bên ngoài)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} đã đánh dấu đầu ra AI đáng ngờ cho tài liệu #{id}{patient} (tín hiệu tiêm nhiễm, cần xem xét)',
   'audit.s.DOCUMENT_APPROVED': '{actor} đã duyệt tài liệu #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} đã từ chối tài liệu #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} đã tạo thông tin #{id}{patient}',

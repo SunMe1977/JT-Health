@@ -80,6 +80,7 @@ export const ja: Record<string, string> = {
   'audit.PATIENT_PURGED': '患者データを削除',
   'audit.AI_DOCUMENT_GENERATED': 'AI下書きを作成',
   'audit.AI_FALLBACK_USED': 'AIフォールバックを使用',
+  'audit.AI_INJECTION_SUSPECTED': '不審なAI出力',
   'audit.DOCUMENT_APPROVED': '承認',
   'audit.DOCUMENT_REJECTED': '却下',
   'audit.COMMUNICATION_GENERATED': '患者情報を作成',
@@ -93,6 +94,8 @@ export const ja: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} が患者 #{id} のデータを削除しました',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} がAI下書きを作成しました{patient}',
   'audit.s.AI_FALLBACK_USED': 'AIフォールバックを使用しました{patient}（外部の代わりにモック）',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor}がドキュメント#{id}{patient}の不審なAI出力を報告しました（インジェクションの兆候、要レビュー）',
   'audit.s.DOCUMENT_APPROVED': '{actor} が文書 #{id} を承認しました{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} が文書 #{id} を却下しました{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} が情報 #{id} を作成しました{patient}',

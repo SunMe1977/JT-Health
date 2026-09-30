@@ -80,6 +80,7 @@ export const id: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Data pasien dihapus',
   'audit.AI_DOCUMENT_GENERATED': 'Draf AI dibuat',
   'audit.AI_FALLBACK_USED': 'Fallback AI digunakan',
+  'audit.AI_INJECTION_SUSPECTED': 'Output AI mencurigakan',
   'audit.DOCUMENT_APPROVED': 'Disetujui',
   'audit.DOCUMENT_REJECTED': 'Ditolak',
   'audit.COMMUNICATION_GENERATED': 'Informasi pasien dibuat',
@@ -93,6 +94,8 @@ export const id: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} menghapus data pasien #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} membuat draf AI{patient}',
   'audit.s.AI_FALLBACK_USED': 'Fallback AI digunakan{patient} (mock alih-alih penyedia eksternal)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} menandai output AI mencurigakan untuk dokumentasi #{id}{patient} (sinyal injeksi, perlu ditinjau)',
   'audit.s.DOCUMENT_APPROVED': '{actor} menyetujui dokumentasi #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} menolak dokumentasi #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} membuat informasi #{id}{patient}',

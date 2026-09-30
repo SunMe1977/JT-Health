@@ -75,7 +75,7 @@ class EvaluationRetryTest {
             + "Uebungsprogramm fortsetzen, Belastung schrittweise steigern.";
         when(flaky.generate(any(AiRequest.class), any()))
             .thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Proxy Timeout"))
-            .thenAnswer(inv -> new AiResult("mock", "mock-doc", goodOutput));
+            .thenAnswer(inv -> new AiResult("mock", "mock-doc", goodOutput, "stop"));
         when(aiClientFactory.current()).thenReturn(flaky);
 
         String json = mockMvc.perform(post("/api/admin/evaluations/run")

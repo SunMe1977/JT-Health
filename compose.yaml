@@ -73,6 +73,8 @@ services:
       KILO_MODELS: ${KILO_MODELS:-nvidia/nemotron-3-ultra-550b-a55b:free,stepfun/step-3.7-flash:free,poolside/laguna-s-2.1:free,poolside/laguna-xs-2.1:free,tencent/hy3:free,openrouter/free}
       KILO_FREE_ONLY: ${KILO_FREE_ONLY:-true}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET im .env setzen (stark, >=32 Zeichen)}
+      # HMAC-Schluessel fuer Patienten-Pseudonyme (leer = Dev-Fallback mit Warnung).
+      PSEUDONYM_SECRET: ${PSEUDONYM_SECRET:-}
       # Kurzlebiges Access-Token (HttpOnly-Cookie); Verlaengerung ueber Refresh-Cookie.
       JWT_EXPIRES_IN_MINUTES: ${JWT_EXPIRES_IN_MINUTES:-10}
       # Rate-Limit Login (E2E/CI erhoehen, sonst 429 bei Burst-Logins).

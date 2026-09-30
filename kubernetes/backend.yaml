@@ -51,6 +51,11 @@ spec:
                 secretKeyRef:
                   name: jt-health-secrets
                   key: jwt-secret
+            - name: PSEUDONYM_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jt-health-secrets
+                  key: pseudonym-secret
             - name: AI_PROVIDER
               value: "kilo"
             # Prod-Haltung explizit (Defaults waeren gleich, aber Review-sichtbar):

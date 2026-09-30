@@ -80,6 +80,7 @@ export const tr: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Hasta verisi silindi',
   'audit.AI_DOCUMENT_GENERATED': 'AI taslağı oluşturuldu',
   'audit.AI_FALLBACK_USED': 'AI yedek kullanıldı',
+  'audit.AI_INJECTION_SUSPECTED': 'Şüpheli AI çıktısı',
   'audit.DOCUMENT_APPROVED': 'Onaylandı',
   'audit.DOCUMENT_REJECTED': 'Reddedildi',
   'audit.COMMUNICATION_GENERATED': 'Hasta bilgisi oluşturuldu',
@@ -93,6 +94,8 @@ export const tr: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor}, #{id} hastasının verisini sildi',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} bir AI taslağı oluşturdu{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI yedek kullanıldı{patient} (harici yerine mock)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor}, #{id}{patient} numaralı belge için şüpheli AI çıktısını işaretledi (enjeksiyon sinyalleri, inceleme gerekli)',
   'audit.s.DOCUMENT_APPROVED': '{actor}, #{id} dokümanını onayladı{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor}, #{id} dokümanını reddetti{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor}, #{id} bilgisini oluşturdu{patient}',

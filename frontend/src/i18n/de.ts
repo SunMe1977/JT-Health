@@ -80,6 +80,7 @@ export const de: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Patientendaten gelöscht (Purge)',
   'audit.AI_DOCUMENT_GENERATED': 'KI-Entwurf erstellt',
   'audit.AI_FALLBACK_USED': 'KI-Fallback verwendet',
+  'audit.AI_INJECTION_SUSPECTED': 'Verdächtige KI-Ausgabe',
   'audit.DOCUMENT_APPROVED': 'Freigegeben',
   'audit.DOCUMENT_REJECTED': 'Abgelehnt',
   'audit.COMMUNICATION_GENERATED': 'Patienteninfo erstellt',
@@ -93,6 +94,8 @@ export const de: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} hat Patientendaten gelöscht (Patient #{id})',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} hat einen KI-Entwurf erstellt{patient}',
   'audit.s.AI_FALLBACK_USED': 'KI-Fallback verwendet{patient} (Mock statt externem Provider)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    'Verdächtige KI-Ausgabe bei Dokumentation #{id}{patient} (Injektions-Signale, Review erforderlich)',
   'audit.s.DOCUMENT_APPROVED': '{actor} hat Dokumentation #{id} freigegeben{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} hat Dokumentation #{id} abgelehnt{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} hat Patienteninformation #{id} erstellt{patient}',

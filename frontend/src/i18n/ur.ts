@@ -80,6 +80,7 @@ export const ur: Record<string, string> = {
   'audit.PATIENT_PURGED': 'مریض کا ڈیٹا حذف',
   'audit.AI_DOCUMENT_GENERATED': 'AI مسودہ بنایا گیا',
   'audit.AI_FALLBACK_USED': 'AI فال بیک استعمال ہوا',
+  'audit.AI_INJECTION_SUSPECTED': 'مشتبہ AI آؤٹ پٹ',
   'audit.DOCUMENT_APPROVED': 'منظور ہوا',
   'audit.DOCUMENT_REJECTED': 'مسترد ہوا',
   'audit.COMMUNICATION_GENERATED': 'مریض کی معلومات بنائی گئیں',
@@ -93,6 +94,8 @@ export const ur: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} نے مریض #{id} کا ڈیٹا حذف کیا',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} نے AI مسودہ بنایا{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI فال بیک استعمال ہوا{patient} (بیرونی کی بجائے mock)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} نے دستاویز #{id}{patient} کے لیے مشتبہ AI آؤٹ پٹ درج کیا (انجیکشن اشارے، جائزہ درکار)',
   'audit.s.DOCUMENT_APPROVED': '{actor} نے دستاویز #{id}{patient} منظور کی',
   'audit.s.DOCUMENT_REJECTED': '{actor} نے دستاویز #{id}{patient} مسترد کی',
   'audit.s.COMMUNICATION_GENERATED': '{actor} نے معلومات #{id}{patient} بنائیں',

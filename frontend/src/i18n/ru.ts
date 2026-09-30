@@ -80,6 +80,7 @@ export const ru: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Данные пациента удалены',
   'audit.AI_DOCUMENT_GENERATED': 'Черновик ИИ создан',
   'audit.AI_FALLBACK_USED': 'Использован резерв ИИ',
+  'audit.AI_INJECTION_SUSPECTED': 'Подозрительный вывод ИИ',
   'audit.DOCUMENT_APPROVED': 'Одобрено',
   'audit.DOCUMENT_REJECTED': 'Отклонено',
   'audit.COMMUNICATION_GENERATED': 'Информация о пациенте создана',
@@ -93,6 +94,8 @@ export const ru: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} удалил данные пациента #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} создал черновик ИИ{patient}',
   'audit.s.AI_FALLBACK_USED': 'Использован резерв ИИ{patient} (макет вместо внешнего провайдера)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} отметил подозрительный вывод ИИ для документации #{id}{patient} (признаки инъекции, требуется проверка)',
   'audit.s.DOCUMENT_APPROVED': '{actor} одобрил документацию #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} отклонил документацию #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} создал информацию #{id}{patient}',

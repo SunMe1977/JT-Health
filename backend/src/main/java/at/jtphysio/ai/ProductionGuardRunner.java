@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
  * Fail-fast beim Start: In Produktion ({@code APP_ENV=production}) bricht der
  * Start mit einer verstaendlichen Meldung ab, sobald die Konfiguration
  * produktionsuntauglich ist (Demo-Profil, Mock-Provider, fehlender API-Key,
- * Demo-Secrets, ungeeignete CORS-Origins). Laeuft bewusst zuerst
+ * Demo-Secrets inkl. Pseudonym-Secret, ungeeignete CORS-Origins). Laeuft bewusst zuerst
  * ({@link Ordered#HIGHEST_PRECEDENCE}), damit ein ungeeigneter Start weder
  * Bootstrap-Daten anlegt noch Traffic annimmt.
  */
@@ -49,6 +49,7 @@ public class ProductionGuardRunner implements ApplicationRunner {
             environment.getProperty("app.jwt.secret", ""),
             environment.getProperty("spring.datasource.password", ""),
             environment.getProperty("bootstrap.admin-password", ""),
+            environment.getProperty("app.ai.pseudonymization.secret", ""),
             environment.getProperty("app.cors.allowed-origins", ""));
         List<String> violations = guard.validate(config);
         if (!violations.isEmpty()) {

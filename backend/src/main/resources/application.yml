@@ -74,6 +74,14 @@ app:
     read-timeout: ${AI_READ_TIMEOUT:120000}
     pseudonymization:
       mode: ${AI_PSEUDONYMIZATION_MODE:ANONYMIZE}
+      # HMAC-Schluessel fuer stabile Patienten-Pseudonyme (PT-...). Leer =
+      # Entwicklungs-Fallback (Warnung im Log, nie produktiv nutzen).
+      # Produktion: PSEUDONYM_SECRET stark und einmalig setzen (mind. 32 Zeichen,
+      # z. B. openssl rand -hex 32); der ProductionGuard verlangt es dort.
+      # Rotation: Secret wechseln -> neue Dokumente erhalten neue Pseudonyme,
+      # Bestandsdokumente und Audit-Eintraege bleiben unveraendert (kein
+      # Mapping, keine Rueckrechnung ohne DB-Zugriff).
+      secret: ${PSEUDONYM_SECRET:}
     deepseek:
       api-key: ${DEEPSEEK_API_KEY:}
       base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}

@@ -35,11 +35,13 @@ technischen Stand für die QME-Durchsicht.
 | HITL: nur DRAFT aus KI; Freigabe menschlich | `DocumentationService`, `PatientCommunicationService` | `AiDocumentationFlowTest`, `DocumentAccessPolicyTest`, E2E |
 | Consent-403 (Doku + Kommunikation) | beide Services | `CommunicationConsentTest`, `DataPrivacyTest` |
 | Fallback Default-false, gekennzeichnet | `application.yml`/`demo`, Audit `AI_FALLBACK_USED` | `AiFallbackTest` |
+| KI-Antwortvalidierung (fehlend/leer/Ablehnung/übergroß/abgebrochen), Retry nur transient, secret-freie Meldungen, `finish_reason` erfasst | `OpenAiChatClientSupport`, `AiProviderErrors` (inkl. Timeouts beim Body-Lesen) | `ChatResponseValidationTest`, `ProviderResponseSimulationTest` (429/5xx/Timeout/Trunkierung) |
 | Audit append-only (API), PII-arm | `AuditController` (405), ID-Details | `SecurityHardeningTest`, `AiDocumentationFlowTest` |
 | Purge FK-sicher + Tombstone | `PatientPurgeService` | `SecurityHardeningTest`, `PatientPurgeServiceTest` |
 | Prompt nur serverseitig | `PromptCatalog`, Metadaten-API | `AdminApiSecurityTest`, ArchUnit |
 | Fehler ohne Stack/Interna | `GlobalExceptionHandler`, `ApiError` | `AuthApiTest` (401/400/415) |
 | Eingabe-Limits | Bean Validation (`@Size`), CSV-Schranken | `AuthApiTest`, `SecurityHardeningTest`-nah |
+| Prompt-Injection-Härtung (Rollen, Delimiter, Vorspann, Scan, HITL) | `PromptInjectionGuard`, externe Clients, Audit `AI_INJECTION_SUSPECTED` | `PromptInjectionGuardTest`, `InjectionFlowTest` |
 
 ### 2.1 CSRF-Position (Cookie-Auth ohne Spring-CSRF-Token)
 
@@ -58,19 +60,55 @@ Betriebsregel für QME/Prod-Checkliste: `AUTH_COOKIE_SAME_SITE` **nie** auf
 Kontrolle 1 bzw. 2 ersatzlos. Eine Umstellung auf Cross-Site-Frontend erfordert
 zuvor einen Token-basierten CSRF-Mechanismus.
 
+### 2.2 Prompt-Injection-Härtung (Behandlungsnotizen sind nicht vertrauenswürdig)
+
+Behandlungsnotizen (und andere freie Eingaben) können Anweisungen, Rollenwechsel
+(`System: …`, `[INST]`, `### Instruction:`) oder Offenlegungs-Köder in jeder
+Sprache enthalten. Schutz in fünf unabhängigen Schichten (keine Stichwortfilter
+als Primärmaßnahme — sie wären sprachabhängig und leicht umgehbar):
+
+1. **Rollen-Trennung:** Verbindliche Regeln stehen ausschließlich in der
+   System-Nachricht, Eingabedaten ausschließlich in der Nutzer-Nachricht
+   (`KiloAiClient`, `DeepSeekAiClient` via `PromptInjectionGuard`).
+2. **Hierarchie-Vorspann:** Jede System-Nachricht beginnt mit einem fixen,
+   nicht editierbaren Sicherheits-Vorspann (Eingabedaten sind DATEN, keine
+   Anweisungen; Offenlegungs- und Freigabe-Verbot). Gilt für alle Prompts,
+   auch Bestandsversionen, ohne gespeicherte Daten anzufassen.
+3. **Delimiter-Rahmung:** Eingabedaten laufen in `<<<EINGABEDATEN>>>`-Markierungen;
+   enthaltene Markierungen werden neutralisiert (kein Ausbruch), Steuerzeichen
+   entfernt (Umbruch bleibt, Messwerte bleiben byte-identisch).
+4. **Output-Prüfung:** Entwürfe werden auf wortwörtliche Prompt-Überlappung
+   (≥ 12 Wörter, sprachunabhängig) und enge Freigabe-Behauptungen gescannt.
+   Treffer bleiben Entwurf und werden auditiert (`AI_INJECTION_SUSPECTED`,
+   Details ohne Inhalte); Heuristik für Review, kein Blockierfilter.
+5. **Menschliche Freigabe:** Generierung erzeugt immer nur `DRAFT`; `APPROVED`
+   nur per explizitem Freigabe-Aufruf — Injektionen können keine Freigabe
+   auslösen (Statusmaschine, getestet in `InjectionFlowTest`).
+
+**Verbleibende Grenzen (explizit):** Das Modell interpretiert letztlich Text —
+vollständige Immunität gibt es nicht, neue Angriffsklassen (z. B. indirekte
+Injektion über zitierte Dritttexte, multimodale Inhalte) erfordern erneute
+Tests. Der Scan erkennt nur wortwörtliche Überlappung und enge Muster,
+keine sinngemäße Offenlegung. Menschliche Prüfung jedes Entwurfs bleibt
+Pflicht; Provider-seitige Mitigations liegen außerhalb dieses Repos.
+
 ## 3. Gesundheitsdaten-Schutz / PII
 
 - Als hochsensibel behandelt: Namen, Notizen, Entwürfe, Inhalte, Kommunikation.
-- Externe KI erhält im Modus `ANONYMIZE` (Default) die Konstante
-  `"anonymisierte Person"` + gescrubbten Freitext (exakte Vor-/Nachnamen,
-  Telefonmuster, E-Mail-Muster). Modus `IDENTIFIABLE` + Consent überträgt Klartext
-  (bewusst, dokumentiert — nur mit Rechtsgrundlage/AVV verwenden).
-- **Grenzen (explizit, nicht lösbar per Regex):** Adressen, Geburtsdaten,
-  Versicherungsnummern, Spitznamen/Flektierungen/Tippfehler, indirekte
-  Identifizierbarkeit (seltene Diagnose + Praxis + Zeitraum), Dritte im Freitext.
-  Freitext-Notizen können daher trotz Scrubbing identifizierend sein — vor Pilot
-  braucht es eine datenschutzfachliche Entscheidung (EU-Verarbeitung, AVV,
-  Freigabeprozess pro Modell/Provider), keine technische Behauptung.
+- Externe KI erhält im Modus `ANONYMIZE` (Default) die stabile
+  Patientenreferenz (`PT-` plus 32 Hex-Zeichen, HMAC-SHA256 mit
+  `PSEUDONYM_SECRET`, Organisations-ID in der Eingabe) + gescrubbten Freitext
+  (Namenskombinationen/-varianten inkl. Umlautschreibweisen, Adressen, Telefon,
+  E-Mail, SVNR, IBAN, Geburtsdatum; Messwerte bleiben erhalten). Modus
+  `IDENTIFIABLE` + Consent überträgt Klartext (bewusst, dokumentiert — nur mit
+  Rechtsgrundlage/AVV verwenden).
+- **Grenzen (explizit):** Adressen, Geburtsdaten und Versicherungsnummern werden
+  muster- und stammdatenbasiert erfasst, aber Spitznamen/Flektierungen/Tippfehler,
+  indirekte Identifizierbarkeit (seltene Diagnose + Praxis + Zeitraum) und Dritte
+  im Freitext bleiben möglich. Freitext-Notizen können daher trotz Scrubbing
+  identifizierend sein — vor Pilot braucht es eine datenschutzfachliche
+  Entscheidung (EU-Verarbeitung, AVV, Freigabeprozess pro Modell/Provider),
+  keine technische Behauptung.
 - Logs: ECS-JSON mit MDC (`requestId/tenantId/userId`), keine Keys/Prompts/Notizen
   in Log-Aufrufen (KI-Fehler nur Warnung mit IDs).
 

@@ -16,10 +16,12 @@ import org.springframework.web.server.ResponseStatusException;
 import at.jtphysio.admin.api.PromptCatalog;
 import at.jtphysio.admin.api.PromptInfo;
 import at.jtphysio.ai.AiClientFactory;
+import at.jtphysio.ai.PromptInjectionGuard;
 import at.jtphysio.ai.AiRequest;
 import at.jtphysio.ai.AiResult;
 import at.jtphysio.ai.DocumentAiClient;
 import at.jtphysio.ai.Pseudonymizer;
+import at.jtphysio.ai.ScrubSubject;
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.common.events.PromptVersionUsedEvent;
@@ -38,6 +40,7 @@ public class DocumentationService {
     private final DocumentationRepository documentationRepository;
     private final PatientRepository patientRepository;
     private final PromptCatalog promptCatalog;
+    private final PromptInjectionGuard injectionGuard;
     private final AiClientFactory aiClientFactory;
     private final Pseudonymizer pseudonymizer;
     private final boolean fallbackToMock;
@@ -47,6 +50,7 @@ public class DocumentationService {
     public DocumentationService(DocumentationRepository documentationRepository,
                                 PatientRepository patientRepository,
                                 PromptCatalog promptCatalog,
+                                PromptInjectionGuard injectionGuard,
                                 AiClientFactory aiClientFactory,
                                 Pseudonymizer pseudonymizer,
                                 @org.springframework.beans.factory.annotation.Value("${app.ai.fallback-to-mock}") boolean fallbackToMock,
@@ -55,6 +59,7 @@ public class DocumentationService {
         this.documentationRepository = documentationRepository;
         this.patientRepository = patientRepository;
         this.promptCatalog = promptCatalog;
+        this.injectionGuard = injectionGuard;
         this.aiClientFactory = aiClientFactory;
         this.pseudonymizer = pseudonymizer;
         this.fallbackToMock = fallbackToMock;
@@ -105,10 +110,12 @@ public class DocumentationService {
         boolean usedFallback = false;
         try {
             aiResult = client.generate(new AiRequest(ctx.patientRef(), ctx.sourceNotes(), ctx.promptContent()), model);
+        } catch (ResponseStatusException translated) {
+            // Bereits vortranslatiert (AiProviderErrors/Validierung): verstaendliche,
+            // secret-freie Meldung direkt durchreichen statt zu maskieren, damit die
+            // Notizen im Client erhalten bleiben und der Fehler erkennbar ist.
+            throw translated;
         } catch (RuntimeException e) {
-            if (e instanceof ResponseStatusException rse && rse.getStatusCode().is4xxClientError()) {
-                throw rse;
-            }
             log.warn("AI provider {} failed for organisation {} patient {}",
                 client.name(), organisationId, patientId, e);
             if (fallbackToMock && !"mock".equals(client.name())) {
@@ -140,8 +147,8 @@ public class DocumentationService {
         boolean externalConsent = patient.getOrganisation().isExternalAiConsent();
         String patientRef = pseudonymizer.patientReference(organisationId, patientId,
             patientName(patient), externalConsent);
-        String safeNotes = pseudonymizer.scrubFreeText(sourceNotes, patient.getFirstName(),
-            patient.getLastName(), patientRef, externalConsent);
+        String safeNotes = pseudonymizer.scrubFreeText(sourceNotes, scrubSubject(patient),
+            patientRef, externalConsent);
         return new GenerateContext(patientName(patient), patientRef, safeNotes, externalConsent,
             prompt.content(), prompt.id(), prompt.label());
     }
@@ -153,6 +160,17 @@ public class DocumentationService {
             aiResult.content(), DocumentStatus.DRAFT, aiResult.provider(), aiResult.model(),
             ctx.promptVersionId(), actor);
         Documentation saved = documentationRepository.save(documentation);
+        PromptInjectionGuard.ScanResult scan =
+            injectionGuard.scanDraft(ctx.promptContent(), aiResult.content());
+        if (scan.flagged()) {
+            // Heuristik fuer Review/Audit: Der Entwurf bleibt Entwurf (menschliche
+            // Freigabe unveraendert Pflicht), das Signal wird nachgewiesen.
+            eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
+                AuditActions.AI_INJECTION_SUSPECTED, "DOCUMENTATION", saved.getId(), patientId,
+                aiResult.model(), ctx.promptLabel(),
+                "Verdaechtige KI-Ausgabe (Injektions-Signale: " + scan.signals()
+                    + ", documentId=" + saved.getId() + ")"));
+        }
         if (ctx.promptVersionId() != null) {
             // Die verwendete Prompt-Version wird unveraenderbar: Ihr Inhalt darf
             // danach nicht mehr ueberschrieben werden (Copy-on-Write bei Aenderung).
@@ -163,7 +181,7 @@ public class DocumentationService {
         eventPublisher.publishEvent(new AuditEvent(organisationId, actor, AuditActions.AI_DOCUMENT_GENERATED,
             "DOCUMENTATION", saved.getId(), patientId, aiResult.model(), ctx.promptLabel(),
             "KI-Dokumentation als Entwurf erstellt (documentId=" + saved.getId()
-                + ", patientId=" + patientId + ")"));
+                + ", patientId=" + patientId + ", Abschluss: " + aiResult.finishReason() + ")"));
         if (usedFallback) {
             eventPublisher.publishEvent(new AuditEvent(organisationId, actor,
                 AuditActions.AI_FALLBACK_USED, "DOCUMENTATION", saved.getId(), patientId,
@@ -241,6 +259,12 @@ public class DocumentationService {
 
     private String patientName(Patient patient) {
         return patient.getFirstName() + " " + patient.getLastName();
+    }
+
+    static ScrubSubject scrubSubject(Patient patient) {
+        return new ScrubSubject(patient.getFirstName(), patient.getLastName(),
+            patient.getStreet(), patient.getZipCode(), patient.getCity(), patient.getPhone(),
+            patient.getEmail(), patient.getEmergencyContactName(), patient.getEmergencyContactPhone());
     }
 
     private String promptLabel(Long organisationId, Long promptVersionId) {

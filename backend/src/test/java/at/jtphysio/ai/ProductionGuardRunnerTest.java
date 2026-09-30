@@ -16,6 +16,7 @@ class ProductionGuardRunnerTest {
 
     private static final String STRONG_JWT = "Zufaelliger-64Byte-Wert-fuer-JWT-Signierung-abc123-XYZ789-00";
     private static final String STRONG_DB = "Zufaelliges-Datenbank-Passwort-99";
+    private static final String STRONG_PSEUDONYM = "Zufaelliger-64Byte-HMAC-Schluessel-abc123-XYZ789-00";
     private static final String HTTPS_ORIGIN = "https://praxis.example.com";
 
     private MockEnvironment productionEnv() {
@@ -24,6 +25,7 @@ class ProductionGuardRunnerTest {
             .withProperty("app.ai.kilo.api-key", "kilo-key-123")
             .withProperty("app.jwt.secret", STRONG_JWT)
             .withProperty("spring.datasource.password", STRONG_DB)
+            .withProperty("app.ai.pseudonymization.secret", STRONG_PSEUDONYM)
             .withProperty("app.cors.allowed-origins", HTTPS_ORIGIN);
     }
 

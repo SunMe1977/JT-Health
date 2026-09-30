@@ -80,6 +80,7 @@ export const uk: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Дані пацієнта видалено',
   'audit.AI_DOCUMENT_GENERATED': 'AI-чернетку створено',
   'audit.AI_FALLBACK_USED': 'Використано резервний AI',
+  'audit.AI_INJECTION_SUSPECTED': 'Підозрілий вивід ШІ',
   'audit.DOCUMENT_APPROVED': 'Затверджено',
   'audit.DOCUMENT_REJECTED': 'Відхилено',
   'audit.COMMUNICATION_GENERATED': 'Інформацію пацієнта створено',
@@ -93,6 +94,8 @@ export const uk: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} видалив(-ла) дані пацієнта #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} створив(-ла) AI-чернетку{patient}',
   'audit.s.AI_FALLBACK_USED': 'Використано резервний AI{patient} (mock замість зовнішнього)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} позначив підозрілий вивід ШІ для документації #{id}{patient} (сигнали ін’єкції, потрібна перевірка)',
   'audit.s.DOCUMENT_APPROVED': '{actor} затвердив(-ла) документацію #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} відхилив(-ла) документацію #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} створив(-ла) інформацію #{id}{patient}',

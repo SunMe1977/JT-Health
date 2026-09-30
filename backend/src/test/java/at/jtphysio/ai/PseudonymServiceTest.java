@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 
 class PseudonymServiceTest {
 
-    private final PseudonymService service = new PseudonymService();
+    private static final String TEST_SECRET = "test-secret-fuer-pseudonym-tests-1234567890";
+
+    private final PseudonymService service = new PseudonymService(TEST_SECRET);
 
     @Test
     void pseudonymIsStablePerPatient() {
@@ -19,9 +21,31 @@ class PseudonymServiceTest {
     }
 
     @Test
-    void pseudonymContainsNoRealName() {
+    void pseudonymDiffersPerOrganisation() {
+        // Mandantentrennung: gleiche Patienten-ID, andere Organisation.
+        assertThat(service.pseudonym(1L, 42L)).isNotEqualTo(service.pseudonym(2L, 42L));
+    }
+
+    @Test
+    void pseudonymDiffersPerSecret() {
+        // Schluesselrotation: neues Secret -> neue Pseudonyme (Bestand bleibt).
+        PseudonymService rotated = new PseudonymService("rotiertes-secret-fuer-tests-1234567890");
+        assertThat(rotated.pseudonym(1L, 42L)).isNotEqualTo(service.pseudonym(1L, 42L));
+        assertThat(rotated.pseudonym(1L, 42L)).isEqualTo(rotated.pseudonym(1L, 42L));
+    }
+
+    @Test
+    void pseudonymIsLongAndSecretProtected() {
         String token = service.pseudonym(1L, 7L);
-        assertThat(token).startsWith("PT-").doesNotContain("Anna").doesNotContain("Mayer");
+        // PT- plus 32 Hex-Zeichen (128 Bit HMAC) statt 8 Zeichen ohne Secret.
+        assertThat(token).matches("PT-[0-9A-F]{32}");
+        assertThat(token).doesNotContain("Anna").doesNotContain("Mayer");
+    }
+
+    @Test
+    void nullIdsFallBackToGenericPlaceholder() {
+        assertThat(service.pseudonym(null, 7L)).isEqualTo(Pseudonymizer.ANONYMOUS_PATIENT);
+        assertThat(service.pseudonym(1L, null)).isEqualTo(Pseudonymizer.ANONYMOUS_PATIENT);
     }
 
     @Test

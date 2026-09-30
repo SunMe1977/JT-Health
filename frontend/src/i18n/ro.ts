@@ -80,6 +80,7 @@ export const ro: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Datele pacientului șterse',
   'audit.AI_DOCUMENT_GENERATED': 'Ciornă AI creată',
   'audit.AI_FALLBACK_USED': 'AI de rezervă utilizat',
+  'audit.AI_INJECTION_SUSPECTED': 'Ieșire AI suspectă',
   'audit.DOCUMENT_APPROVED': 'Aprobat',
   'audit.DOCUMENT_REJECTED': 'Respins',
   'audit.COMMUNICATION_GENERATED': 'Informație pentru pacient creată',
@@ -93,6 +94,8 @@ export const ro: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} a șters datele pacientului #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} a creat ciorna AI{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI de rezervă utilizat{patient} (mock în loc de extern)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} a marcat o ieșire AI suspectă pentru documentația #{id}{patient} (semnale de injecție, necesară revizuirea)',
   'audit.s.DOCUMENT_APPROVED': '{actor} a aprobat documentația #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} a respins documentația #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} a creat informația #{id}{patient}',

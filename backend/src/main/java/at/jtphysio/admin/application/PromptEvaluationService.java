@@ -24,6 +24,7 @@ import at.jtphysio.ai.AiClientFactory;
 import at.jtphysio.ai.AiRequest;
 import at.jtphysio.ai.AiResult;
 import at.jtphysio.ai.DocumentAiClient;
+import at.jtphysio.ai.PromptInjectionGuard;
 import at.jtphysio.common.events.AuditActions;
 import at.jtphysio.common.events.AuditEvent;
 import at.jtphysio.organisation.Organisation;
@@ -58,6 +59,7 @@ public class PromptEvaluationService {
     private final PromptTestCaseRepository testCaseRepository;
     private final PromptVersionRepository promptVersionRepository;
     private final AiClientFactory aiClientFactory;
+    private final PromptInjectionGuard injectionGuard;
     private final OrganisationRepository organisationRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -65,12 +67,14 @@ public class PromptEvaluationService {
                                    PromptTestCaseRepository testCaseRepository,
                                    PromptVersionRepository promptVersionRepository,
                                    AiClientFactory aiClientFactory,
+                                   PromptInjectionGuard injectionGuard,
                                    OrganisationRepository organisationRepository,
                                    ApplicationEventPublisher eventPublisher) {
         this.evaluationRepository = evaluationRepository;
         this.testCaseRepository = testCaseRepository;
         this.promptVersionRepository = promptVersionRepository;
         this.aiClientFactory = aiClientFactory;
+        this.injectionGuard = injectionGuard;
         this.organisationRepository = organisationRepository;
         this.eventPublisher = eventPublisher;
     }
@@ -188,11 +192,16 @@ public class PromptEvaluationService {
             PromptEvaluation evaluation = new PromptEvaluation(version.getId(), testCase.getId(),
                 result.model(), output, status, reviewer);
             evaluation.setOrganisation(organisation);
-            evaluation.setExpectedOutput(testCase.getExpectedOutput());
+            String detailsWithInjection = evalResult.details;
+            PromptInjectionGuard.ScanResult scan =
+                injectionGuard.scanDraft(version.getContent(), output);
+            if (scan.flagged()) {
+                detailsWithInjection += "; Injektions-Signale: " + scan.signals();
+            }
+            evaluation.setEvaluationDetails(detailsWithInjection);
             evaluation.setMissingInputs(joinOrNull(evalResult.missingInputs));
             evaluation.setUnsubstantiatedClaims(joinOrNull(evalResult.unsubstantiatedClaims));
             evaluation.setStructureIssues(joinOrNull(evalResult.structureIssues));
-            evaluation.setEvaluationDetails(evalResult.details);
             if ("FAIL".equals(status)) {
                 carryForwardAcceptance(evaluation);
             }

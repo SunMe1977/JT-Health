@@ -92,9 +92,14 @@ Paketstruktur: `api` (REST) → `application` (Services/Transaktionen) → `doma
 - Externe Aufrufe laufen **außerhalb** der DB-Transaktion (kurze prepare/persist-Tx).
 - Consent: `organisation.external_ai_consent` (Default FALSE). Externer Provider ohne
   Consent → **403** (Dokumentation **und** Kommunikation — kein stiller Mock-Downgrade).
-- Pseudonymisierung (`Pseudonymizer`, Modus `ANONYMIZE`): Patientenreferenz →
-  `"anonymisierte Person"`, Freitext-Scrubbing (exakte Namen, Telefon, E-Mail).
-  **Ausdrücklich KEINE Anonymisierung** (s. Security-Doku §3).
+- Pseudonymisierung (`Pseudonymizer`, Modus `ANONYMIZE`): stabile
+  Patientenreferenz (`PT-` plus 32 Hex-Zeichen, HMAC-SHA256 mit
+  `PSEUDONYM_SECRET`, Organisations-ID in der Eingabe), Freitext-Scrubbing
+  (Namenskombinationen/-varianten inkl. Umlautschreibweisen, Adressen, Telefon,
+  E-Mail, SVNR, IBAN, Geburtsdatum; Messwerte bleiben erhalten).
+  **Ausdrücklich KEINE Anonymisierung** (s. Security-Doku §3):
+  Best-Effort-Pseudonymisierung, mit DB-Zugriff re-identifizierbar.
+  Rotation per Secret-Wechsel (Bestand bleibt unverändert).
 - Fallback: `AI_FALLBACK_TO_MOCK`, Default **false**. `true` nur explizit (Demo-Profil,
   Tests). Bei Ausfall ohne Fallback → 502 (sichtbar statt stiller Mock-Entwürfe).
   Fallback-Einsatz ist in Daten (`ai_provider=mock`) + Audit (`AI_FALLBACK_USED`)

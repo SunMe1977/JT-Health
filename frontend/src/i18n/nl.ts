@@ -80,6 +80,7 @@ export const nl: Record<string, string> = {
   'audit.PATIENT_PURGED': 'Patiëntgegevens gewist',
   'audit.AI_DOCUMENT_GENERATED': 'AI-concept aangemaakt',
   'audit.AI_FALLBACK_USED': 'AI-fallback gebruikt',
+  'audit.AI_INJECTION_SUSPECTED': 'Verdachte AI-uitvoer',
   'audit.DOCUMENT_APPROVED': 'Goedgekeurd',
   'audit.DOCUMENT_REJECTED': 'Afgewezen',
   'audit.COMMUNICATION_GENERATED': 'Patiëntinformatie aangemaakt',
@@ -93,6 +94,8 @@ export const nl: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} heeft gegevens van patiënt #{id} gewist',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} heeft AI-concept aangemaakt{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI-fallback gebruikt{patient} (mock in plaats van extern)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} heeft verdachte AI-uitvoer gemarkeerd voor documentatie #{id}{patient} (injectiesignalen, beoordeling vereist)',
   'audit.s.DOCUMENT_APPROVED': '{actor} heeft documentatie #{id}{patient} goedgekeurd',
   'audit.s.DOCUMENT_REJECTED': '{actor} heeft documentatie #{id}{patient} afgewezen',
   'audit.s.COMMUNICATION_GENERATED': '{actor} heeft informatie #{id}{patient} aangemaakt',

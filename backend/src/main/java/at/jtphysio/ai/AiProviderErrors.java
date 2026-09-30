@@ -47,7 +47,25 @@ public final class AiProviderErrors {
     static boolean isTransient(RuntimeException e) {
         return e instanceof ResourceAccessException
             || e instanceof HttpServerErrorException
-            || e instanceof HttpClientErrorException.TooManyRequests;
+            || e instanceof HttpClientErrorException.TooManyRequests
+            || hasNetworkCause(e);
+    }
+
+    /**
+     * Netzfehler, die RestClient nicht als ResourceAccessException verpackt
+     * (z. B. Timeout beim Lesen des Antwort-Bodys kommt als schlichtes
+     * RestClientException mit SocketTimeoutException in der Cause-Kette).
+     */
+    static boolean hasNetworkCause(RuntimeException e) {
+        Throwable cause = e;
+        while (cause != null) {
+            if (cause instanceof java.net.SocketTimeoutException
+                || cause instanceof java.net.ConnectException) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     static ResponseStatusException translate(RuntimeException e, String provider) {
@@ -78,7 +96,7 @@ public final class AiProviderErrors {
                     "KI-Anbieter meldet einen Fehler. Bitte später erneut versuchen.");
             }
         }
-        if (e instanceof ResourceAccessException) {
+        if (e instanceof ResourceAccessException || hasNetworkCause(e)) {
             return new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
                 "KI-Anbieter antwortet nicht (Timeout). Bitte erneut versuchen.");
         }

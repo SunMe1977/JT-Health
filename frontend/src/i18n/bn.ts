@@ -80,6 +80,7 @@ export const bn: Record<string, string> = {
   'audit.PATIENT_PURGED': 'রোগীর ডেটা মুছে ফেলা হয়েছে',
   'audit.AI_DOCUMENT_GENERATED': 'AI খসড়া তৈরি হয়েছে',
   'audit.AI_FALLBACK_USED': 'AI ফলব্যাক ব্যবহৃত',
+  'audit.AI_INJECTION_SUSPECTED': 'সন্দেহজনক AI আউটপুট',
   'audit.DOCUMENT_APPROVED': 'অনুমোদিত',
   'audit.DOCUMENT_REJECTED': 'প্রত্যাখ্যাত',
   'audit.COMMUNICATION_GENERATED': 'রোগীর তথ্য তৈরি হয়েছে',
@@ -93,6 +94,8 @@ export const bn: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} রোগী #{id}-এর ডেটা মুছেছেন',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} AI খসড়া তৈরি করেছেন{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI ফলব্যাক ব্যবহৃত{patient} (বহিরাগত প্রদানকারীর বদলে মক)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} ডকুমেন্টেশন #{id}{patient}-এর জন্য সন্দেহজনক AI আউটপুট চিহ্নিত করেছেন (ইনজেকশন সংকেত, পর্যালোচনা প্রয়োজন)',
   'audit.s.DOCUMENT_APPROVED': '{actor} ডকুমেন্ট #{id} অনুমোদন করেছেন{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} ডকুমেন্ট #{id} প্রত্যাখ্যান করেছেন{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} রোগীর তথ্য #{id} তৈরি করেছেন{patient}',

@@ -80,6 +80,7 @@ export const te: Record<string, string> = {
   'audit.PATIENT_PURGED': 'రోగి డేటా తొలగించబడింది',
   'audit.AI_DOCUMENT_GENERATED': 'AI డ్రాఫ్ట్ సృష్టించబడింది',
   'audit.AI_FALLBACK_USED': 'AI ఫాల్‌బ్యాక్ ఉపయోగించబడింది',
+  'audit.AI_INJECTION_SUSPECTED': 'అనుమానాస్పద AI అవుట్‌పుట్',
   'audit.DOCUMENT_APPROVED': 'ఆమోదించబడింది',
   'audit.DOCUMENT_REJECTED': 'తిరస్కరించబడింది',
   'audit.COMMUNICATION_GENERATED': 'రోగి సమాచారం సృష్టించబడింది',
@@ -93,6 +94,8 @@ export const te: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} రోగి #{id} డేటాను తొలగించారు',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} AI డ్రాఫ్ట్‌ను సృష్టించారు{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI ఫాల్‌బ్యాక్ ఉపయోగించబడింది{patient} (బాహ్యానికి బదులు mock)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} డాక్యుమెంటేషన్ #{id}{patient} కోసం అనుమానాస్పద AI అవుట్‌పుట్‌ను గుర్తించారు (ఇంజెక్షన్ సంకేతాలు, సమీక్ష అవసరం)',
   'audit.s.DOCUMENT_APPROVED': '{actor} పత్రం #{id}{patient}ను ఆమోదించారు',
   'audit.s.DOCUMENT_REJECTED': '{actor} పత్రం #{id}{patient}ను తిరస్కరించారు',
   'audit.s.COMMUNICATION_GENERATED': '{actor} సమాచారం #{id}{patient}ను సృష్టించారు',

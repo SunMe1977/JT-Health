@@ -80,6 +80,7 @@ export const ar: Record<string, string> = {
   'audit.PATIENT_PURGED': 'تم حذف بيانات المريض',
   'audit.AI_DOCUMENT_GENERATED': 'تم إنشاء مسودة ذكاء اصطناعي',
   'audit.AI_FALLBACK_USED': 'تم استخدام البديل الذكي',
+  'audit.AI_INJECTION_SUSPECTED': 'مخرجات ذكاء اصطناعي مشبوهة',
   'audit.DOCUMENT_APPROVED': 'تمت الموافقة',
   'audit.DOCUMENT_REJECTED': 'تم الرفض',
   'audit.COMMUNICATION_GENERATED': 'تم إنشاء معلومات المريض',
@@ -93,6 +94,8 @@ export const ar: Record<string, string> = {
   'audit.s.PATIENT_PURGED': 'حذف {actor} بيانات المريض #{id}',
   'audit.s.AI_DOCUMENT_GENERATED': 'أنشأ {actor} مسودة ذكاء اصطناعي{patient}',
   'audit.s.AI_FALLBACK_USED': 'تم استخدام البديل{patient} (محاكاة بدلاً من المزود الخارجي)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} أبلغ عن مخرجات ذكاء اصطناعي مشبوهة للتوثيق #{id}{patient} (إشارات حقن، يلزم المراجعة)',
   'audit.s.DOCUMENT_APPROVED': 'وافق {actor} على المستند #{id}{patient}',
   'audit.s.DOCUMENT_REJECTED': 'رفض {actor} المستند #{id}{patient}',
   'audit.s.COMMUNICATION_GENERATED': 'أنشأ {actor} معلومات المريض #{id}{patient}',

@@ -80,6 +80,7 @@ export const ta: Record<string, string> = {
   'audit.PATIENT_PURGED': 'நோயாளி தரவு நீக்கப்பட்டது',
   'audit.AI_DOCUMENT_GENERATED': 'AI வரைவு உருவாக்கப்பட்டது',
   'audit.AI_FALLBACK_USED': 'AI பின்னடைவு பயன்படுத்தப்பட்டது',
+  'audit.AI_INJECTION_SUSPECTED': 'சந்தேகத்திற்குரிய AI வெளியீடு',
   'audit.DOCUMENT_APPROVED': 'அங்கீகரிக்கப்பட்டது',
   'audit.DOCUMENT_REJECTED': 'நிராகரிக்கப்பட்டது',
   'audit.COMMUNICATION_GENERATED': 'நோயாளி தகவல் உருவாக்கப்பட்டது',
@@ -93,6 +94,8 @@ export const ta: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor} நோயாளி #{id} தரவை நீக்கினார்',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor} AI வரைவை உருவாக்கினார்{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI பின்னடைவு பயன்படுத்தப்பட்டது{patient} (வெளி என்பதற்கு பதில் mock)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor} ஆவணப்படுத்தல் #{id}{patient} க்கான சந்தேகத்திற்குரிய AI வெளியீட்டைக் குறித்தார் (உட்செலுத்துதல் சமிக்ஞைகள், மதிப்பாய்வு தேவை)',
   'audit.s.DOCUMENT_APPROVED': '{actor} ஆவணம் #{id}{patient}ஐ அங்கீகரித்தார்',
   'audit.s.DOCUMENT_REJECTED': '{actor} ஆவணம் #{id}{patient}ஐ நிராகரித்தார்',
   'audit.s.COMMUNICATION_GENERATED': '{actor} தகவல் #{id}{patient}ஐ உருவாக்கினார்',

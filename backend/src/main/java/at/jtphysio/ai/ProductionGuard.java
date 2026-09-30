@@ -13,8 +13,9 @@ import org.springframework.stereotype.Component;
  *
  * <p>In Produktion scheitert der Start mit einer verstaendlichen Meldung bei:
  * Demo-/Test-Profil, Mock-Provider, fehlendem API-Key zum aktiven Provider,
- * Demo-/Platzhalter-Secrets (JWT, DB-Passwort, Bootstrap-Passwort) sowie
- * ungeeigneten CORS-Origins (leer, Wildcard, http oder localhost).
+ * Demo-/Platzhalter-Secrets (JWT, DB-Passwort, Bootstrap-Passwort,
+ * Pseudonym-Secret) sowie ungeeigneten CORS-Origins (leer, Wildcard, http
+ * oder localhost).
  *
  * <p>Reine Prueflogik ohne Spring-Abhaengigkeiten, damit jede Konfiguration
  * direkt per Unit-Test abdeckbar ist (siehe ProductionGuardTest).
@@ -25,6 +26,7 @@ public class ProductionGuard {
     static final int JWT_MIN_BYTES = 32;
     static final int DB_PASSWORD_MIN_LENGTH = 12;
     static final int BOOTSTRAP_PASSWORD_MIN_LENGTH = 8;
+    static final int PSEUDONYM_MIN_LENGTH = 32;
 
     /**
      * Platzhalter-Marker aus .env.example / secrets-template.yaml (klein
@@ -49,7 +51,7 @@ public class ProductionGuard {
     public record Config(boolean productionMode, boolean demoProfile, boolean testProfile,
                          String provider, String kiloApiKey, String deepseekApiKey,
                          String jwtSecret, String dbPassword, String bootstrapPassword,
-                         String corsOrigins) {
+                         String pseudonymSecret, String corsOrigins) {
     }
 
     /**
@@ -81,6 +83,10 @@ public class ProductionGuard {
                 "BOOTSTRAP_ADMIN_PASSWORD stark und einmalig waehlen (mindestens "
                     + BOOTSTRAP_PASSWORD_MIN_LENGTH + " Zeichen).");
         }
+        validateSecret("PSEUDONYM_SECRET", config.pseudonymSecret(), PSEUDONYM_MIN_LENGTH, violations,
+            "PSEUDONYM_SECRET stark und einmalig setzen (mindestens " + PSEUDONYM_MIN_LENGTH
+                + " Zeichen, z. B. openssl rand -hex 32) - sonst sind Patienten-Pseudonyme"
+                + " nicht geheimnisgeschuetzt.");
         validateCorsOrigins(config.corsOrigins(), violations);
         return violations;
     }

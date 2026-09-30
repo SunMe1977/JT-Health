@@ -108,8 +108,8 @@ public class PatientCommunicationService {
         boolean externalConsent = patient.getOrganisation().isExternalAiConsent();
         String patientRef = pseudonymizer.patientReference(organisationId, patientId,
             patientName(patient), externalConsent);
-        String safeContent = pseudonymizer.scrubFreeText(content, patient.getFirstName(),
-            patient.getLastName(), patientRef, externalConsent);
+        String safeContent = pseudonymizer.scrubFreeText(content,
+            DocumentationService.scrubSubject(patient), patientRef, externalConsent);
         return new CommGenerateContext(patientRef, safeContent, externalConsent);
     }
 

@@ -18,13 +18,14 @@ class ProductionGuardTest {
     private static final String STRONG_JWT = "Zufaelliger-64Byte-Wert-fuer-JWT-Signierung-abc123-XYZ789-00";
     private static final String STRONG_DB = "Zufaelliges-Datenbank-Passwort-99";
     private static final String STRONG_BOOTSTRAP = "Einmaliges-Admin-Passwort-7";
+    private static final String STRONG_PSEUDONYM = "Zufaelliger-64Byte-HMAC-Schluessel-abc123-XYZ789-00";
     private static final String HTTPS_ORIGIN = "https://praxis.example.com";
 
     private final ProductionGuard guard = new ProductionGuard();
 
     private ProductionGuard.Config cleanProduction() {
         return new ProductionGuard.Config(true, false, false, "kilo", "kilo-key-123", "",
-            STRONG_JWT, STRONG_DB, "", HTTPS_ORIGIN);
+            STRONG_JWT, STRONG_DB, "", STRONG_PSEUDONYM, HTTPS_ORIGIN);
     }
 
     private ProductionGuard.Config with(ProductionGuard.Config base, String field, Object value) {
@@ -38,6 +39,7 @@ class ProductionGuardTest {
             field.equals("jwtSecret") ? (String) value : base.jwtSecret(),
             field.equals("dbPassword") ? (String) value : base.dbPassword(),
             field.equals("bootstrapPassword") ? (String) value : base.bootstrapPassword(),
+            field.equals("pseudonymSecret") ? (String) value : base.pseudonymSecret(),
             field.equals("corsOrigins") ? (String) value : base.corsOrigins());
     }
 
@@ -56,7 +58,7 @@ class ProductionGuardTest {
     @Test
     void developmentModeIgnoresEverything() {
         ProductionGuard.Config worst = new ProductionGuard.Config(false, true, false, "mock", "", "",
-            "", "", "", "http://localhost:5173");
+            "", "", "", "", "http://localhost:5173");
         assertThat(guard.validate(worst)).isEmpty();
     }
 
@@ -157,13 +159,24 @@ class ProductionGuardTest {
     }
 
     @Test
+    void weakPseudonymSecretsAreRejectedInProduction() {
+        assertThat(guard.validate(with(cleanProduction(), "pseudonymSecret", "")))
+            .anyMatch(v -> v.contains("PSEUDONYM_SECRET"));
+        assertThat(guard.validate(with(cleanProduction(), "pseudonymSecret", "zu-kurz")))
+            .anyMatch(v -> v.contains("PSEUDONYM_SECRET"));
+        assertThat(guard.validate(with(cleanProduction(), "pseudonymSecret",
+            "CHANGEME-pseudonym-secret-fuer-tests-1234567890")))
+            .anyMatch(v -> v.contains("PSEUDONYM_SECRET"));
+    }
+
+    @Test
     void violationsAreAggregatedNotShortCircuited() {
         ProductionGuard.Config worst = new ProductionGuard.Config(true, true, false, "mock", "", "",
-            "", "", "", "");
+            "", "", "", "", "");
         List<String> violations = guard.validate(worst);
-        assertThat(violations).hasSize(5);
+        assertThat(violations).hasSize(6);
         String joined = String.join(" ", violations);
         assertThat(joined).contains("demo").contains("mock").contains("JWT_SECRET")
-            .contains("DB_PASSWORD").contains("CORS");
+            .contains("DB_PASSWORD").contains("PSEUDONYM_SECRET").contains("CORS");
     }
 }

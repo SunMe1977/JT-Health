@@ -37,6 +37,7 @@ public final class AuditActions {
     public static final String USER_PASSWORD_CHANGED = "USER_PASSWORD_CHANGED";
     public static final String USER_PASSWORD_RESET = "USER_PASSWORD_RESET";
     public static final String PROMPT_UPDATED = "PROMPT_UPDATED";
+    public static final String AI_INJECTION_SUSPECTED = "AI_INJECTION_SUSPECTED";
     public static final String PROMPT_OPTIMIZED = "PROMPT_OPTIMIZED";
     public static final String PROMPT_CREATED = "PROMPT_CREATED";
     public static final String AI_MODEL_CHANGED = "AI_MODEL_CHANGED";

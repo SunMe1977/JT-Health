@@ -28,7 +28,7 @@ public class MockAiClient implements DocumentAiClient {
             content = buildStructuredContent(patientRef, sourceNotes);
         }
 
-        return new AiResult(name(), "mock-doc", content);
+        return new AiResult(name(), "mock-doc", content, "stop");
     }
 
     private String buildEmptyNotesContent(String patientRef) {

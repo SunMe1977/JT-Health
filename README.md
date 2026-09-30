@@ -110,8 +110,9 @@ tolerant — Demo und lokale Entwicklung funktionieren unverändert.
 
 ```bash
 # Compose-Produktion (Overlay erzwingt postgres-Profil, Guard und https-CORS):
-# .env mit DB_PASSWORD, JWT_SECRET (>=32 Zeichen), AI_PROVIDER=kilo|deepseek
-# plus Key, CORS_ALLOWED_ORIGINS=https://<eigene-domain>, BOOTSTRAP_ADMIN_PASSWORD
+# .env mit DB_PASSWORD, JWT_SECRET (>=32 Zeichen), PSEUDONYM_SECRET (>=32 Zeichen),
+# AI_PROVIDER=kilo|deepseek plus Key, CORS_ALLOWED_ORIGINS=https://<eigene-domain>,
+# BOOTSTRAP_ADMIN_PASSWORD
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 # Logs bei Abbruch: docker compose logs backend | grep "Produktions-Start"
 ```

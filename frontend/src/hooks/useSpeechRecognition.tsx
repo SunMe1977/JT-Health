@@ -1,5 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+type SpeechRecognitionResultItem = {
+  transcript: string
+}
+
+type SpeechRecognitionResult = {
+  isFinal: boolean
+  0: SpeechRecognitionResultItem
+}
+
+type SpeechRecognitionResultList = {
+  length: number
+  [index: number]: SpeechRecognitionResult
+}
+
+type SpeechRecognitionEvent = {
+  results: SpeechRecognitionResultList
+  resultIndex: number
+}
+
+type SpeechRecognitionErrorEvent = {
+  error: string
+}
+
 type SpeechRecognition = {
   continuous: boolean
   interimResults: boolean
@@ -7,9 +30,10 @@ type SpeechRecognition = {
   start: () => void
   stop: () => void
   abort: () => void
-  onresult: ((event: { results: SpeechRecognitionResultList }) => void) | null
-  onerror: ((event: { error: string }) => void) | null
+  onresult: ((event: SpeechRecognitionEvent) => void) | null
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null
   onend: (() => void) | null
+  onstart: (() => void) | null
 }
 
 type UseSpeechRecognitionOptions = {
@@ -28,12 +52,25 @@ declare global {
 }
 
 export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) {
-  const { lang = 'de-DE', continuous = false, interimResults = true, onResult, onError } = options
+  const { lang = 'de-DE', continuous = false, interimResults = true } = options
 
   const [isListening, setIsListening] = useState(false)
   const [isSupported, setIsSupported] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const recognitionRef = useRef<SpeechRecognition | null>(null)
   const finalTranscriptRef = useRef('')
+  const listeningRef = useRef(false)
+
+  // Callbacks als Refs nachziehen, damit der Effect unten stabil bleibt:
+  // Inline-Closures aendern pro Render ihre Identitaet — wuerden sie als
+  // Effect-Abhaengigkeiten dienen, braeche jeder Render (auch onChange aus
+  // einem Teilergebnis) die laufende Erkennung per abort() sofort wieder ab.
+  const onResultRef = useRef(options.onResult)
+  const onErrorRef = useRef(options.onError)
+  useEffect(() => {
+    onResultRef.current = options.onResult
+    onErrorRef.current = options.onError
+  })
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
@@ -42,6 +79,7 @@ export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) 
       return
     }
     setIsSupported(true)
+    finalTranscriptRef.current = ''
 
     const recognition = new SpeechRecognition()
     recognition.continuous = continuous
@@ -49,65 +87,109 @@ export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) 
     recognition.lang = lang
 
     recognition.onresult = (event) => {
+      // Nur neue Ergebnisse ab resultIndex verarbeiten — die Liste enthaelt
+      // sonst bei jedem Event alle bisherigen Treffer erneut (Text-Dopplung).
       let interimTranscript = ''
-      for (let i = event.results.length - 1; i >= 0; i--) {
+      let hasFinal = false
+      const startIndex = event.resultIndex ?? 0
+      for (let i = startIndex; i < event.results.length; i++) {
         const result = event.results[i]
+        const transcript = result[0]?.transcript ?? ''
         if (result.isFinal) {
-          finalTranscriptRef.current += result[0].transcript
+          finalTranscriptRef.current += transcript
+          hasFinal = true
         } else {
-          interimTranscript += result[0].transcript
+          interimTranscript += transcript
         }
       }
-      const fullTranscript = finalTranscriptRef.current + interimTranscript
-      onResult?.(fullTranscript, false)
+      onResultRef.current?.(finalTranscriptRef.current + interimTranscript, hasFinal)
     }
 
     recognition.onerror = (event) => {
-      onError?.(event.error)
-      if (event.error !== 'no-speech' && event.error !== 'aborted') {
-        setIsListening(false)
-        finalTranscriptRef.current = ''
-      }
+      const code = event.error ?? 'unknown'
+      onErrorRef.current?.(code)
+      // Voruebergehend/benutzerseitig: kein Fehlerstatus, weiter geht's.
+      if (code === 'no-speech' || code === 'aborted') return
+      setError(code)
+      listeningRef.current = false
+      setIsListening(false)
+      finalTranscriptRef.current = ''
     }
 
     recognition.onend = () => {
+      listeningRef.current = false
       setIsListening(false)
-      if (!continuous) {
-        finalTranscriptRef.current = ''
-      }
+    }
+
+    recognition.onstart = () => {
+      listeningRef.current = true
+      setIsListening(true)
+      setError(null)
     }
 
     recognitionRef.current = recognition
 
     return () => {
-      recognition.abort()
+      recognitionRef.current = null
+      try {
+        recognition.abort()
+      } catch {
+        // Bereits beendet — nichts zu tun.
+      }
     }
-  }, [lang, continuous, interimResults, onResult, onError])
+  }, [lang, continuous, interimResults])
 
   const start = useCallback(() => {
-    if (!recognitionRef.current || isListening) return
+    const recognition = recognitionRef.current
+    if (!recognition || listeningRef.current) return
     try {
-      if (!continuous) {
-        finalTranscriptRef.current = ''
-      }
-      recognitionRef.current.start()
+      // Jede Sitzung beginnt mit leerem Transkript (kein Ueberlauf aus
+      // frueheren Sitzungen bei continuous=true).
+      finalTranscriptRef.current = ''
+      setError(null)
+      recognition.start()
+      // onstart bestaetigt; optimistisch schon hier fuer sofortiges Feedback.
+      listeningRef.current = true
       setIsListening(true)
     } catch {
+      listeningRef.current = false
       setIsListening(false)
     }
-  }, [isListening, continuous])
+  }, [])
 
   const stop = useCallback(() => {
-    if (!recognitionRef.current || !isListening) return
-    recognitionRef.current.stop()
-  }, [isListening])
+    const recognition = recognitionRef.current
+    if (!recognition) return
+    try {
+      recognition.stop()
+    } catch {
+      // War nicht aktiv — nichts zu tun.
+    }
+    listeningRef.current = false
+    setIsListening(false)
+  }, [])
+
+  const toggle = useCallback(() => {
+    if (listeningRef.current) {
+      stop()
+    } else {
+      start()
+    }
+  }, [start, stop])
 
   const abort = useCallback(() => {
-    if (!recognitionRef.current) return
-    recognitionRef.current.abort()
+    const recognition = recognitionRef.current
+    if (recognition) {
+      try {
+        recognition.abort()
+      } catch {
+        // Bereits beendet — nichts zu tun.
+      }
+    }
+    listeningRef.current = false
     setIsListening(false)
     finalTranscriptRef.current = ''
   }, [])
 
-  return { isListening, isSupported, start, stop, abort }
+  return { isListening, isSupported, error, start, stop, toggle, abort }
 }

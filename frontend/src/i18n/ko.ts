@@ -80,6 +80,7 @@ export const ko: Record<string, string> = {
   'audit.PATIENT_PURGED': '환자 데이터 삭제됨',
   'audit.AI_DOCUMENT_GENERATED': 'AI 초안 생성됨',
   'audit.AI_FALLBACK_USED': 'AI 대체 사용됨',
+  'audit.AI_INJECTION_SUSPECTED': '의심스러운 AI 출력',
   'audit.DOCUMENT_APPROVED': '승인됨',
   'audit.DOCUMENT_REJECTED': '거부됨',
   'audit.COMMUNICATION_GENERATED': '환자 정보 생성됨',
@@ -93,6 +94,8 @@ export const ko: Record<string, string> = {
   'audit.s.PATIENT_PURGED': '{actor}님이 환자 #{id} 데이터 삭제함',
   'audit.s.AI_DOCUMENT_GENERATED': '{actor}님이 AI 초안 생성함{patient}',
   'audit.s.AI_FALLBACK_USED': 'AI 대체 사용됨{patient} (외부 대신 mock)',
+  'audit.s.AI_INJECTION_SUSPECTED':
+    '{actor}님이 문서 #{id}{patient}의 의심스러운 AI 출력을 표시했습니다(인젝션 신호, 검토 필요)',
   'audit.s.DOCUMENT_APPROVED': '{actor}님이 문서 #{id}{patient} 승인함',
   'audit.s.DOCUMENT_REJECTED': '{actor}님이 문서 #{id}{patient} 거부함',
   'audit.s.COMMUNICATION_GENERATED': '{actor}님이 정보 #{id}{patient} 생성함',
