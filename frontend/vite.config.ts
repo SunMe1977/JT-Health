@@ -59,6 +59,11 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
+        '/healthz': {
+          target: apiTarget,
+          changeOrigin: true,
+          rewrite: () => '/actuator/health',
+        },
         '/api': { target: apiTarget, changeOrigin: true },
         '/actuator': { target: apiTarget, changeOrigin: true },
       },
