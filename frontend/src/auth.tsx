@@ -9,13 +9,15 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { api, onUnauthenticated } from './api'
 import { t } from './i18n'
 import type { LoginResponse } from './types'
+import { serverDrafts } from './serverDrafts'
+import { hasPermission } from './rolePermissions'
 
 interface AuthContextValue {
   user: LoginResponse | null
   checking: boolean
   loggingOut: boolean
   logoutError: string | null
-  login: (login: LoginResponse) => void
+  login: (login: LoginResponse) => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -24,7 +26,7 @@ const AuthContext = createContext<AuthContextValue>({
   checking: true,
   loggingOut: false,
   logoutError: null,
-  login: () => undefined,
+  login: async () => undefined,
   logout: async () => undefined,
 })
 
@@ -36,13 +38,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [checking, setChecking] = useState(true)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
+  const [draftStatus, setDraftStatus] = useState(serverDrafts.status)
+  useEffect(() => serverDrafts.subscribe(() => setDraftStatus(serverDrafts.status())), [])
+  useEffect(() => {
+    if (!PILOT_MODE || (!draftStatus.pending && !draftStatus.failure)) return
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [draftStatus])
 
   useEffect(() => {
     const epoch = authEpoch.current
     let mounted = true
     api
       .me()
-      .then((current) => {
+      .then(async (current) => {
+        if (!mounted || epoch !== authEpoch.current) return
+        if (PILOT_MODE && hasPermission(current, 'PATIENT_READ')) await serverDrafts.initialize()
         if (!mounted || epoch !== authEpoch.current) return
         unlockDraftStorage(current)
         purgeExpiredDrafts()
@@ -109,9 +124,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user])
 
-  const login = (loginResponse: LoginResponse) => {
+  const login = async (loginResponse: LoginResponse) => {
     setLogoutError(null)
     authEpoch.current++
+    const epoch = authEpoch.current
+    if (PILOT_MODE && hasPermission(loginResponse, 'PATIENT_READ')) await serverDrafts.initialize()
+    if (epoch !== authEpoch.current) throw new Error('Sitzung wurde beendet')
     unlockDraftStorage(loginResponse)
     purgeExpiredDrafts()
     setUser(loginResponse)
@@ -135,6 +153,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider value={{ user, checking, loggingOut, logoutError, login, logout }}>
+      {PILOT_MODE && user && (draftStatus.pending > 0 || draftStatus.failure) && (
+        <div role="status" className="hint-bar">
+          {draftStatus.failure
+            ? 'Ein Entwurf konnte nicht auf dem Server gespeichert werden. Fenster offen lassen und die betroffene Eingabe erneut speichern; bei einem Konflikt die eigene Fassung sichern.'
+            : 'Private Entwürfe werden auf dem Server gespeichert …'}
+        </div>
+      )}
       {idleWarning && user && (
         <div
           role="alert"
@@ -143,7 +168,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         >
           <p>
             Die Sitzung wird wegen Inaktivität in weniger als einer Minute gesperrt. Ungespeicherte lokale
-            Entwürfe werden dabei gelöscht.
+            Entwürfe im Browser werden dabei entfernt. Bereits auf dem Server gespeicherte private Entwürfe
+            bleiben höchstens 24 Stunden verfügbar.
           </p>
           <button onClick={() => continueSession.current()}>Weiterarbeiten</button>
         </div>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build immutable images from a clean commit; operate only the isolated pilot project."""
-import argparse, json, os, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +19,12 @@ def read_env(path):
         if not line or line.startswith('#'): continue
         key, sep, value = line.partition('=')
         if not sep or not re.fullmatch(r'[A-Z][A-Z0-9_]*', key): raise ValueError('Invalid env file')
-        result[key] = value.strip().strip('"').strip("'")
+        if key in result: raise ValueError('Duplicate env field: ' + key)
+        value = value.strip()
+        if value.startswith(('"', "'")):
+            if len(value) < 2 or value[-1] != value[0]: raise ValueError('Unclosed quoted env field: ' + key)
+            value = value[1:-1]
+        result[key] = value
     return result
 
 def build():
@@ -79,11 +84,14 @@ def main():
     if args.action == 'status': run(compose + ['ps'],env=env)
     elif args.action == 'backup': run(['bash','scripts/backup.sh',str(ROOT/'.pilot/backups')],env=env)
     elif args.action == 'restore-check':
+        started = time.monotonic()
         dump = args.dump or max((ROOT/'.pilot/backups').glob('jthealth-*.dump.enc'), key=lambda p:p.stat().st_mtime, default=None)
         if dump is None: raise ValueError('No encrypted backup available')
         run(['bash','scripts/restore.sh',str(dump.resolve())],env=env)
         (ROOT/'.pilot/last-restore-check').touch()
+        (ROOT/'.pilot/last-restore-report.json').write_text(json.dumps({'completed_at':time.time(), 'duration_seconds':round(time.monotonic()-started,2), 'scope':'scratch database restore; full replacement-server rehearsal still required'})+'\n')
     elif args.action == 'deploy':
+        run([sys.executable,'scripts/pilot-preflight.py','--env-file',str(args.env_file.resolve())])
         if not env.get('PUBLIC_BASE_URL','').startswith('https://'): raise ValueError('HTTPS pilot address required')
         # Preserve evidence before changing running containers. Never roll back a migrated DB implicitly.
         # Fixed docker/compose executable and subcommand, absolute path in a separate argv; no shell evaluation.

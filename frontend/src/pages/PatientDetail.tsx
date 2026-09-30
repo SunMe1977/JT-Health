@@ -68,6 +68,8 @@ export default function PatientDetail() {
 }
 
 function PatientWorkspace() {
+  const [exporting, setExporting] = useState(false)
+  const [contactVersion, setContactVersion] = useState(0)
   const { id } = useParams()
   const patientId = Number(id)
   const { user } = useAuth()
@@ -333,7 +335,7 @@ function PatientWorkspace() {
           ? lastAttempt.key
           : newIdempotencyKey()
       const attempt = { key, payload, savedAt: Date.now() }
-      writeGeneration(recoveryKey, attempt)
+      await writeGeneration(recoveryKey, attempt)
       setLastAttempt(attempt)
       const submittedRevision = sourceRevision.current
       const submittedStorage = draftStorage.getItem(
@@ -348,7 +350,7 @@ function PatientWorkspace() {
         key,
       )
       if (!alive.current) return
-      if (readGeneration(recoveryKey)?.key === key) writeGeneration(recoveryKey, null)
+      if (readGeneration(recoveryKey)?.key === key) await writeGeneration(recoveryKey, null)
       setLastAttempt(null)
       setRecoveryStatus('')
       setActiveDoc(doc)
@@ -556,6 +558,7 @@ function PatientWorkspace() {
       emergencyContactName: detail.emergencyContactName,
       emergencyContactPhone: detail.emergencyContactPhone,
     })
+    setContactVersion(detail.contactVersion ?? 0)
     setEditingContact(true)
   }
 
@@ -568,7 +571,7 @@ function PatientWorkspace() {
     setContactBusy(true)
     setActionError(null)
     try {
-      await api.updatePatient(patientId, contactDraft)
+      await api.updatePatient(patientId, contactDraft, contactVersion)
       const fresh = await api.patient(patientId)
       setDetail(fresh)
       setEditingContact(false)
@@ -722,6 +725,36 @@ function PatientWorkspace() {
       </div>
 
       {/* Dominant attention: what matters right now */}
+      {user?.role === 'ADMIN' &&
+        ['PATIENT_READ', 'NOTE_READ', 'DOCUMENT_READ', 'APPOINTMENT_READ', 'COMMUNICATION_READ'].every(
+          (permission) => hasPermission(user, permission),
+        ) && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={exporting}
+            onClick={async () => {
+              setExporting(true)
+              try {
+                const data = await api.exportPatient(patientId)
+                const url = URL.createObjectURL(
+                  new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+                )
+                const link = document.createElement('a')
+                link.href = url
+                link.download = `patient-${patientId}.json`
+                link.click()
+                setTimeout(() => URL.revokeObjectURL(url), 1000)
+              } catch (error) {
+                setActionError(messageOf(error, 'Export fehlgeschlagen'))
+              } finally {
+                setExporting(false)
+              }
+            }}
+          >
+            {exporting ? 'Export wird erstellt …' : 'Patientenakte als JSON exportieren'}
+          </button>
+        )}
       {drafts.length > 0 ? (
         <div className="p360-attention p360-attention-warn" role="status">
           <Icon name="approval" size={22} />
@@ -1172,7 +1205,21 @@ function PatientWorkspace() {
                   onChange={setNotesInput}
                   aria-label={t('p360.docs.input')}
                 />
-                <p role="status">{t(sourceDraft.error ? 'workflow.storageError' : 'workflow.sourceSaved')}</p>
+                <p role="status">
+                  {sourceDraft.pending
+                    ? 'Entwurf wird gespeichert …'
+                    : t(sourceDraft.error ? 'workflow.storageError' : 'workflow.sourceSaved')}
+                </p>
+                {sourceDraft.error && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={sourceDraft.pending}
+                    onClick={() => void sourceDraft.retry()}
+                  >
+                    Meine Eingabe behalten und erneut sichern
+                  </button>
+                )}
                 {notesInput && (
                   <button
                     className="secondary"

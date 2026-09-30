@@ -228,6 +228,7 @@ jobs:
         with:
           node-version: '22'
       - run: python3 scripts/test-pilot-ops.py
+      - run: python3 scripts/test-deploy-frontend.py
       - run: bash -n scripts/backup.sh scripts/restore.sh
       - run: npm ci
         working-directory: frontend

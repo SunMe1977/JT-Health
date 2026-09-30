@@ -1,0 +1,1 @@
+ALTER TABLE patient ADD COLUMN contact_version BIGINT NOT NULL DEFAULT 0;

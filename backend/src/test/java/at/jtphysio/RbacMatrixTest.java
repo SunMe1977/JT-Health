@@ -59,9 +59,9 @@ class RbacMatrixTest {
         new Case("Patient anlegen fuer MITARBEITER gesperrt", "mitarbeiter", "POST", "/api/patients",
             "{\"firstName\":\"Matrix\",\"lastName\":\"Mitarbeiter\"}", 403),
         new Case("Patient aktualisieren (THERAPIST)", "therapeut", "PATCH", "/api/patients/1",
-            "{\"contact\":{\"phone\":\"+43 660 111222\"}}", 200),
+            "{\"expectedVersion\":0,\"contact\":{\"phone\":\"+43 660 111222\"}}", 200),
         new Case("Patient aktualisieren fuer MITARBEITER gesperrt", "mitarbeiter", "PATCH", "/api/patients/1",
-            "{\"contact\":{\"phone\":\"+43 660 111222\"}}", 403),
+            "{\"expectedVersion\":0,\"contact\":{\"phone\":\"+43 660 111222\"}}", 403),
 
         new Case("Dashboard sichtbar", "admin", "GET", "/api/dashboard/summary", null, 200),
         new Case("Dashboard sichtbar", "therapeut", "GET", "/api/dashboard/summary", null, 200),

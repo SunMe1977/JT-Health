@@ -10,7 +10,7 @@ export function readGeneration(key: string): GenerationAttempt | null {
     const value = JSON.parse(draftStorage.getItem(key) ?? 'null')
     if (!value) return null
     if (!Number.isFinite(value.savedAt) || Date.now() - value.savedAt > DRAFT_MAX_AGE_MS) {
-      draftStorage.removeItem(key)
+      void Promise.resolve(draftStorage.removeItem(key)).catch(() => undefined)
       return null
     }
     if (
@@ -27,7 +27,7 @@ export function readGeneration(key: string): GenerationAttempt | null {
     return null
   }
 }
-export function writeGeneration(key: string, attempt: GenerationAttempt | null) {
-  if (attempt) draftStorage.setItem(key, JSON.stringify(attempt))
-  else draftStorage.removeItem(key)
+export async function writeGeneration(key: string, attempt: GenerationAttempt | null) {
+  if (attempt) await draftStorage.setItem(key, JSON.stringify(attempt))
+  else await draftStorage.removeItem(key)
 }

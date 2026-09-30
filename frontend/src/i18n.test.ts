@@ -9,8 +9,8 @@ describe('i18n dictionaries', () => {
     expect(LANGS).toHaveLength(25)
   })
 
-  it('key parity across all languages', () => {
-    const dicts = allDicts()
+  it('key parity across all languages', async () => {
+    const dicts = await allDicts()
     const deKeys = Object.keys(dicts.de).sort()
     expect(deKeys.length).toBeGreaterThan(0)
     for (const lang of LANG_CODES) {
@@ -22,8 +22,8 @@ describe('i18n dictionaries', () => {
     }
   })
 
-  it('no empty values', () => {
-    for (const [lang, dict] of Object.entries(allDicts())) {
+  it('no empty values', async () => {
+    for (const [lang, dict] of Object.entries(await allDicts())) {
       for (const [key, value] of Object.entries(dict)) {
         expect(value.trim().length, `${lang}:${key}`).toBeGreaterThan(0)
       }

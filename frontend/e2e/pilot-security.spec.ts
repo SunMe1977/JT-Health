@@ -38,6 +38,32 @@ test('Pilot: MFA, Sitzungserneuerung und Entwurflöschung in zwei Tabs', async (
   expect(
     await page.evaluate(async () => (await fetch('/api/v1/auth/refresh', { method: 'POST' })).status),
   ).toBe(200)
+  const patient = await page.evaluate(async () => {
+    const response = await fetch('/api/v1/patients', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstName: 'Synthetic', lastName: 'PrivateDraft' }),
+    })
+    if (!response.ok) throw new Error('Synthetic patient creation failed')
+    return response.json() as Promise<{ id: number }>
+  })
+  await page.goto(`/patients/${patient.id}`)
+  await page.getByRole('button', { name: /Neue Notiz/ }).click()
+  await page.getByLabel('Notiztext', { exact: true }).fill('Synthetischer privater Serverentwurf')
+  await expect(
+    page.getByText('Privater Entwurf auf dem Server gesichert. Noch nicht als Notiz gespeichert.'),
+  ).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) => key.startsWith('jt-health:note-draft:')),
+    ),
+  ).toEqual([])
+  await page.reload()
+  await page.getByRole('button', { name: /Neue Notiz/ }).click()
+  await expect(page.getByLabel('Notiztext', { exact: true })).toHaveValue(
+    'Synthetischer privater Serverentwurf',
+  )
+  await page.getByRole('button', { name: 'Dialog schließen' }).click()
   await page.evaluate(() =>
     localStorage.setItem(
       'jt-health:note-draft:["Synthetic Pilot Verification","pilot-admin",1]',
@@ -45,8 +71,33 @@ test('Pilot: MFA, Sitzungserneuerung und Entwurflöschung in zwei Tabs', async (
     ),
   )
   const second = await context.newPage()
-  await second.goto('/')
-  await expect(second.locator('#dashboard-title')).toBeVisible()
+  await second.goto(`/patients/${patient.id}`)
+  await second.getByRole('button', { name: /Neue Notiz/ }).click()
+  await second.getByLabel('Notiztext', { exact: true }).fill('Synthetische Fassung aus zweitem Fenster')
+  await expect(
+    second.getByText('Privater Entwurf auf dem Server gesichert. Noch nicht als Notiz gespeichert.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: /Neue Notiz/ }).click()
+  await page.getByLabel('Notiztext', { exact: true }).fill('Synthetische eigene Konfliktfassung')
+  await expect(
+    page.getByText('Der Entwurf wurde in einem anderen Tab geändert. Deine Eingabe bleibt hier erhalten.'),
+  ).toBeVisible()
+  await expect(page.getByLabel('Notiztext', { exact: true })).toHaveValue(
+    'Synthetische eigene Konfliktfassung',
+  )
+  await page.getByRole('button', { name: 'Meine Eingabe behalten und sichern' }).click()
+  await expect(
+    page.getByText('Privater Entwurf auf dem Server gesichert. Noch nicht als Notiz gespeichert.'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Dialog schließen' }).click()
+  const exported = await page.evaluate(
+    async (id) => (await fetch(`/api/v1/patients/${id}/export`)).json(),
+    patient.id,
+  )
+  expect(exported.format).toBe('jt-health-patient-v1')
+  expect(exported.patient.id).toBe(patient.id)
+  expect(JSON.stringify(exported)).not.toContain('eigene Konfliktfassung')
+  expect(await page.evaluate(async () => (await (await fetch('/healthz')).json()).status)).toBe('UP')
   await page.getByRole('button', { name: /Abmelden/ }).click()
   await expect(page.locator('#username')).toBeVisible()
   await expect(second.locator('#username')).toBeVisible()

@@ -53,12 +53,16 @@ it('entfernt abgelaufene Entwürfe, bewahrt ältere ohne Ablaufdatum', () => {
   expect(localStorage.getItem('expired')).toBeNull()
   expect(readDraft('legacy')?.text).toBe('ohne Datum')
 })
-it('stellt KI-Eingaben getrennt nach Patient wieder her', () => {
+it('stellt KI-Eingaben getrennt nach Patient wieder her', async () => {
   const view = renderHook(({ key }) => useSourceDraft(key), { initialProps: { key: 'patient-a' } })
-  act(() => view.result.current.update('A'))
+  await act(async () => {
+    await view.result.current.update('A')
+  })
   view.rerender({ key: 'patient-b' })
   expect(view.result.current.text).toBe('')
-  act(() => view.result.current.update('B'))
+  await act(async () => {
+    await view.result.current.update('B')
+  })
   view.rerender({ key: 'patient-a' })
   expect(view.result.current.text).toBe('A')
 })

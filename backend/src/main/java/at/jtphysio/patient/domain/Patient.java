@@ -17,6 +17,11 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "patient")
 public class Patient {
+    @jakarta.persistence.Version
+    @Column(name = "contact_version", nullable = false)
+    private long contactVersion;
+
+    public long getContactVersion() { return contactVersion; }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -19,7 +19,8 @@ public final class PatientDtos {
                                 String street, String zipCode, String city, String country,
                                 String phone, String email, LocalDate birthDate,
                                 String emergencyContactName, String emergencyContactPhone,
-                                List<AppointmentDto> appointments, List<Note> notes, List<Document> documents) {
+                                List<AppointmentDto> appointments, List<Note> notes, List<Document> documents,
+                                long contactVersion) {
     }
 
     public record AppointmentDto(Long id, Long patientId, LocalDateTime occursAt, String reason,

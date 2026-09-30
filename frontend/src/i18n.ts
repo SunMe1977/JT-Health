@@ -1,30 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { workflowDe, workflowEn } from './i18n/workflow'
+import { workflowDe, workflowEn, pilotWorkflow } from './i18n/workflow'
 import { de } from './i18n/de'
 import { en } from './i18n/en'
-import { hi } from './i18n/hi'
-import { es } from './i18n/es'
-import { fr } from './i18n/fr'
-import { ar } from './i18n/ar'
-import { bn } from './i18n/bn'
-import { pt } from './i18n/pt'
-import { ru } from './i18n/ru'
-import { ur } from './i18n/ur'
-import { id } from './i18n/id'
-import { ja } from './i18n/ja'
-import { pa } from './i18n/pa'
-import { mr } from './i18n/mr'
-import { te } from './i18n/te'
-import { tr } from './i18n/tr'
-import { ta } from './i18n/ta'
-import { vi } from './i18n/vi'
-import { ko } from './i18n/ko'
-import { it } from './i18n/it'
-import { pl } from './i18n/pl'
-import { uk } from './i18n/uk'
-import { nl } from './i18n/nl'
-import { ro } from './i18n/ro'
-import { zh } from './i18n/zh'
 
 /**
  * Minimal i18n runtime (no dependencies): typed language, dictionary lookup
@@ -115,32 +92,47 @@ export const LOCALES: Record<Lang, string> = {
   ro: 'ro-RO',
 }
 
-const DICTS: Record<Lang, Record<string, string>> = {
-  de,
-  en,
-  zh,
-  hi,
-  es,
-  fr,
-  ar,
-  bn,
-  pt,
-  ru,
-  ur,
-  id,
-  ja,
-  pa,
-  mr,
-  te,
-  tr,
-  ta,
-  vi,
-  ko,
-  it,
-  pl,
-  uk,
-  nl,
-  ro,
+const DICTS: Partial<Record<Lang, Record<string, string>>> = { de, en }
+const loaders: Partial<Record<Lang, () => Promise<Record<string, string>>>> = {
+  hi: () => import('./i18n/hi').then((module) => module.hi),
+  es: () => import('./i18n/es').then((module) => module.es),
+  fr: () => import('./i18n/fr').then((module) => module.fr),
+  ar: () => import('./i18n/ar').then((module) => module.ar),
+  bn: () => import('./i18n/bn').then((module) => module.bn),
+  pt: () => import('./i18n/pt').then((module) => module.pt),
+  ru: () => import('./i18n/ru').then((module) => module.ru),
+  ur: () => import('./i18n/ur').then((module) => module.ur),
+  id: () => import('./i18n/id').then((module) => module.id),
+  ja: () => import('./i18n/ja').then((module) => module.ja),
+  pa: () => import('./i18n/pa').then((module) => module.pa),
+  mr: () => import('./i18n/mr').then((module) => module.mr),
+  te: () => import('./i18n/te').then((module) => module.te),
+  tr: () => import('./i18n/tr').then((module) => module.tr),
+  ta: () => import('./i18n/ta').then((module) => module.ta),
+  vi: () => import('./i18n/vi').then((module) => module.vi),
+  ko: () => import('./i18n/ko').then((module) => module.ko),
+  it: () => import('./i18n/it').then((module) => module.it),
+  pl: () => import('./i18n/pl').then((module) => module.pl),
+  uk: () => import('./i18n/uk').then((module) => module.uk),
+  nl: () => import('./i18n/nl').then((module) => module.nl),
+  ro: () => import('./i18n/ro').then((module) => module.ro),
+  zh: () => import('./i18n/zh').then((module) => module.zh),
+}
+const loading = new Map<Lang, Promise<void>>()
+export function loadLanguage(lang: Lang): Promise<void> {
+  if (DICTS[lang]) return Promise.resolve()
+  if (!loading.has(lang)) {
+    loading.set(
+      lang,
+      loaders[lang]!()
+        .then((dict) => {
+          DICTS[lang] = dict
+          emit()
+        })
+        .finally(() => loading.delete(lang)),
+    )
+  }
+  return loading.get(lang)!
 }
 
 const STORAGE_KEY = 'jth-lang'
@@ -185,8 +177,10 @@ function storedLang(): Lang {
 
 let current: Lang = storedLang()
 const listeners = new Set<() => void>()
+let revision = 0
 
 function emit() {
+  revision++
   listeners.forEach((l) => l())
 }
 
@@ -197,6 +191,7 @@ export function getLang(): Lang {
 export function setLang(lang: Lang): void {
   if (current === lang) return
   current = lang
+  void loadLanguage(lang).catch(() => undefined)
   try {
     localStorage.setItem(STORAGE_KEY, lang)
   } catch {
@@ -211,7 +206,12 @@ export function setLang(lang: Lang): void {
 /** Dictionary lookup with German fallback; supports `{var}` interpolation. */
 export function t(key: string, vars?: Record<string, string | number>): string {
   const dict = DICTS[current] ?? de
-  let text = dict[key] ?? (current === 'de' ? workflowDe[key] : workflowEn[key]) ?? de[key] ?? key
+  let text =
+    pilotWorkflow(key, current === 'de') ??
+    dict[key] ??
+    (current === 'de' ? workflowDe[key] : workflowEn[key]) ??
+    de[key] ??
+    key
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       text = text.split(`{${name}}`).join(String(value))
@@ -229,12 +229,15 @@ export function useT(): (key: string, vars?: Record<string, string | number>) =>
         listeners.delete(notify)
       }
     },
-    () => current,
+    () => revision,
   )
   return t
 }
 
 /** For tests: all dictionaries (key parity is enforced in i18n.test.ts). */
-export function allDicts(): Record<Lang, Record<string, string>> {
-  return DICTS
+export async function allDicts(): Promise<Record<Lang, Record<string, string>>> {
+  await Promise.all(ALL_CODES.map(loadLanguage))
+  return DICTS as Record<Lang, Record<string, string>>
 }
+
+void loadLanguage(current).catch(() => undefined)

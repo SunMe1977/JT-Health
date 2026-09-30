@@ -26,6 +26,7 @@ import at.jtphysio.user.AppUserRepository;
 @ActiveProfiles("test")
 @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:pct;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
 class PatientControllerTest {
+    @Autowired jakarta.persistence.EntityManager entityManager;
 
     @Autowired
     private MockMvc mockMvc;
@@ -149,7 +150,7 @@ class PatientControllerTest {
     void updatePatientContactFields() throws Exception {
         mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"contact\":{\"phone\":\"+43 660 999888\",\"email\":\"anna.mayer@example.com\","
+                .content("{\"expectedVersion\":0,\"contact\":{\"phone\":\"+43 660 999888\",\"email\":\"anna.mayer@example.com\","
                     + "\"city\":\"Graz\",\"birthDate\":\"1985-03-02\"}}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.phone").value("+43 660 999888"));
@@ -166,11 +167,11 @@ class PatientControllerTest {
     void updatePatientRejectsInvalidEmailAndFutureBirthDate() throws Exception {
         mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"contact\":{\"email\":\"keine-mail\"}}"))
+                .content("{\"expectedVersion\":0,\"contact\":{\"email\":\"keine-mail\"}}"))
             .andExpect(status().isBadRequest());
         mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"contact\":{\"birthDate\":\"2999-01-01\"}}"))
+                .content("{\"expectedVersion\":0,\"contact\":{\"birthDate\":\"2999-01-01\"}}"))
             .andExpect(status().isBadRequest());
     }
 
@@ -178,8 +179,25 @@ class PatientControllerTest {
     void updateUnknownPatientIs404() throws Exception {
         mockMvc.perform(patch("/api/patients/9999").with(as("therapeut"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"contact\":{\"phone\":\"123\"}}"))
+                .content("{\"expectedVersion\":0,\"contact\":{\"phone\":\"123\"}}"))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void staleContactUpdateCannotOverwriteSavedChanges() throws Exception {
+        mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"expectedVersion\":0,\"contact\":{\"phone\":\"first\"}}"))
+            .andExpect(status().isOk());
+        // Flush JPA so the version change is visible within this test transaction.
+        entityManager.flush();
+        mockMvc.perform(patch("/api/patients/1").with(as("therapeut"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"expectedVersion\":0,\"contact\":{\"phone\":\"stale\"}}"))
+            .andExpect(status().isConflict());
+        mockMvc.perform(get("/api/patients/1").with(as("therapeut")))
+            .andExpect(jsonPath("$.phone").value("first"));
     }
 
     @Test

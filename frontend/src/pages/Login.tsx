@@ -23,7 +23,7 @@ export default function Login() {
     setError(null)
     try {
       const loginResponse = await api.login(username.trim(), password, otp || undefined)
-      login(loginResponse)
+      await login(loginResponse)
       navigate('/', { replace: true })
     } catch (err) {
       const message = err instanceof Error ? err.message : t('login.failed')
@@ -118,8 +118,8 @@ export default function Login() {
           />
           {PILOT_MODE && (
             <p className="muted">
-              Nach 15 Minuten ohne Eingabe wird die Sitzung gesperrt. Lokale Notizentwürfe werden beim
-              Abmelden gelöscht und höchstens 24 Stunden aufbewahrt.
+              Nach 15 Minuten ohne Eingabe wird die Sitzung gesperrt. Private Entwürfe werden auf dem Server
+              höchstens 24 Stunden aufbewahrt. Beim Abmelden werden Browserkopien entfernt.
             </p>
           )}
           {error && (
