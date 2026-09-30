@@ -81,7 +81,7 @@ export default function Dashboard() {
     setActivityError(null)
     // Systemvertrauen: Actuator-Health ist ohne Login lesbar, API-Version nach Login.
     // Beides nur Anzeige — keine neuen Berechtigungen, kein Monitoring-Aufwand.
-    fetch('/actuator/health')
+    fetch('/healthz', { cache: 'no-store' })
       .then((r) => r.json() as Promise<{ status?: string }>)
       .then((j) => setAppHealth(j.status === 'UP' ? 'up' : 'down'))
       .catch(() => setAppHealth('unknown'))
