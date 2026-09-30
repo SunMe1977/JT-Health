@@ -1,6 +1,7 @@
 package at.jtphysio.patient;
 
 import at.jtphysio.patient.api.TranscriptionController;
+import at.jtphysio.patient.application.TranscriptionService;
 import at.jtphysio.patient.domain.Patient;
 import at.jtphysio.patient.domain.PatientRepository;
 import at.jtphysio.security.SecurityService;
@@ -36,7 +37,7 @@ class TranscriptionControllerTest {
         when(patients.findByIdAndOrganisationId(1L, 10L)).thenReturn(Optional.of(mock(Patient.class)));
         SecurityService security = mock(SecurityService.class);
         when(security.organisationId()).thenReturn(10L);
-        controller = new TranscriptionController(patients, security, new ObjectMapper(), "http://127.0.0.1:" + server.getAddress().getPort());
+        controller = new TranscriptionController(new TranscriptionService(patients, new ObjectMapper(), "http://127.0.0.1:" + server.getAddress().getPort()), security);
     }
     @AfterEach void stop() { server.stop(0); }
     MockHttpServletRequest audio(String type, byte[] bytes) {
