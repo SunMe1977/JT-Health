@@ -208,3 +208,62 @@ describe('waitForEvalRun', () => {
     }
   })
 })
+
+describe('api.saveDocumentDraft', () => {
+  const saved = {
+    id: 7,
+    patientId: 1,
+    draftContent: 'meine Fassung',
+    draftVersion: 3,
+    draftUpdatedBy: 'therapeut',
+    draftUpdatedAt: '2026-09-30T10:00:00',
+  }
+
+  it('schickt Text und erwartete Version (Versionsprüfung gegen Parallelbearbeitung)', async () => {
+    const fetchMock = stubFetchSequence([jsonResponse(saved)])
+    const result = await api.saveDocumentDraft(1, 7, 'meine Fassung', 2)
+
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/v1/patients/1/documents/7/draft')
+    expect((init as RequestInit).method).toBe('PUT')
+    expect(JSON.parse((init as RequestInit).body as string)).toEqual({
+      content: 'meine Fassung',
+      expectedVersion: 2,
+    })
+    expect(result.draftVersion).toBe(3)
+  })
+
+  it('übersetzt 409 in DraftConflictError mit dem Serverstand', async () => {
+    stubFetchSequence([
+      jsonResponse(
+        {
+          status: 409,
+          error: 'DRAFT_CONFLICT',
+          message: 'Der Entwurf wurde zwischenzeitlich geändert',
+          serverContent: 'Fassung B',
+          serverVersion: 4,
+          serverUpdatedBy: 'drAnders',
+          serverUpdatedAt: '2026-09-30T10:05:00',
+          documentStatus: 'DRAFT',
+        },
+        409,
+      ),
+    ])
+
+    await expect(api.saveDocumentDraft(1, 7, 'meine Fassung', 2)).rejects.toMatchObject({
+      name: 'DraftConflictError',
+      status: 409,
+      conflict: {
+        serverContent: 'Fassung B',
+        serverVersion: 4,
+        serverUpdatedBy: 'drAnders',
+      },
+    })
+  })
+
+  it('lässt andere Fehler als ApiError durch (403 bei fehlender Berechtigung)', async () => {
+    stubFetchSequence([jsonResponse({ status: 403, message: 'Zugriff verweigert' }, 403)])
+
+    await expect(api.saveDocumentDraft(1, 7, 'x', 0)).rejects.toBeInstanceOf(ApiError)
+  })
+})

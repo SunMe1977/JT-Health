@@ -65,6 +65,10 @@ public final class RolePermissions {
             AppPermission.AI_DOCUMENT_GENERATE,
             AppPermission.DOCUMENT_APPROVE,
             AppPermission.DOCUMENT_REJECT,
+            // Bearbeitungsstand eigener Entwuerfe serverseitig speichern, ohne Freigabe
+            // (PUT /patients/{id}/documents/{docId}/draft). MITARBEITER bleibt bewusst
+            // draussen: nur Lesen.
+            AppPermission.DOCUMENT_UPDATE,
             // Notizen
             AppPermission.NOTE_READ,
             AppPermission.NOTE_CREATE,

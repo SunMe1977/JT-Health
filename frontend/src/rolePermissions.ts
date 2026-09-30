@@ -20,6 +20,8 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     'AI_DOCUMENT_GENERATE',
     'DOCUMENT_APPROVE',
     'DOCUMENT_REJECT',
+    // Bearbeitungsstand eigener Entwuerfe speichern (ohne Freigabe).
+    'DOCUMENT_UPDATE',
     'NOTE_READ',
     'NOTE_CREATE',
     'APPOINTMENT_READ',

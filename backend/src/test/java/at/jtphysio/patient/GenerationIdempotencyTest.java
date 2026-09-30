@@ -108,6 +108,27 @@ class GenerationIdempotencyTest {
     }
 
     @Test
+    void completedStatusIsScopedToPatientAndTenant() throws Exception {
+        String key = UUID.randomUUID().toString();
+        MvcResult created = postGenerate(1L, "therapeut", key, "{\"sourceNotes\":\"Synthetischer Status-Test\"}");
+        assertThat(created.getResponse().getStatus()).isEqualTo(200);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .get("/api/patients/1/documents/generation/" + key).with(as("therapeut")))
+            .andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("COMPLETED"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.documentId").value(docIdOf(created)));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .get("/api/patients/2/documents/generation/" + key).with(as("therapeut")))
+            .andExpect(status().isNotFound());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .get("/api/patients/1/documents/generation/" + UUID.randomUUID()).with(as("therapeut")))
+            .andExpect(status().isNotFound());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+            .get("/api/patients/1/documents/generation/" + key))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void missingKeyIsRejectedWithBadRequest() throws Exception {
         MvcResult result = postGenerate(1L, "therapeut", null,
             "{\"sourceNotes\":\"Notizen ohne Key.\"}");

@@ -78,11 +78,39 @@ interface RequestOptions {
 
 export class ApiError extends Error {
   readonly status: number
+  /** Geparster Antwort-Body (falls vorhanden) — für strukturiertes Fehler-Handling. */
+  readonly body: Record<string, unknown> | null
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, body: Record<string, unknown> | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.body = body
+  }
+}
+
+/** Serverstand, den der Backend bei einem Versionskonflikt (409) mitschickt. */
+export interface DraftConflictBody {
+  serverContent?: string | null
+  serverVersion?: number
+  serverUpdatedBy?: string | null
+  serverUpdatedAt?: string | null
+  documentStatus?: string
+}
+
+/**
+ * 409 beim Speichern eines Entwurfs: Jemand anderes hat zwischenzeitlich
+ * gespeichert. Trägt den aktuellen Serverstand, damit die UI auflösen kann,
+ * welche Fassung gewinnt — statt still zu überschreiben.
+ */
+export class DraftConflictError extends Error {
+  readonly status = 409
+  readonly conflict: DraftConflictBody
+
+  constructor(message: string, conflict: DraftConflictBody) {
+    super(message)
+    this.name = 'DraftConflictError'
+    this.conflict = conflict
   }
 }
 
@@ -117,7 +145,7 @@ async function request<T>(path: string, options: RequestInit = {}, opts: Request
   return timedRequest(
     (signal) => requestInner<T>(path, { ...options, signal }, opts),
     options.signal,
-    path.includes('/generate') ? 120000 : 20000,
+    path.includes('/generate') || path.endsWith('/transcribe') ? 120000 : 20000,
   )
 }
 
@@ -192,13 +220,14 @@ async function requestInner<T>(path: string, options: RequestInit, opts: Request
   }
   if (!response.ok) {
     let message = friendlyHttpMessage(response.status)
+    let parsed: Record<string, unknown> | null = null
     try {
-      const body = await response.json()
-      if (body.message) message = body.message
+      parsed = (await response.json()) as Record<string, unknown>
+      if (typeof parsed.message === 'string' && parsed.message) message = parsed.message
     } catch {
       /* ignore */
     }
-    throw new ApiError(response.status, message)
+    throw new ApiError(response.status, message, parsed)
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
@@ -250,6 +279,17 @@ export const api = {
       body: JSON.stringify({ body }),
     }),
 
+  generationStatus: (patientId: number, key: string) =>
+    request<{ status: string; documentId: number | null }>(
+      `/patients/${patientId}/documents/generation/${encodeURIComponent(key)}`,
+    ),
+  transcribe: (patientId: number, audio: Blob, signal?: AbortSignal) =>
+    request<{ text: string }>(`/patients/${patientId}/transcribe`, {
+      method: 'POST',
+      body: audio,
+      headers: { 'Content-Type': audio.type || 'audio/webm' },
+      signal,
+    }),
   generateDocument: (
     patientId: number,
     sourceNotes: string,
@@ -270,6 +310,25 @@ export const api = {
     request<Document>(`/patients/${patientId}/documents/${documentId}/approve`, {
       method: 'POST',
       body: JSON.stringify({ content }),
+    }),
+
+  /**
+   * Speichert den Bearbeitungsstand eines Entwurfs serverseitig, ohne Freigabe.
+   *
+   * `expectedVersion` ist die zuletzt gesehene `draftVersion`. Weicht der Serverstand
+   * ab (parallele Bearbeitung), antwortet der Server 409 mit dem aktuellen Stand —
+   * es wird NIE überschrieben. `DraftConflictError` trägt diesen Stand, damit die UI
+   * eine verständliche Entscheidung anbieten kann.
+   */
+  saveDocumentDraft: (patientId: number, documentId: number, content: string, expectedVersion: number) =>
+    request<Document>(`/patients/${patientId}/documents/${documentId}/draft`, {
+      method: 'PUT',
+      body: JSON.stringify({ content, expectedVersion }),
+    }).catch((e: unknown) => {
+      if (e instanceof ApiError && e.status === 409 && e.body) {
+        throw new DraftConflictError(e.message, e.body as DraftConflictBody)
+      }
+      throw e
     }),
   rejectDocument: (patientId: number, documentId: number) =>
     request<Document>(`/patients/${patientId}/documents/${documentId}/reject`, { method: 'POST' }),
@@ -323,7 +382,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ name, content }),
     }),
-  aiPromptOptions: () => request<PromptOption[]>('/admin/prompts/options'),
+  aiPromptOptions: (signal?: AbortSignal) => request<PromptOption[]>('/admin/prompts/options', { signal }),
   adminUpdatePrompt: (id: number, update: { name: string; content: string; active: boolean }) =>
     request<PromptDetail>(`/admin/prompts/${id}`, { method: 'PUT', body: JSON.stringify(update) }),
   optimizePrompt: (id: number, model?: string) =>
@@ -333,7 +392,7 @@ export const api = {
     }),
   adminProviders: () => request<ProviderEntry[]>('/admin/providers'),
 
-  aiModels: () => request<AiModels>('/ai/models'),
+  aiModels: (signal?: AbortSignal) => request<AiModels>('/ai/models', { signal }),
   saveKiloModel: (model: string) =>
     request<AiModels>('/ai/models', {
       method: 'PUT',

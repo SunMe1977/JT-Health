@@ -37,4 +37,27 @@ public interface DocumentationRepository extends JpaRepository<Documentation, Lo
     int transitionToRejected(@Param("id") Long id, @Param("orgId") Long orgId, @Param("patientId") Long patientId,
                              @Param("from") DocumentStatus from, @Param("to") DocumentStatus to,
                              @Param("now") LocalDateTime now);
+
+    /**
+     * Atomarer Schreibvorgang fuer den Bearbeitungsstand mit Versionspruefung.
+     *
+     * <p>Die Bedingung {@code draftVersion = :expectedVersion} macht den Vorgang zum
+     * Compare-and-set: Bei parallelen Bearbeitungen gewinnt genau der erste
+     * Schreibvorgang, alle weiteren liefern 0 zurueck und der Aufrufer meldet 409.
+     * Zusaetzlich ist der Status auf DRAFT festgeschrieben, damit ein Werkstand
+     * niemals in ein bereits freigegebenes oder abgelehntes Dokument zurueckschreibt.
+     *
+     * <p>{@code ai_draft} und {@code content} werden hier bewusst nicht angefasst.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update Documentation d set d.draftContent = :content, d.draftVersion = d.draftVersion + 1, "
+        + "d.draftUpdatedBy = :actor, d.draftUpdatedAt = :now, d.updatedAt = :now "
+        + "where d.id = :id and d.organisation.id = :orgId and d.patient.id = :patientId "
+        + "and d.status = :status and d.draftVersion = :expectedVersion")
+    int saveDraftIfVersionMatches(@Param("id") Long id, @Param("orgId") Long orgId,
+                                  @Param("patientId") Long patientId,
+                                  @Param("content") String content, @Param("actor") String actor,
+                                  @Param("now") LocalDateTime now,
+                                  @Param("status") DocumentStatus status,
+                                  @Param("expectedVersion") long expectedVersion);
 }

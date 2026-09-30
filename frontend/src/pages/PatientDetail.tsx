@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { NoteBundle } from '../components/NoteBundle'
+import { readGeneration, writeGeneration, type GenerationAttempt } from '../generationRecovery'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { canManageDocument, defineAbilitiesFor } from '../abilities'
+import { canEditDraft, canManageDocument, defineAbilitiesFor } from '../abilities'
 import { hasPermission } from '../rolePermissions'
 import { api, ApiError } from '../api'
 import { newIdempotencyKey, sameGenerationPayload, type GenerationPayload } from '../idempotency'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
+import { DraftConflictDialog } from '../components/DraftConflictDialog'
+import { DraftSaveIndicator } from '../components/DraftSaveIndicator'
+import { useDocumentDraft } from '../hooks/useDocumentDraft'
+import type { DraftConflictState } from '../hooks/useDocumentDraft'
 import { VoiceInput, VoiceTextarea } from '../components/VoiceInput'
 import { NoteComposer } from '../components/NoteComposer'
 import { noteDraftKey } from '../hooks/useNoteDraft'
@@ -74,6 +80,12 @@ const TAB_DEFS: {
 
 export default function PatientDetail() {
   const { id } = useParams()
+  const { user } = useAuth()
+  return <PatientWorkspace key={`${user?.organisation}:${user?.username}:${id}`} />
+}
+
+function PatientWorkspace() {
+  const { id } = useParams()
   const patientId = Number(id)
   const { user } = useAuth()
   useT()
@@ -85,6 +97,9 @@ export default function PatientDetail() {
   const canSendCommunication = hasPermission(user, 'COMMUNICATION_SEND')
   const canCreateAppointment = hasPermission(user, 'APPOINTMENT_CREATE')
   const canApproveDocs = hasPermission(user, 'DOCUMENT_APPROVE') || hasPermission(user, 'DOCUMENT_REJECT')
+  // Bearbeitungsstand speichern: nur eigene Entwuerfe im Status DRAFT (serverseitig
+  // abgesichert, hier nur UX-Gate).
+  const canUpdateDocs = hasPermission(user, 'DOCUMENT_UPDATE')
 
   const abortRef = useRef<AbortController | null>(null)
 
@@ -95,7 +110,11 @@ export default function PatientDetail() {
     `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:source`,
   )
   const notesInput = sourceDraft.text
-  const setNotesInput = sourceDraft.update
+  const sourceRevision = useRef(0)
+  const setNotesInput = (text: string) => {
+    sourceRevision.current++
+    sourceDraft.update(text)
+  }
   const [noteOpen, setNoteOpen] = useState(false)
   const [noteSaved, setNoteSaved] = useState<string | null>(null)
   const [pendingSource, setPendingSource] = useState<string | null>(null)
@@ -106,10 +125,23 @@ export default function PatientDetail() {
   // Letzter Generierungsversuch: Bei Fehlschlag kann mit GLEICHEM Schlüssel
   // und UNVERÄNDERTEM Inhalt sicher wiederholt werden (serverseitige
   // Idempotenz) — bei geänderten Notizen gibt es automatisch einen neuen.
-  const [lastAttempt, setLastAttempt] = useState<{
-    key: string
-    payload: GenerationPayload
-  } | null>(null)
+  const recoveryKey = `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:generation`
+  const [lastAttempt, setLastAttempt] = useState<GenerationAttempt | null>(() => readGeneration(recoveryKey))
+  const [recoveryStatus, setRecoveryStatus] = useState('')
+  const alive = useRef(true)
+  const sourceNow = useRef(notesInput)
+  sourceNow.current = notesInput
+  const generationBusy = useRef(false)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({})
+  const [docSearch, setDocSearch] = useState('')
+  const [docFilter, setDocFilter] = useState('ALL')
+  const [approvedLimit, setApprovedLimit] = useState(5)
   const [selectedModel, setSelectedModel] = useState('')
   const [promptOptions, setPromptOptions] = useState<PromptOption[]>([])
   const [selectedPromptId, setSelectedPromptId] = useState<number | ''>('')
@@ -132,9 +164,22 @@ export default function PatientDetail() {
   const canEditContact = hasPermission(user, 'PATIENT_UPDATE')
 
   const load = (signal?: AbortSignal) => {
+    const sectionFailed = (section: string, error: unknown) => {
+      if (alive.current && !signal?.aborted && !isAbort(error))
+        setSectionErrors((previous) => ({ ...previous, [section]: messageOf(error, 'Laden fehlgeschlagen') }))
+    }
+    const sectionLoaded = (section: string) => {
+      if (alive.current && !signal?.aborted)
+        setSectionErrors((previous) => {
+          const next = { ...previous }
+          delete next[section]
+          return next
+        })
+    }
     api
       .patient(patientId, signal)
       .then((d) => {
+        if (!alive.current || signal?.aborted) return
         setDetail(d)
         setLoadError(null)
       })
@@ -143,27 +188,35 @@ export default function PatientDetail() {
       })
     api
       .communications(patientId, signal)
-      .then(setComms)
-      .catch(() => undefined)
+      .then((data) => {
+        if (!alive.current || signal?.aborted) return
+        setComms(data)
+        sectionLoaded('Kommunikation')
+      })
+      .catch((error) => sectionFailed('Kommunikation', error))
     // Only admins need model selection; therapists use default provider
     if (ability.can('manage', 'Admin')) {
       api
-        .aiModels()
+        .aiModels(signal)
         .then((m) => {
-          setSelectedModel(m.defaultModel)
+          if (!alive.current || signal?.aborted) return
+          sectionLoaded('Modelle')
+          setSelectedModel((previous) => previous || m.defaultModel)
         })
-        .catch(() => undefined)
+        .catch((error) => sectionFailed('Modelle', error))
     }
     // Master-Prompt-Auswahl fuer alle mit Generierungsrecht (nur Metadaten, nie Inhalte).
     if (ability.can('generate', 'Document')) {
       api
-        .aiPromptOptions()
+        .aiPromptOptions(signal)
         .then((options) => {
+          if (!alive.current || signal?.aborted) return
+          sectionLoaded('Vorlagen')
           setPromptOptions(options)
           const active = options.find((o) => o.active) ?? options[0]
-          if (active) setSelectedPromptId(active.id)
+          if (active) setSelectedPromptId((previous) => previous || active.id)
         })
-        .catch(() => undefined)
+        .catch((error) => sectionFailed('Vorlagen', error))
     }
   }
 
@@ -202,6 +255,61 @@ export default function PatientDetail() {
     return () => controller.abort()
   }, [patientId])
 
+  /**
+   * Bearbeitungsstand serverseitig speichern, ohne Freigabe.
+   *
+   * Startwert ist der gespeicherte Werkstand (draftContent), sonst der freigegebene
+   * Inhalt, sonst das KI-Original — nach einem Neuladen landet der Bearbeiter damit
+   * exakt wieder bei dem Text, den er zuletzt hatte. Das KI-Original (aiDraft) bleibt
+   * getrennt und wird nie überschrieben.
+   */
+  const activeDocText = useMemo(
+    () => (activeDoc ? (activeDoc.draftContent ?? activeDoc.content ?? activeDoc.aiDraft) : ''),
+    [activeDoc],
+  )
+
+  const canEditActiveDoc =
+    canUpdateDocs && activeDoc != null && activeDoc.status === 'DRAFT' && canEditDraft(ability, activeDoc)
+
+  const saveActiveDraft = useCallback(
+    async (documentId: number, content: string, expectedVersion: number) => {
+      const saved = await api.saveDocumentDraft(patientId, documentId, content, expectedVersion)
+      // Serverstand in die Ansicht spiegeln, damit approveDoc den gesicherten Text nutzt.
+      setActiveDoc((prev) => (prev && prev.id === saved.id ? saved : prev))
+      return {
+        draftContent: saved.draftContent,
+        draftVersion: saved.draftVersion,
+        draftUpdatedBy: saved.draftUpdatedBy,
+        draftUpdatedAt: saved.draftUpdatedAt,
+      }
+    },
+    [patientId],
+  )
+
+  const draftEditor = useDocumentDraft({
+    documentId: activeDoc?.id ?? null,
+    initialContent: activeDocText,
+    initialVersion: activeDoc?.draftVersion ?? 0,
+    enabled: canEditActiveDoc && editable,
+    save: saveActiveDraft,
+    onError: (e) => {
+      if (!isAbort(e)) setActionError(messageOf(e, t('draft.save.errorHint')))
+    },
+  })
+
+  // Der Konfliktdialog ist eingebettet, kein Modal: „später entscheiden" schließt ihn
+  // nur, der Konfliktzustand bleibt sichtbar und über die Statusanzeige wieder
+  // aufrufbar. Automatisch neu öffnen, sobald ein neuer Konflikt entsteht.
+  const [conflictOpen, setConflictOpen] = useState(true)
+  const conflictSeenRef = useRef<DraftConflictState | null>(null)
+  useEffect(() => {
+    if (draftEditor.conflict && conflictSeenRef.current !== draftEditor.conflict) {
+      conflictSeenRef.current = draftEditor.conflict
+      setConflictOpen(true)
+    }
+    if (!draftEditor.conflict) conflictSeenRef.current = null
+  }, [draftEditor.conflict])
+
   if (!detail) {
     if (loadError) {
       return (
@@ -225,30 +333,57 @@ export default function PatientDetail() {
 
   const generate = async (isRetry = false) => {
     const trimmed = notesInput.trim()
-    if (!trimmed || generating) return
+    if ((!trimmed && !isRetry) || generationBusy.current) return
+    generationBusy.current = true
     setGenerating(true)
     setActionError(null)
     try {
       const canManageModels = hasPermission(user, 'AI_PROVIDER_MANAGE')
       const model = canManageModels ? selectedModel : undefined
       const promptVersionId = selectedPromptId === '' ? undefined : selectedPromptId
-      const payload: GenerationPayload = { notes: trimmed, model, promptVersionId }
+      const payload: GenerationPayload =
+        isRetry && lastAttempt ? lastAttempt.payload : { notes: trimmed, model, promptVersionId }
       // Gleicher Schlüssel nur bei identischem Inhalt (sichere Wiederaufnahme);
       // sonst neuer Auftrag (Server meldet 409 bei Missbrauch).
       const key =
-        isRetry && lastAttempt && sameGenerationPayload(lastAttempt.payload, payload)
+        lastAttempt && sameGenerationPayload(lastAttempt.payload, payload)
           ? lastAttempt.key
           : newIdempotencyKey()
-      setLastAttempt({ key, payload })
-      const doc = await api.generateDocument(patientId, trimmed, model, promptVersionId, key)
+      const attempt = { key, payload, savedAt: Date.now() }
+      writeGeneration(recoveryKey, attempt)
+      setLastAttempt(attempt)
+      const submittedRevision = sourceRevision.current
+      const submittedStorage = localStorage.getItem(
+        `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:source`,
+      )
+      const submittedSource = sourceNow.current
+      const doc = await api.generateDocument(
+        patientId,
+        payload.notes,
+        payload.model,
+        payload.promptVersionId,
+        key,
+      )
+      if (!alive.current) return
+      if (readGeneration(recoveryKey)?.key === key) writeGeneration(recoveryKey, null)
       setLastAttempt(null)
+      setRecoveryStatus('')
       setActiveDoc(doc)
       setEditable(false)
-      setNotesInput('')
+      if (
+        sourceRevision.current === submittedRevision &&
+        localStorage.getItem(
+          `${noteDraftKey(user?.organisation ?? '', user?.username ?? '', patientId)}:source`,
+        ) === submittedStorage &&
+        sourceNow.current === submittedSource &&
+        submittedSource.trim() === payload.notes
+      )
+        setNotesInput('')
       load(abortRef.current?.signal)
     } catch (e) {
+      if (!alive.current) return
       if (isAbort(e)) {
-        setLastAttempt(null)
+        setRecoveryStatus('Auftrag kann wiederaufgenommen werden.')
       } else if (e instanceof ApiError && e.status === 409) {
         // Auftrag läuft bereits (z. B. zweiter Tab) oder Key-Konflikt:
         // Liste neu laden (fertiges Dokument erscheint), Hinweis zeigen.
@@ -259,16 +394,52 @@ export default function PatientDetail() {
         setActionError(messageOf(e, t('p360.docs.genError')))
       }
     } finally {
-      setGenerating(false)
+      generationBusy.current = false
+      if (alive.current) setGenerating(false)
+    }
+  }
+
+  const checkGeneration = async () => {
+    if (!lastAttempt || generationBusy.current) return
+    try {
+      const result = await api.generationStatus(patientId, lastAttempt.key)
+      if (!alive.current) return
+      setRecoveryStatus(
+        result.status === 'PROCESSING'
+          ? 'Auftrag wird noch verarbeitet.'
+          : result.status === 'FAILED'
+            ? 'Auftrag fehlgeschlagen. Wiederholen ist möglich.'
+            : 'Dokument fertig. Mit „Auftrag wiederaufnehmen“ öffnen.',
+      )
+    } catch (error) {
+      if (alive.current) setRecoveryStatus(messageOf(error, 'Status nicht verfügbar'))
     }
   }
 
   const approveDoc = async (doc: Document, content?: string) => {
     if (docBusy) return
+    // Freigeben mit unaufgeloestem Versionskonflikt wuerde die Arbeit eines anderen
+    // Bearbeiters stillschweigend ueberschreiben — das verhindert die Funktion bewusst.
+    if (doc.id === activeDoc?.id && draftEditor.conflict) {
+      setActionError(t('draft.save.unsavedLeave'))
+      setConflictOpen(true)
+      return
+    }
     setDocBusy(true)
     setActionError(null)
     try {
-      await api.approveDocument(patientId, doc.id, content ?? doc.content ?? doc.aiDraft)
+      // Offene Bearbeitungsänderungen vor der Freigabe sichern, damit der freigegebene
+      // Text dem entspricht, was gerade angezeigt wird. Schlaegt das Speichern fehl,
+      // wird nicht freigegeben — sonst ginge genau der Bearbeitungsstand verloren,
+      // den der Nutzer gerade sieht.
+      if (doc.id === activeDoc?.id && !(await draftEditor.flush())) {
+        setActionError(t('draft.save.unsavedLeave'))
+        return
+      }
+      const text =
+        content ??
+        (doc.id === activeDoc?.id ? draftEditor.content : (doc.draftContent ?? doc.content ?? doc.aiDraft))
+      await api.approveDocument(patientId, doc.id, text)
       setActiveDoc(null)
       setEditable(false)
       load(abortRef.current?.signal)
@@ -457,9 +628,19 @@ export default function PatientDetail() {
   }
 
   // ---- Derived 360° status (display only) ----
+  const matchingDocuments = detail.documents.filter(
+    (doc) =>
+      (docFilter === 'ALL' || doc.status === docFilter) &&
+      `${doc.id} ${doc.draftContent ?? doc.content ?? doc.aiDraft} ${doc.sourceNotes} ${doc.createdBy ?? ''}`
+        .toLocaleLowerCase()
+        .includes(docSearch.toLocaleLowerCase()),
+  )
   const drafts = detail.documents.filter((d) => d.status === 'DRAFT')
   const approvedDocs = detail.documents.filter((d) => d.status === 'APPROVED')
   const rejectedDocs = detail.documents.filter((d) => d.status === 'REJECTED')
+  const visibleDrafts = matchingDocuments.filter((d) => d.status === 'DRAFT')
+  const visibleApproved = matchingDocuments.filter((d) => d.status === 'APPROVED')
+  const visibleRejected = matchingDocuments.filter((d) => d.status === 'REJECTED')
   const pendingComms = comms.filter((c) => c.status === 'DRAFT')
   const approvedComms = comms.filter((c) => c.status === 'APPROVED')
   const upcomingAppointments = detail.appointments
@@ -645,6 +826,23 @@ export default function PatientDetail() {
         </button>
       </div>
 
+      {Object.entries(sectionErrors).map(([section, error]) => (
+        <div className="error" role="alert" key={section}>
+          {section}: {error} <button onClick={() => load(abortRef.current?.signal)}>Erneut laden</button>
+        </div>
+      ))}
+      {lastAttempt && (
+        <div className="hint-bar" role="status">
+          Gesicherter KI-Auftrag vom {formatDateTime(new Date(lastAttempt.savedAt).toISOString())}.
+          <button disabled={generating} onClick={() => void checkGeneration()}>
+            Auftragsstatus prüfen
+          </button>
+          <button disabled={generating} onClick={() => void generate(true)}>
+            Auftrag wiederaufnehmen
+          </button>
+          {recoveryStatus && <p>{recoveryStatus}</p>}
+        </div>
+      )}
       {actionError && (
         <div className="error" role="alert">
           {actionError}
@@ -982,13 +1180,13 @@ export default function PatientDetail() {
                   <span className="dot" aria-hidden="true" />
                   {t('p360.docs.genTitle')}
                 </b>
+                <NoteBundle notes={detail.notes} onPrepare={prepareNoteDocument} />
                 <label htmlFor="notes-input">{t('p360.docs.input')}</label>
                 <VoiceTextarea
                   id="notes-input"
                   placeholder={t('p360.docs.inputPh')}
                   value={notesInput}
                   onChange={setNotesInput}
-                  disabled={generating}
                   aria-label={t('p360.docs.input')}
                 />
                 <p role="status">{t(sourceDraft.error ? 'workflow.storageError' : 'workflow.sourceSaved')}</p>
@@ -1026,7 +1224,16 @@ export default function PatientDetail() {
                   </>
                 )}
                 <div className="row" style={{ marginTop: 10 }}>
-                  <button onClick={() => void generate()} disabled={generating || !notesInput.trim()}>
+                  <button
+                    onClick={() => void generate()}
+                    disabled={
+                      generating ||
+                      !notesInput.trim() ||
+                      notesInput.trim().length > 20000 ||
+                      Boolean(sectionErrors.Vorlagen) ||
+                      Boolean(sectionErrors.Modelle)
+                    }
+                  >
                     <Icon name="sparkles" size={15} />
                     {generating ? t('p360.docs.generating') : t('p360.docs.create')}
                   </button>
@@ -1041,13 +1248,39 @@ export default function PatientDetail() {
               </div>
             )}
 
-            {activeDoc && canGenerate && (
+            <div className="card">
+              <label htmlFor="document-search">Dokumente durchsuchen</label>
+              <input
+                id="document-search"
+                value={docSearch}
+                onChange={(e) => {
+                  setDocSearch(e.target.value)
+                  setApprovedLimit(5)
+                }}
+              />
+              <label htmlFor="document-filter">Dokumentstatus</label>
+              <select
+                id="document-filter"
+                value={docFilter}
+                onChange={(e) => {
+                  setDocFilter(e.target.value)
+                  setApprovedLimit(5)
+                }}
+              >
+                <option value="ALL">Alle</option>
+                <option value="DRAFT">Entwurf</option>
+                <option value="APPROVED">Freigegeben</option>
+                <option value="REJECTED">Abgelehnt</option>
+              </select>
+              <p role="status">{matchingDocuments.length} Dokumente gefunden</p>
+            </div>
+            {activeDoc && (canGenerate || canUpdateDocs) && (
               <div className="card" style={{ marginTop: 16, borderColor: 'var(--primary)' }}>
                 <div className="patient-row">
                   <b>{t('p360.docs.activeTitle')}</b>
                   <span className="badge action">{t('prov.badge')}</span>
                 </div>
-                <MarkerChecklist text={activeDoc.content ?? activeDoc.aiDraft} />
+                <MarkerChecklist text={draftEditor.content} />
                 <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
                   {t('p360.docs.createdBy', {
                     when: formatDateTime(activeDoc.createdAt),
@@ -1055,19 +1288,47 @@ export default function PatientDetail() {
                   })}{' '}
                   · {aiProvenanceSuffix(activeDoc)}
                 </div>
-                <DocumentReview source={activeDoc.sourceNotes}>
+                <DocumentReview
+                  key={activeDoc.id}
+                  source={activeDoc.sourceNotes}
+                  onSaveDraft={canEditActiveDoc ? () => draftEditor.flush() : undefined}
+                >
                   <VoiceTextarea
                     aria-label={t('p360.docs.draftText')}
-                    disabled={!editable}
-                    style={{ marginTop: 10, minHeight: 220, background: editable ? '#fff' : '#f8fafc' }}
-                    value={activeDoc.content ?? activeDoc.aiDraft}
-                    onChange={(content) => setActiveDoc({ ...activeDoc, content })}
+                    disabled={!canEditActiveDoc || !editable || docBusy}
+                    style={{
+                      marginTop: 10,
+                      minHeight: 220,
+                      background: canEditActiveDoc ? '#fff' : '#f8fafc',
+                    }}
+                    value={draftEditor.content}
+                    onChange={draftEditor.setContent}
                   />
+                  {draftEditor.conflict && conflictOpen && (
+                    <DraftConflictDialog
+                      conflict={draftEditor.conflict}
+                      onTakeServer={() => draftEditor.resolveConflict('server')}
+                      onKeepLocal={() => draftEditor.resolveConflict('keep')}
+                      onCancel={() => setConflictOpen(false)}
+                    />
+                  )}
+                  <DraftSaveIndicator
+                    status={draftEditor.status}
+                    savedAt={draftEditor.savedAt}
+                    savedBy={draftEditor.savedBy}
+                    error={draftEditor.error}
+                    editable={canEditActiveDoc}
+                    onRetry={draftEditor.retry}
+                    onDiscard={draftEditor.discard}
+                    onResolveConflict={() => setConflictOpen(true)}
+                  />
+                  {!canEditActiveDoc && editable && (
+                    <div className="hint-bar" role="note" style={{ marginTop: 8 }}>
+                      {t('draft.save.readonly')}
+                    </div>
+                  )}
                   <div className="row" style={{ marginTop: 10 }}>
-                    <button
-                      disabled={docBusy}
-                      onClick={() => approveDoc(activeDoc, activeDoc.content ?? activeDoc.aiDraft)}
-                    >
+                    <button disabled={docBusy} onClick={() => approveDoc(activeDoc)}>
                       <Icon name="check" size={15} />
                       {t('p360.docs.approve')}
                     </button>
@@ -1086,11 +1347,11 @@ export default function PatientDetail() {
 
             <h3 className="section-title">
               <Icon name="approval" size={15} />
-              {t('p360.docs.reviewTitle', { n: drafts.length })}
+              {t('p360.docs.reviewTitle', { n: visibleDrafts.length })}
             </h3>
-            {drafts.length === 0 && <div className="card muted">{t('p360.docs.noDrafts')}</div>}
+            {visibleDrafts.length === 0 && <div className="card muted">{t('p360.docs.noDrafts')}</div>}
             <div className="grid">
-              {drafts.map((doc) => (
+              {visibleDrafts.map((doc) => (
                 <DocCard
                   key={doc.id}
                   doc={doc}
@@ -1106,11 +1367,11 @@ export default function PatientDetail() {
 
             <h3 className="section-title">
               <Icon name="doc" size={15} />
-              {t('p360.docs.approvedTitle', { n: approvedDocs.length })}
+              {t('p360.docs.approvedTitle', { n: visibleApproved.length })}
             </h3>
-            {approvedDocs.length === 0 && <div className="card muted">{t('p360.docs.noApproved')}</div>}
+            {visibleApproved.length === 0 && <div className="card muted">{t('p360.docs.noApproved')}</div>}
             <div className="grid">
-              {approvedDocs.slice(0, 5).map((doc) => (
+              {visibleApproved.slice(0, approvedLimit).map((doc) => (
                 <DocCard
                   key={doc.id}
                   doc={doc}
@@ -1123,18 +1384,20 @@ export default function PatientDetail() {
                 />
               ))}
             </div>
-            {approvedDocs.length > 5 && (
-              <p className="muted">{t('p360.docs.moreApproved', { n: approvedDocs.length - 5 })}</p>
+            {visibleApproved.length > approvedLimit && (
+              <button className="secondary" onClick={() => setApprovedLimit((limit) => limit + 10)}>
+                Weitere Dokumente laden ({visibleApproved.length - approvedLimit})
+              </button>
             )}
 
-            {rejectedDocs.length > 0 && (
+            {visibleRejected.length > 0 && (
               <>
                 <h3 className="section-title">
                   <Icon name="x" size={15} />
-                  {t('p360.docs.rejectedTitle', { n: rejectedDocs.length })}
+                  {t('p360.docs.rejectedTitle', { n: visibleRejected.length })}
                 </h3>
                 <div className="grid">
-                  {rejectedDocs.map((doc) => (
+                  {visibleRejected.map((doc) => (
                     <DocCard
                       key={doc.id}
                       doc={doc}

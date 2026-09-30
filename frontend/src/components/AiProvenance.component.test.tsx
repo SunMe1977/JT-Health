@@ -21,6 +21,10 @@ const doc: Document = {
   approvedBy: null,
   createdAt: '2026-09-20T10:00:00',
   updatedAt: '2026-09-20T10:00:00',
+  draftContent: null,
+  draftVersion: 0,
+  draftUpdatedBy: null,
+  draftUpdatedAt: null,
 }
 
 describe('AiProvenanceLine', () => {

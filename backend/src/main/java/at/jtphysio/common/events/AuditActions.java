@@ -11,6 +11,13 @@ public final class AuditActions {
      */
     public static final String LOGIN_FAILED = "LOGIN_FAILED";
     /**
+     * Bearbeitungsstand eines Dokumententwurfs serverseitig gespeichert, ohne
+     * Freigabe (Entwurfs-Werkstand). Enthaelt KEINEN Patiententext, um das
+     * Audit-Log nicht zur zweiten Datenhaltung fuer Patientinnen- und
+     * Patiententexte zu machen; protokolliert werden Version und Bearbeiter.
+     */
+    public static final String DOCUMENT_DRAFT_SAVED = "DOCUMENT_DRAFT_SAVED";
+    /**
      * Abgewiesene Autorisierung: ein authentifizierter Benutzer rief einen Endpunkt
      * ohne die erforderliche Permission auf (HTTP 403). Wird an der zentralen
      * Auswertungsstelle {@code PermissionService} protokolliert.

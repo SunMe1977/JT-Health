@@ -1,3 +1,5 @@
+import { NoteTemplate } from './NoteTemplate'
+import { WhisperRecorder } from './WhisperRecorder'
 import { t, useT, getLang, LOCALES } from '../i18n'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
@@ -30,6 +32,7 @@ export function NoteComposer({
   const [error, setError] = useState<string | null>(null)
   const [discarding, setDiscarding] = useState(false)
   const [listening, setListening] = useState(false)
+  const [whisperActive, setWhisperActive] = useState(false)
   const [testing, setTesting] = useState(false)
   const [online, setOnline] = useState(() => navigator.onLine)
   const [discarded, setDiscarded] = useState<string | null>(null)
@@ -66,7 +69,7 @@ export function NoteComposer({
   }, [draft.storageError, draft.conflict, draft.text, savedOnServer, busy])
 
   const close = async () => {
-    if (saving.current) return
+    if (saving.current || whisperActive) return
     if (listening) {
       setClosing(true)
       setStopRequest((value) => value + 1)
@@ -110,6 +113,7 @@ export function NoteComposer({
       !draft.text.trim() ||
       listening ||
       testing ||
+      whisperActive ||
       !online ||
       draft.conflict ||
       draft.text.trim().length > 10000
@@ -157,6 +161,7 @@ export function NoteComposer({
     savedOnServer !== null ||
     listening ||
     testing ||
+    whisperActive ||
     !draft.text.trim() ||
     !online ||
     draft.conflict ||
@@ -186,7 +191,7 @@ export function NoteComposer({
               {t('workflow.text23')}
             </button>
           )}
-          <button className="secondary" disabled={busy} onClick={close}>
+          <button className="secondary" disabled={busy || whisperActive} onClick={close}>
             {t('workflow.text24')}
           </button>
         </div>
@@ -205,7 +210,7 @@ export function NoteComposer({
           setDiscarded(null)
         }}
         disabled={busy || savedOnServer !== null}
-        voiceDisabled={testing}
+        voiceDisabled={testing || whisperActive}
         onListeningChange={setListening}
         stopRequest={stopRequest}
         placeholder={t('workflow.text7')}
@@ -291,11 +296,28 @@ export function NoteComposer({
           </button>
         </div>
       )}
-      <MicrophoneTest disabled={busy || listening || savedOnServer !== null} onActiveChange={setTesting} />
+      <NoteTemplate
+        disabled={busy || listening || whisperActive || savedOnServer !== null || draft.conflict}
+        onAppend={(text) => {
+          void draft.update([draft.text, text].filter(Boolean).join('\n\n'))
+        }}
+      />
+      <WhisperRecorder
+        patientId={patientId}
+        disabled={busy || listening || testing || savedOnServer !== null || draft.conflict}
+        onActiveChange={setWhisperActive}
+        onAppend={(text) => {
+          void draft.update([draft.text, text].filter(Boolean).join('\n\n'))
+        }}
+      />
+      <MicrophoneTest
+        disabled={busy || listening || whisperActive || savedOnServer !== null}
+        onActiveChange={setTesting}
+      />
       {!busy && !savedOnServer && !listening && (
         <DraftManager
           storageKey={storageKey}
-          disabled={draft.pending || testing}
+          disabled={draft.pending || testing || whisperActive}
           restore={(version) => draft.update(version.text, true, version.requestKey)}
         />
       )}
@@ -322,7 +344,7 @@ export function NoteComposer({
       {draft.text && !discarding && (
         <button
           className="secondary"
-          disabled={busy || listening || testing || draft.conflict}
+          disabled={busy || listening || testing || whisperActive || draft.conflict}
           onClick={() => setDiscarding(true)}
         >
           {t('workflow.text27')}

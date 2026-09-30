@@ -40,6 +40,25 @@ public class Documentation {
     @Column(columnDefinition = "TEXT")
     private String content;
 
+    /**
+     * Serverseitig gespeicherter Bearbeitungsstand (Entwurfs-Werkstand).
+     * Bewusst getrennt von {@link #aiDraft} (unveraenderliches KI-Original) und
+     * {@link #content} (freigegebener Endbestand): nur dieser Wert wird beim
+     * Bearbeiten ueberschrieben.
+     */
+    @Column(name = "draft_content", columnDefinition = "TEXT")
+    private String draftContent;
+
+    /** Optimistic-Locking-Zaehler des Bearbeitungsstands (Start 0). */
+    @Column(name = "draft_version", nullable = false)
+    private long draftVersion;
+
+    @Column(name = "draft_updated_by", length = 100)
+    private String draftUpdatedBy;
+
+    @Column(name = "draft_updated_at")
+    private LocalDateTime draftUpdatedAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private DocumentStatus status;
@@ -136,6 +155,50 @@ public class Documentation {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getDraftContent() {
+        return draftContent;
+    }
+
+    public long getDraftVersion() {
+        return draftVersion;
+    }
+
+    public String getDraftUpdatedBy() {
+        return draftUpdatedBy;
+    }
+
+    public LocalDateTime getDraftUpdatedAt() {
+        return draftUpdatedAt;
+    }
+
+    /**
+     * Bearbeitungsstand uebernehmen. Das KI-Original ({@link #aiDraft}) und der
+     * freigegebene Endbestand ({@link #content}) bleiben unberuehrt; nur der
+     * Werkstand wandert und der Versionszaehler zaehlt hoch.
+     */
+    public void applyDraft(String draftContent, String actor, LocalDateTime savedAt) {
+        this.draftContent = draftContent;
+        this.draftVersion = this.draftVersion + 1;
+        this.draftUpdatedBy = actor;
+        this.draftUpdatedAt = savedAt;
+        this.updatedAt = savedAt;
+    }
+
+    /**
+     * Anzeigetext des Bearbeitungsstands: gespeicherter Werkstand, sonst der
+     * freigegebene Inhalt, sonst das KI-Original. So liefert die Entwurfsansicht
+     * nach einem Neuladen immer den Stand, den die Bearbeitung zuletzt sah.
+     */
+    public String effectiveDraftText() {
+        if (draftContent != null) {
+            return draftContent;
+        }
+        if (content != null) {
+            return content;
+        }
+        return aiDraft;
     }
 
     public void setContent(String content) {

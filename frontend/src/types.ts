@@ -66,6 +66,14 @@ export interface Note {
   createdAt: string
 }
 
+/**
+ * Dokumentansicht.
+ *
+ * Drei bewusst getrennte Texte: `aiDraft` ist das unveränderliche KI-Original,
+ * `content` der freigegebene Endbestand, `draftContent` der bearbeitbare
+ * Arbeitsstand des Menschen (serverseitig gespeichert, ohne Freigabe).
+ * `draftVersion` ist der Optimistic-Locking-Zähler gegen paralleles Überschreiben.
+ */
 export interface Document {
   id: number
   patientId: number
@@ -81,6 +89,10 @@ export interface Document {
   approvedBy: string | null
   createdAt: string
   updatedAt: string
+  draftContent: string | null
+  draftVersion: number
+  draftUpdatedBy: string | null
+  draftUpdatedAt: string | null
 }
 
 export interface PatientDetail {

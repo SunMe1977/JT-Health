@@ -98,6 +98,9 @@ export const de: Record<string, string> = {
     'Verdächtige KI-Ausgabe bei Dokumentation #{id}{patient} (Injektions-Signale, Review erforderlich)',
   'audit.s.DOCUMENT_APPROVED': '{actor} hat Dokumentation #{id} freigegeben{patient}',
   'audit.s.DOCUMENT_REJECTED': '{actor} hat Dokumentation #{id} abgelehnt{patient}',
+  'audit.DOCUMENT_DRAFT_SAVED': 'Bearbeitungsstand gespeichert',
+  'audit.s.DOCUMENT_DRAFT_SAVED':
+    '{actor} hat den Bearbeitungsstand von Dokumentation #{id} gespeichert{patient}',
   'audit.s.COMMUNICATION_GENERATED': '{actor} hat Patienteninformation #{id} erstellt{patient}',
   'audit.s.COMMUNICATION_SENT': '{actor} hat Patienteninformation #{id} versendet{patient}',
   'audit.s.USER_CREATED': '{actor} hat einen Benutzer angelegt',
@@ -621,4 +624,34 @@ export const de: Record<string, string> = {
   'wf.note':
     'Die KI erstellt ausschließlich Entwürfe — jede klinische Verwendung erfordert eine menschliche Freigabe. Abgelehnte Entwürfe werden nie verwendet. Jeder Schritt wird als unveränderbares Audit-Ereignis protokolliert. Autonome klinische Entscheidungen gibt es nicht.',
   // __MORE__
+  'draft.save.unsaved': 'Nicht gespeichert',
+  'draft.save.saving': 'Wird gespeichert …',
+  'draft.save.saved': 'Gespeichert',
+  'draft.save.idle': 'Bereit',
+  'draft.save.error': 'Speichern fehlgeschlagen',
+  'draft.save.conflict': 'Konflikt',
+  'draft.save.retry': 'Erneut versuchen',
+  'draft.save.discard': 'Änderungen verwerfen',
+  'draft.save.savedAt': 'Gespeichert: {when}',
+  'draft.save.savedBy': 'von {by}',
+  'draft.save.offlineHint': 'Keine Verbindung – der Text wird gespeichert, sobald wieder Netz da ist.',
+  'draft.save.unsavedLeave':
+    'Der Bearbeitungsstand ist noch nicht gespeichert. Beim Verlassen geht er verloren.',
+  'draft.save.autosaveHint': 'Änderungen werden automatisch gespeichert – ohne Freigabe.',
+  'draft.save.aiOriginal': 'KI-Original (unverändert)',
+  'draft.save.myVersion': 'Meine Fassung',
+  'draft.save.serverVersion': 'Fassung im System',
+  'draft.conflict.title': 'Entwurf an zwei Stellen geändert',
+  'draft.conflict.body':
+    '{who} hat diesen Entwurf zwischenzeitlich gespeichert. Ihre Änderung wurde nicht übernommen, damit nichts verloren geht. Bitte entscheiden Sie, welche Fassung weiter gilt.',
+  'draft.conflict.takeServer': 'Fassung aus dem System übernehmen',
+  'draft.conflict.keepMine': 'Meine Fassung behalten',
+  'draft.conflict.serverInfo': 'Gespeichert: {when} · von {by}',
+  'draft.save.readonly':
+    'Bearbeiten nur im Status Entwurf und mit der Berechtigung Dokumentation bearbeiten.',
+  'draft.save.errorHint':
+    'Änderungen sind nicht gespeichert. Bitte erneut versuchen oder die Seite neu laden.',
+  'draft.conflict.later': 'Später entscheiden',
+  'draft.conflict.resolve': 'Konflikt auflösen',
+  'draft.save.busy': 'Speichert gerade …',
 }

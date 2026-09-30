@@ -43,6 +43,24 @@ services:
       timeout: 5s
       retries: 5
 
+  whisper:
+    build: ./whisper
+    profiles: [whisper]
+    restart: unless-stopped
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-base}
+      WHISPER_THREADS: ${WHISPER_THREADS:-2}
+    volumes:
+      - jthealth_whisper_models:/models
+    mem_limit: 2g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+
   backend:
     build: ./backend
     container_name: jt-health-backend
@@ -85,6 +103,7 @@ services:
       # weil Browser bei fetch() immer den Origin-Header mitsenden.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://jt-health.diskraptor.com,http://localhost:5173,http://localhost:5174,http://localhost:8081}
       SERVER_PORT: 8080
+      APP_WHISPER_URL: ${WHISPER_URL:-http://whisper:8080}
       # KEIN Default-Passwort: AdminBootstrap legt nur bei explizit gesetztem,
       # starkem BOOTSTRAP_ADMIN_PASSWORD einen Initial-Admin an (sonst Warnung im Log).
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
@@ -97,6 +116,7 @@ services:
       # ohne Datenverlust (Gegenteil von down -v). Einmalig setzen via
       # ./start.sh --repair-flyway, NICHT dauerhaft in .env aktivieren.
       FLYWAY_REPAIR: ${FLYWAY_REPAIR:-false}
+      SPRING_FLYWAY_OUT_OF_ORDER: ${FLYWAY_OUT_OF_ORDER:-false}
     ports:
       - "127.0.0.1:8095:8080"
     depends_on:
@@ -132,3 +152,4 @@ services:
 volumes:
   jthealth_pgdata:
   jthealth_redisdata:
+  jthealth_whisper_models:

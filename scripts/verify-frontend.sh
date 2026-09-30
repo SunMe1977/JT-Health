@@ -11,7 +11,7 @@ if [ "$READY" != true ]; then echo 'Frontend nach Deployment nicht erreichbar.' 
 EXPECTED_APP_VERSION="$(docker compose exec -T frontend cat /usr/share/nginx/html/version.json | node -e 'let data="";process.stdin.on("data",part=>data+=part);process.stdin.on("end",()=>process.stdout.write(JSON.parse(data).version))')"
 export EXPECTED_APP_VERSION
 cd frontend
-NODE_ENV=test node node_modules/@playwright/test/cli.js test e2e/workflow-smoke.spec.ts
+NODE_ENV=test node node_modules/@playwright/test/cli.js test e2e/workflow-smoke.spec.ts e2e/poc-workflow.spec.ts
 if [ -n "${PUBLIC_BASE_URL:-}" ]; then
   case "$PUBLIC_BASE_URL" in https://*) ;; *) echo 'PUBLIC_BASE_URL muss HTTPS verwenden.' >&2; exit 1;; esac
   curl --connect-timeout 5 --max-time 15 -fsS "${PUBLIC_BASE_URL%/}/version.json" | node -e 'let data="";process.stdin.on("data",p=>data+=p);process.stdin.on("end",()=>{if(JSON.parse(data).version!==process.env.EXPECTED_APP_VERSION)process.exit(1)})'

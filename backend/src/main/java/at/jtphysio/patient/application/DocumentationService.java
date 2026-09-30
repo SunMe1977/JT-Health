@@ -92,6 +92,18 @@ public class DocumentationService {
             .toList();
     }
 
+    public record GenerationStatus(String status, Long documentId) {}
+
+    @Transactional(readOnly = true)
+    public GenerationStatus generationStatus(Long organisationId, Long patientId, String key) {
+        requirePatient(organisationId, patientId);
+        GenerationRequest request = generationRequestRepository
+            .findByOrganisationIdAndIdempotencyKey(organisationId, requireIdempotencyKey(key))
+            .filter(value -> value.getPatient().getId().equals(patientId))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Auftrag nicht gefunden"));
+        return new GenerationStatus(request.getStatus().name(), request.getDocumentationId());
+    }
+
     /**
      * Erzeugt den KI-Entwurf. Externe KI-Aufrufe laufen bewusst ausserhalb einer
      * Datenbank-Transaktion: kurze Transaktionen zum Lesen/Validieren bzw. Speichern,

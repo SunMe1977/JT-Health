@@ -160,3 +160,116 @@
 .p360-cap-list li {
   margin-bottom: 4px;
 }
+
+/* ---------- Bearbeitungsstand (Entwurfs-Werkstand) ---------- */
+/* Statuszeile unter dem Entwurfstext. Farbe + Text, damit der Zustand nicht nur
+   visuell erkennbar ist (role="status" im Markup). */
+.draft-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border);
+  background: var(--card, #fff);
+  font-size: 13px;
+  min-height: var(--control-height);
+}
+
+.draft-save-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+/* Ungespeichert: der Nutzer muss merken, dass der Text den Server noch nicht kennt. */
+.draft-save-unsaved {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+/* Speichert: neutraler, ruhiger Zustand. */
+.draft-save-saving {
+  border-color: var(--info);
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+/* Gespeichert: bestätigt, dass der Serverstand aktuell ist. */
+.draft-save-saved {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* Fehler: Aenderungen sind nicht gesichert — deutlich sichtbar. */
+.draft-save-error,
+.draft-save-conflict {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.draft-save-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.draft-save-spinner {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  animation: draft-save-spin 0.8s linear infinite;
+}
+
+@keyframes draft-save-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draft-save-spinner {
+    animation: none;
+  }
+}
+
+/* Konfliktauflösung: beide Fassungen nebeneinander. */
+.draft-conflict {
+  margin-top: 12px;
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.draft-conflict-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.draft-conflict-grid h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.draft-conflict-pane {
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--card, #fff);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
