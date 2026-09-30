@@ -126,6 +126,7 @@ class PostgresIntegrationTest {
     void concurrentApproveOnlyOneSucceedsOnRealPostgres() throws Exception {
         MvcResult gen = mockMvc.perform(post("/api/patients/1/documents/generate")
                 .with(as("therapeut"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"Parallel-Freigabe-Test.\"}"))
             .andExpect(status().isOk())

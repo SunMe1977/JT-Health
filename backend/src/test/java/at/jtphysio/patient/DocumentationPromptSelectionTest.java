@@ -97,6 +97,7 @@ class DocumentationPromptSelectionTest {
             "sourceNotes", "Patient klagt ueber Schulterschmerzen.",
             "promptVersionId", arztbriefId));
         mockMvc.perform(post("/api/patients/1/documents/generate").with(therapeut)
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isOk())
@@ -110,6 +111,7 @@ class DocumentationPromptSelectionTest {
             "sourceNotes", "Patient klagt ueber Schulterschmerzen.",
             "promptVersionId", 999999));
         mockMvc.perform(post("/api/patients/1/documents/generate").with(therapeut)
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isNotFound());
@@ -120,6 +122,7 @@ class DocumentationPromptSelectionTest {
         String body = objectMapper.writeValueAsString(java.util.Map.of(
             "sourceNotes", "Patient klagt ueber Schulterschmerzen."));
         mockMvc.perform(post("/api/patients/1/documents/generate").with(therapeut)
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isOk())

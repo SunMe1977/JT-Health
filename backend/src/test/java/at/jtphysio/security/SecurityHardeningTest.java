@@ -115,6 +115,7 @@ class SecurityHardeningTest {
 
         mockMvc.perform(post("/api/patients/" + patientId + "/documents/generate")
                 .with(as("therapeut"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"Behandlung Ruecken, Ueberweisung.\"}"))
             .andExpect(status().isOk());

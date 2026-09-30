@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -37,12 +38,18 @@ public class DocumentationController {
         return documentationService.history(securityService.organisationId(), patientId);
     }
 
+    /**
+     * Idempotent je {@code Idempotency-Key} (UUID pro Auftrag): Wiederholungen
+     * liefern das gespeicherte Dokument, laufende Auftraege melden 409,
+     * Schluessel-Wiederverwendung mit anderem Inhalt meldet 409.
+     */
     @PostMapping("/generate")
     @PreAuthorize("@permissionService.has(authentication, T(at.jtphysio.user.AppPermission).DOCUMENT_GENERATE_AI)")
-    public Document generate(@PathVariable Long patientId, @Valid @RequestBody GenerateRequest request) {
+    public Document generate(@PathVariable Long patientId, @Valid @RequestBody GenerateRequest request,
+                             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         return documentationService.generate(securityService.organisationId(),
             securityService.username(), patientId, request.sourceNotes(), request.model(),
-            request.promptVersionId());
+            request.promptVersionId(), idempotencyKey);
     }
 
     @PostMapping("/{documentId}/approve")

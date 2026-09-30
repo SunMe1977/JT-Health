@@ -278,12 +278,14 @@ class PromptTenantIsolationTest {
 
         // Generierung mit fremder Version -> 404 ...
         mockMvc.perform(post("/api/patients/4/documents/generate").with(as("therapeutB"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"Cross-Tenant-Notizen.\",\"promptVersionId\":" + promptA + "}"))
             .andExpect(status().isNotFound());
 
         // ... ohne Wahl gilt der eigene aktive Prompt (Klon mit gleicher Nummer).
         mockMvc.perform(post("/api/patients/4/documents/generate").with(as("therapeutB"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"Regulaere Notizen Mandant B.\"}"))
             .andExpect(status().isOk())

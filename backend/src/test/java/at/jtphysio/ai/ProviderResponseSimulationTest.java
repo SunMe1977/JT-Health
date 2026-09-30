@@ -219,6 +219,7 @@ class ProviderResponseSimulationTest {
 
         MvcResult failed = mockMvc.perform(post("/api/patients/1/documents/generate")
                 .with(as("therapeut"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(java.util.Map.of("sourceNotes", NOTES))))
             .andExpect(status().isBadGateway())
@@ -239,6 +240,7 @@ class ProviderResponseSimulationTest {
         when(aiClientFactory.current()).thenReturn(client(2000));
         mockMvc.perform(post("/api/patients/1/documents/generate")
                 .with(as("therapeut"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(java.util.Map.of("sourceNotes", NOTES))))
             .andExpect(status().isOk())

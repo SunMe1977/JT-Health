@@ -32,6 +32,7 @@ import type {
   UserPermissionsDetail,
 } from './types'
 import { t } from './i18n'
+import { newIdempotencyKey } from './idempotency'
 
 // Versionierte API-Basis (stabile v1): Der Backend-Filter leitet /api/v1/*
 // transparent auf die kanonischen Handler weiter; Antworten tragen
@@ -195,9 +196,16 @@ export const api = {
   addNote: (patientId: number, body: string) =>
     request(`/patients/${patientId}/notes`, { method: 'POST', body: JSON.stringify({ body }) }),
 
-  generateDocument: (patientId: number, sourceNotes: string, model?: string, promptVersionId?: number) =>
+  generateDocument: (
+    patientId: number,
+    sourceNotes: string,
+    model?: string,
+    promptVersionId?: number,
+    idempotencyKey?: string,
+  ) =>
     request<Document>(`/patients/${patientId}/documents/generate`, {
       method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey ?? newIdempotencyKey() },
       body: JSON.stringify({
         sourceNotes,
         ...(model != null ? { model } : {}),

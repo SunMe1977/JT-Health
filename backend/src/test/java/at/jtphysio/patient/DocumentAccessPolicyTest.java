@@ -62,6 +62,9 @@ class DocumentAccessPolicyTest {
     private MvcResult call(String actor, String path, String body) throws Exception {
         MockHttpServletRequestBuilder builder = post(path).with(as(actor))
             .contentType(MediaType.APPLICATION_JSON);
+        if (path.endsWith("/documents/generate")) {
+            builder.header("Idempotency-Key", java.util.UUID.randomUUID().toString());
+        }
         if (body != null) {
             builder = builder.content(body);
         }

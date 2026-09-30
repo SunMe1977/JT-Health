@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { canManageDocument, defineAbilitiesFor } from '../abilities'
 import { hasPermission } from '../rolePermissions'
-import { api } from '../api'
+import { api, ApiError } from '../api'
+import { newIdempotencyKey, sameGenerationPayload, type GenerationPayload } from '../idempotency'
 import { useAuth } from '../auth'
 import { Avatar, DocCompare, Icon, MarkerChecklist, Modal, Skeleton, ConfirmDialog } from '../ui'
 import { VoiceInput, VoiceTextarea } from '../components/VoiceInput'
@@ -92,6 +93,13 @@ export default function PatientDetail() {
   const [appointmentReason, setAppointmentReason] = useState('')
 
   const [generating, setGenerating] = useState(false)
+  // Letzter Generierungsversuch: Bei Fehlschlag kann mit GLEICHEM Schlüssel
+  // und UNVERÄNDERTEM Inhalt sicher wiederholt werden (serverseitige
+  // Idempotenz) — bei geänderten Notizen gibt es automatisch einen neuen.
+  const [lastAttempt, setLastAttempt] = useState<{
+    key: string
+    payload: GenerationPayload
+  } | null>(null)
   const [selectedModel, setSelectedModel] = useState('')
   const [promptOptions, setPromptOptions] = useState<PromptOption[]>([])
   const [selectedPromptId, setSelectedPromptId] = useState<number | ''>('')
@@ -206,21 +214,41 @@ export default function PatientDetail() {
     return <Skeleton lines={6} label={t('p360.loading')} />
   }
 
-  const generate = async () => {
-    if (!notesInput.trim() || generating) return
+  const generate = async (isRetry = false) => {
+    const trimmed = notesInput.trim()
+    if (!trimmed || generating) return
     setGenerating(true)
     setActionError(null)
     try {
       const canManageModels = hasPermission(user, 'AI_PROVIDER_MANAGE')
       const model = canManageModels ? selectedModel : undefined
       const promptVersionId = selectedPromptId === '' ? undefined : selectedPromptId
-      const doc = await api.generateDocument(patientId, notesInput.trim(), model, promptVersionId)
+      const payload: GenerationPayload = { notes: trimmed, model, promptVersionId }
+      // Gleicher Schlüssel nur bei identischem Inhalt (sichere Wiederaufnahme);
+      // sonst neuer Auftrag (Server meldet 409 bei Missbrauch).
+      const key =
+        isRetry && lastAttempt && sameGenerationPayload(lastAttempt.payload, payload)
+          ? lastAttempt.key
+          : newIdempotencyKey()
+      setLastAttempt({ key, payload })
+      const doc = await api.generateDocument(patientId, trimmed, model, promptVersionId, key)
+      setLastAttempt(null)
       setActiveDoc(doc)
       setEditable(false)
       setNotesInput('')
       load(abortRef.current?.signal)
     } catch (e) {
-      if (!isAbort(e)) setActionError(messageOf(e, t('p360.docs.genError')))
+      if (isAbort(e)) {
+        setLastAttempt(null)
+      } else if (e instanceof ApiError && e.status === 409) {
+        // Auftrag läuft bereits (z. B. zweiter Tab) oder Key-Konflikt:
+        // Liste neu laden (fertiges Dokument erscheint), Hinweis zeigen.
+        // lastAttempt bleibt für gezieltes Wiederholen erhalten.
+        load(abortRef.current?.signal)
+        setActionError(messageOf(e, t('p360.docs.genError')))
+      } else {
+        setActionError(messageOf(e, t('p360.docs.genError')))
+      }
     } finally {
       setGenerating(false)
     }
@@ -611,6 +639,11 @@ export default function PatientDetail() {
       {actionError && (
         <div className="error" role="alert">
           {actionError}
+          {lastAttempt && !generating && notesInput.trim() === lastAttempt.payload.notes && (
+            <button className="secondary" style={{ marginLeft: 12 }} onClick={() => void generate(true)}>
+              Erneut versuchen
+            </button>
+          )}
           <button className="secondary" style={{ marginLeft: 12 }} onClick={() => setActionError(null)}>
             Schließen
           </button>
@@ -967,7 +1000,7 @@ export default function PatientDetail() {
                   </>
                 )}
                 <div className="row" style={{ marginTop: 10 }}>
-                  <button onClick={generate} disabled={generating || !notesInput.trim()}>
+                  <button onClick={() => void generate()} disabled={generating || !notesInput.trim()}>
                     <Icon name="sparkles" size={15} />
                     {generating ? t('p360.docs.generating') : t('p360.docs.create')}
                   </button>

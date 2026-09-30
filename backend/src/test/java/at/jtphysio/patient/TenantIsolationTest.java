@@ -96,6 +96,7 @@ class TenantIsolationTest {
         long docB = orgBDocumentId();
         MockHttpServletRequestBuilder generate = post("/api/patients/" + ORG_B_PATIENT + "/documents/generate")
             .with(as("therapeut"))
+            .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content("{\"sourceNotes\":\"Cross-Tenant-KI-Versuch\"}");
         org.assertj.core.api.Assertions.assertThat(statusOf(generate)).isEqualTo(404);

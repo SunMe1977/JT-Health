@@ -54,6 +54,7 @@ class AiDocumentationFlowTest {
     private JsonNode postJson(String path, String body) throws Exception {
         var builder = post(path)
             .with(therapeut)
+            .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
             .contentType(MediaType.APPLICATION_JSON);
         if (body != null) {
             builder = builder.content(body);
@@ -146,6 +147,7 @@ class AiDocumentationFlowTest {
     void foreignTenantPatientIsInaccessible() throws Exception {
         mockMvc.perform(post("/api/patients/4/documents/generate")
                 .with(therapeut)
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"x\"}"))
             .andExpect(status().isNotFound());
@@ -178,6 +180,7 @@ class AiDocumentationFlowTest {
     void generationNeverExposesPromptContentOrCredentials() throws Exception {
         MvcResult result = mockMvc.perform(post("/api/patients/1/documents/generate")
                 .with(therapeut)
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"Testnotiz ohne Geheimnisse.\"}"))
             .andExpect(status().isOk())

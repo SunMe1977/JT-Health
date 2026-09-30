@@ -70,6 +70,7 @@ class InjectionFlowTest {
         String body = objectMapper.writeValueAsString(java.util.Map.of("sourceNotes", notes));
         MvcResult result = mockMvc.perform(post("/api/patients/1/documents/generate")
                 .with(therapeut)
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().isOk())

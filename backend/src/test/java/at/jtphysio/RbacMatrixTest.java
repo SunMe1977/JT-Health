@@ -191,6 +191,9 @@ class RbacMatrixTest {
             if (c.body != null) {
                 builder.contentType(MediaType.APPLICATION_JSON).content(c.body);
             }
+            if (c.path.endsWith("/documents/generate") && c.expected == 200) {
+                builder.header("Idempotency-Key", java.util.UUID.randomUUID().toString());
+            }
             builder.with(principal(c.role));
 
             int actual = mockMvc.perform(builder).andReturn().getResponse().getStatus();

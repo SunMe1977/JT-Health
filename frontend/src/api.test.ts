@@ -103,6 +103,20 @@ describe('api URL- und Body-Bau', () => {
     })
   })
 
+  it('generateDocument sendet Idempotency-Key (explizit oder erzeugt)', async () => {
+    const fetchMock = stubFetch({})
+    await api.generateDocument(7, 'notizen', undefined, undefined, 'key-123')
+    expect((fetchMock.mock.calls[0][1]?.headers as Record<string, string>)['Idempotency-Key']).toBe('key-123')
+    fetchMock.mockClear()
+    await api.generateDocument(7, 'notizen')
+    const auto = (fetchMock.mock.calls[0][1]?.headers as Record<string, string>)['Idempotency-Key']
+    expect(auto).toMatch(/^[0-9a-f-]{36}$/)
+    fetchMock.mockClear()
+    await api.generateDocument(7, 'notizen')
+    const auto2 = (fetchMock.mock.calls[0][1]?.headers as Record<string, string>)['Idempotency-Key']
+    expect(auto2).not.toBe(auto)
+  })
+
   it('wirft ApiError mit Server-Message bei 4xx', async () => {
     vi.stubGlobal(
       'fetch',

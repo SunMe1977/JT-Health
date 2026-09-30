@@ -121,6 +121,10 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174,http://localhost:8081}
   webhook:
     url: ${WEBHOOK_URL:}
+  idempotency:
+    # PROCESSING-Auftraege aelter als das gelten als abgestuerzt (Neustart)
+    # und duerfen mit gleichem Key/Inhalt sicher wiederaufgenommen werden.
+    processing-timeout: ${IDEMPOTENCY_PROCESSING_TIMEOUT:15m}
   retention:
     audit-days: ${AUDIT_RETENTION_DAYS:2555}
     # Naechtlicher Retention-Cleanup (AuditRetentionService). Leer = deaktiviert

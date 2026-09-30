@@ -142,6 +142,7 @@ class PromptVersioningTest {
         // verwendete Version per Event als unveraenderbar.
         MvcResult generated = mockMvc.perform(post("/api/patients/1/documents/generate")
                 .with(as("therapeut"))
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sourceNotes\":\"Patient klagt ueber Knieschmerzen beim Treppensteigen.\"}"))
             .andExpect(status().isOk())
