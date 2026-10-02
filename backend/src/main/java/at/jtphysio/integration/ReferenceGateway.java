@@ -84,7 +84,7 @@ public class ReferenceGateway {
         Map<String,Object> result=new LinkedHashMap<>();result.put("enabled",enabled);result.put("mode","REFERENCE_SIMULATION");
         result.put("connected",enabled && !rows.isEmpty() && ((Timestamp)rows.getFirst().get("expires_at")).toInstant().isAfter(Instant.now()));
         if(!rows.isEmpty()){result.put("expiresAt",rows.getFirst().get("expires_at"));result.put("subscribed",rows.getFirst().get("subscribed_at")!=null);}
-        result.put("deliveries",db.queryForList("SELECT id,state,attempts,updated_at FROM reference_delivery WHERE organisation_id=? ORDER BY updated_at DESC LIMIT 30",org));
+        result.put("deliveries",db.queryForList("SELECT id,event_id,state,attempts,updated_at FROM reference_delivery WHERE organisation_id=? ORDER BY updated_at DESC LIMIT 30",org));
         result.put("inbound",db.queryForList("SELECT id,event_type,reference_id,created_at FROM reference_inbound WHERE organisation_id=? ORDER BY created_at DESC LIMIT 30",org));
         return result;
     }

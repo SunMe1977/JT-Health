@@ -7,8 +7,8 @@ type Status = {
   enabled: boolean
   connected: boolean
   subscribed?: boolean
-  deliveries: { id: string; state: string; attempts: number }[]
-  inbound: { id: string; event_type: string }[]
+  deliveries: { id: string; event_id: string; state: string; attempts: number }[]
+  inbound: { id: string; event_type: string; reference_id: string }[]
 }
 const call = <T,>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST') =>
   request<T>(`/integrations/reference${path}`, {
@@ -172,12 +172,14 @@ export default function ReferenceProviderPanel() {
                 aktualisieren.
               </p>
               {status.deliveries.map((event) => (
-                <p key={event.id}>
+                <p key={event.id} data-event-id={event.event_id}>
                   {event.state} · {event.attempts} Versuche
                 </p>
               ))}
               {status.inbound.map((event) => (
-                <p key={event.id}>Empfangen: {event.event_type}</p>
+                <p key={event.id} data-reference-id={event.reference_id}>
+                  Empfangen: {event.event_type}
+                </p>
               ))}
               {fhir && <pre>{fhir}</pre>}
             </>

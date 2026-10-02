@@ -136,6 +136,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args): pass
     def reply(self,status,value,content_type='application/json',extra=None):
         data = (json.dumps(value,ensure_ascii=False) if content_type=='application/json' else value).encode('utf-8')
+        if getattr(self,'transaction',None) is not None:
+            self.transaction.commit()
         self.send_response(status)
         for k,v in {'Content-Type':content_type+'; charset=utf-8','Content-Length':str(len(data)),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',**(extra or {})}.items(): self.send_header(k,v)
         self.end_headers(); self.wfile.write(data)
@@ -151,6 +153,7 @@ class Handler(BaseHTTPRequestHandler):
             raw = self.rfile.read(length)
             require(len(raw)==length,'Unvollständige Anfrage')
             with connect() as db:
+                self.transaction=db
                 db.execute('BEGIN IMMEDIATE')
                 if path == '/health': return self.reply(200,{'ready':True,'mode':'REFERENCE_SIMULATION'})
                 if path == '/.well-known/smart-configuration':
@@ -205,9 +208,12 @@ class Handler(BaseHTTPRequestHandler):
                 if path=='/fhir/Patient/sim-'+str(tenant): return self.reply(200,{'resourceType':'Patient','id':'sim-'+str(tenant),'name':[{'family':'Referenzperson','given':['Synthetische']}],'meta':{'tag':[{'code':'SYNTHETIC'}]}})
                 if path=='/fhir/DocumentReference': return self.reply(200,{'resourceType':'Bundle','type':'searchset','total':1,'entry':[{'resource':{'resourceType':'DocumentReference','id':'synthetic-report','status':'current','docStatus':'preliminary','subject':{'reference':'Patient/sim-'+str(tenant)},'content':[{'attachment':{'contentType':'text/plain','data':base64.b64encode(b'Synthetischer Testbericht. Keine reale medizinische Aussage.').decode()}}]}}]})
                 raise Invalid(404,'Endpunkt nicht gefunden')
-        except Invalid as e: self.reply(e.status,{'message':e.message})
-        except (ValueError,TypeError,KeyError): self.reply(400,{'message':'Ungültige Anfrage'})
-        except Exception: self.reply(503,{'message':'Referenzdienst nicht verfügbar'})
+        except Invalid as e:
+            self.transaction=None;self.reply(e.status,{'message':e.message})
+        except (ValueError,TypeError,KeyError):
+            self.transaction=None;self.reply(400,{'message':'Ungültige Anfrage'})
+        except Exception:
+            self.transaction=None;self.reply(503,{'message':'Referenzdienst nicht verfügbar'})
     def authorize(self,db,query,raw):
         values=urllib.parse.parse_qs(raw.decode()) if self.command=='POST' else query
         ticket=values.get('request',[''])[0]

@@ -45,15 +45,28 @@ test('Integration Studio und getrenntes Patientenportal mit echter Pilot-API', a
     await page.getByRole('button', { name: 'Simulation autorisieren' }).click()
     await expect(page.getByText('Verbunden (Zugang gilt eine Stunde)', { exact: true })).toBeVisible()
     await page.getByRole('combobox', { name: 'Ablauf', exact: true }).selectOption('voice')
+    const voiceResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/integrations/reference/commands') && response.request().method() === 'POST',
+    )
     await page.getByRole('button', { name: 'Beim Referenzanbieter anlegen' }).click()
+    const voiceId = (await (await voiceResponse).json()).id as string
     await page.getByRole('button', { name: 'Webhook abonnieren' }).click()
+    const webhookResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/integrations/reference/webhooks/test') &&
+        response.request().method() === 'POST',
+    )
     await page.getByRole('button', { name: 'Zustellung mit zwei Fehlern testen' }).click()
+    const eventId = (await (await webhookResponse).json()).id as string
     await expect(async () => {
       await page.getByRole('button', { name: 'Verbindungsstatus aktualisieren' }).click()
-      await expect(page.getByText('DELIVERED_REFERENCE · 3 Versuche', { exact: true }).first()).toBeVisible()
-      await expect(
-        page.getByText('Empfangen: VOICE_HANDOVER_REQUIRED', { exact: true }).first(),
-      ).toBeVisible()
+      await expect(page.locator(`[data-event-id="${eventId}"]`)).toHaveText(
+        'DELIVERED_REFERENCE · 3 Versuche',
+      )
+      await expect(page.locator(`[data-reference-id="${voiceId}"]`)).toHaveText(
+        'Empfangen: VOICE_HANDOVER_REQUIRED',
+      )
     }).toPass({ timeout: 45000, intervals: [3000] })
     await page.getByRole('button', { name: 'Synthetische SMART/FHIR-Daten abrufen' }).click()
     await expect(page.locator('pre').filter({ hasText: 'Referenzperson' })).toBeVisible()
