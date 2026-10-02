@@ -29,7 +29,10 @@ test.describe('Demo-Workflow', () => {
 
     await draftPanel.getByRole('button', { name: 'Freigeben' }).click()
     await expect(page.locator('.badge.approved').first()).toBeVisible()
-    await expect(page.getByText('Freigegeben').first()).toBeVisible()
+    // Hinweis: Auf der Seite gibt es zusaetzlich ein geschlossenes
+    // Dokumentstatus-Filter-<select> mit einer (fuer Playwright versteckten)
+    // Option "Freigegeben" — daher Textsuche auf das Badge eingrenzen.
+    await expect(page.locator('.badge.approved', { hasText: 'Freigegeben' }).first()).toBeVisible()
 
     await page.goto('/activity')
     await expect(page.getByRole('heading', { name: 'Meine Aktivitäten' })).toBeVisible()
