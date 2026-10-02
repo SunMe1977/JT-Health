@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createHmac } from 'node:crypto'
+test.use({ actionTimeout: 15000 })
 
 test('Integration Studio und getrenntes Patientenportal mit echter Pilot-API', async ({ page, context }) => {
   test.skip(!process.env.PILOT_E2E_ENV, 'Isolierte synthetische Pilotumgebung erforderlich')
-  test.setTimeout(120000)
+  test.setTimeout(180000)
   const env = Object.fromEntries(
     readFileSync(process.env.PILOT_E2E_ENV!, 'utf8')
       .split(/\r?\n/)
@@ -15,6 +16,7 @@ test('Integration Studio und getrenntes Patientenportal mit echter Pilot-API', a
       }),
   )
   await page.goto('/login')
+  await expect(page.getByLabel('Benutzername', { exact: true })).toBeVisible()
   // New TOTP step avoids replaying another test's already-consumed admin code.
   await page.waitForTimeout(31000 - (Date.now() % 30000))
   const step = Buffer.alloc(8)
@@ -38,6 +40,24 @@ test('Integration Studio und getrenntes Patientenportal mit echter Pilot-API', a
   })
   await page.goto('/integrations')
   await expect(page.getByRole('heading', { name: 'Systeme verbinden' })).toBeVisible()
+  if (env.REFERENCE_PROVIDER_KEY) {
+    await page.getByRole('button', { name: 'Simulation über OAuth verbinden' }).click()
+    await page.getByRole('button', { name: 'Simulation autorisieren' }).click()
+    await expect(page.getByText('Verbunden (Zugang gilt eine Stunde)', { exact: true })).toBeVisible()
+    await page.getByRole('combobox', { name: 'Ablauf', exact: true }).selectOption('voice')
+    await page.getByRole('button', { name: 'Beim Referenzanbieter anlegen' }).click()
+    await page.getByRole('button', { name: 'Webhook abonnieren' }).click()
+    await page.getByRole('button', { name: 'Zustellung mit zwei Fehlern testen' }).click()
+    await expect(async () => {
+      await page.getByRole('button', { name: 'Verbindungsstatus aktualisieren' }).click()
+      await expect(page.getByText('DELIVERED_REFERENCE · 3 Versuche', { exact: true }).first()).toBeVisible()
+      await expect(
+        page.getByText('Empfangen: VOICE_HANDOVER_REQUIRED', { exact: true }).first(),
+      ).toBeVisible()
+    }).toPass({ timeout: 45000, intervals: [3000] })
+    await page.getByRole('button', { name: 'Synthetische SMART/FHIR-Daten abrufen' }).click()
+    await expect(page.locator('pre').filter({ hasText: 'Referenzperson' })).toBeVisible()
+  }
   await page.getByRole('combobox', { name: 'Modul', exact: true }).selectOption('voice')
   await page.getByRole('button', { name: 'Testvorgang anlegen' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'HANDOVER_REQUIRED' })).toBeVisible()
@@ -79,6 +99,16 @@ test('Integration Studio und getrenntes Patientenportal mit echter Pilot-API', a
   await staffReports.goto(`/patients/${patient.id}/shared`)
   await staffReports.getByRole('button', { name: 'Freigabe prüfen und Unterlagen abrufen' }).click()
   await expect(staffReports.getByRole('heading', { name: 'Synthetischer Patientenbericht' })).toBeVisible()
+  await staffReports.getByRole('button', { name: 'Lokalen Testentwurf erzeugen' }).click()
+  await expect(staffReports.getByText('REFERENCE_SIMULATION · DRAFT_REQUIRES_REVIEW')).toBeVisible()
+  await expect(staffReports.getByRole('button', { name: 'Fachlich freigeben' })).toBeDisabled()
+  await staffReports
+    .getByLabel(
+      'Ich habe den vollständigen Quellbericht fachlich abgeglichen und notwendige Korrekturen vorgenommen.',
+    )
+    .check()
+  await staffReports.getByRole('button', { name: 'Fachlich freigeben' }).click()
+  await expect(staffReports.getByText('REFERENCE_SIMULATION · APPROVED')).toBeVisible()
   await staffReports.close()
   await portal.getByRole('button', { name: 'Freigabe widerrufen' }).click()
   await page.getByRole('button', { name: 'Für mich freigegebene Berichte' }).click()
@@ -87,6 +117,38 @@ test('Integration Studio und getrenntes Patientenportal mit echter Pilot-API', a
   expect(await portal.evaluate(() => Object.keys(localStorage).some((key) => key.includes('portal')))).toBe(
     false,
   )
+  if (env.DOCUMENT_WORKER_KEY) {
+    const stream = 'BT /F1 14 Tf 30 700 Td (Synthetic report: normal mobility and no pain today.) Tj ET'
+    const objects = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    ]
+    let pdf = '%PDF-1.4\n'
+    const offsets = [0]
+    objects.forEach((body, index) => {
+      offsets.push(pdf.length)
+      pdf += `${index + 1} 0 obj\n${body}\nendobj\n`
+    })
+    const start = pdf.length
+    pdf +=
+      `xref\n0 ${offsets.length}\n0000000000 65535 f \n` +
+      offsets
+        .slice(1)
+        .map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`)
+        .join('') +
+      `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`
+    await portal
+      .getByLabel('PDF auswählen')
+      .setInputFiles({ name: 'Synthetic-PDF.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf) })
+    await expect(portal.getByLabel('Erkannter Text')).toHaveValue(/normal mobility/)
+    await expect(portal.getByRole('button', { name: 'Geprüften Text und Original speichern' })).toBeDisabled()
+    await portal.getByLabel('Ich habe den Text mit dem Original verglichen und Fehler korrigiert.').check()
+    await portal.getByRole('button', { name: 'Geprüften Text und Original speichern' }).click()
+    await expect(portal.getByRole('heading', { name: 'Synthetic-PDF', exact: true })).toBeVisible()
+  }
   await portal.getByRole('button', { name: 'Abmelden', exact: true }).click()
   await expect(portal.getByRole('heading', { name: 'Einladung einlösen' })).toBeVisible()
   await portal.close()

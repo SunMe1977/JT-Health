@@ -6,16 +6,18 @@ Patientenportal: `/patient-portal`, unabhängig von Mitarbeiterkonten.
 
 ## Funktionsumfang und klare Grenzen
 
+Ergänzung: Der optionale [verbundene Referenzanbieter](REFERENCE-PROVIDER.md) ergänzt die ursprüngliche In-Process-Sandbox um echte HTTP-Aufrufe, einen simulierten OAuth/PKCE-Ablauf, synthetische SMART/FHIR-Antworten und signierte Zustellungen mit Wiederholungen. PDF/OCR läuft lokal in einem isolierten Dienst. Quellengebundene Zusammenfassungen haben eine verpflichtende fachliche Prüfung. Die folgenden Sandbox-Verträge bleiben kompatibel; Anbieter bleiben simuliert.
+
 | Bereich | Implementiert | Externe Voraussetzung / verbleibende Grenze |
 |---|---|---|
 | Verwaltung | Modulstatus, mandantengetrennte Vorgänge, Audit und Sandbox-Reset | Keine behaupteten Anbieterpartnerschaften |
 | API-Zugänge | Einmalige Geheimnisse, SHA-256-Speicherung, Zwecke, Scopes, 30 Tage Laufzeit, Widerruf | Opaque Sandbox-Tokens, kein OAuth-Authorization-Server |
 | Entwicklerportal | API-Verträge, Beispiele, Fehlercodes, ausführbare Sandbox | Öffentliche Anbieterregistrierung separat zu entscheiden |
-| Webhooks | Transaktionale Outbox bei Dokumentfreigabe, Testzustellungen, fünf Versuche, signiertes HMAC-Prüfbeispiel | Kein externer Versand, keine produktive Retry-Queue oder abonnierbare Callback-URL |
+| Webhooks | Transaktionale Outbox, HMAC-Prüfbeispiel; optional echte HTTP-Zustellung zum Referenzanbieter, persistente Retry-Queue, signierter Telefonie-Callback | Festes internes Simulationsziel; keine frei wählbaren externen Callback-URLs |
 | Kalender | Free/busy, 10-Minuten-Hold, Überschneidungsschutz, Bestätigung, Stornierung | Eigener Sandbox-Kalender; keine Synchronisierung mit Praxisterminen, Google, M365 oder Cal.com |
 | Telefonie | Rückrufmarker, Einwilligungsmarker, verpflichtende Übergabe → Übernahme → Abschluss | Kein Fonio-/Telefonnetzanschluss und keine Gesprächsaufzeichnung |
-| FHIR R4 | Collection-Export Patient + freigegebene DocumentReference + Export-Provenance; Importvorschau und bestätigter Textimport | Bewusst begrenztes Austauschprofil, kein vollständiger FHIR-Server, keine SMART-Integration oder Konformitätszertifizierung |
-| Patientenbereich | Einmaleinladungen, eigene TXT-Berichte/Aufnahmeangaben, gezielte 30-Tage-Freigaben, Widerruf, Löschen, Quellenauszug | Kein PDF/OCR, keine automatisch medizinisch bewertende KI-Zusammenfassung, kein Selbstregistrierungs-/Identitätsdienst |
+| FHIR R4 | Collection-Export und bestätigter Textimport; Referenzanbieter mit Discovery, PKCE und synthetischem Patientenkontext | Begrenzte SMART-Protokollsimulation, kein konformer vollständiger SMART/FHIR-Server und keine Zertifizierung |
+| Patientenbereich | Einmaleinladungen, TXT/PDF/OCR, Originalspeicherung, persönliche Freigaben, widerrufbare KI-Zustimmung, Quellenentwürfe und fachlicher Prüfschritt | Keine automatische medizinische Freigabe, kein Selbstregistrierungs-/Identitätsdienst |
 | Zahlungen | Synthetische Autorisierung, Einzug, Gebühranteil, Abgleich, Auszahlung, vollständige Erstattung | Kein PSP-Anschluss, keine echten Geldbewegungen, keine Karten- oder Kontodaten |
 | Transport | Synthetische Anfrage, Freigabe, Buchung, Änderung, Stornierung und Barrierefreiheitsmarker | Kein Dispositionspartner, keine echte Preisberechnung oder Fahrtbestellung |
 

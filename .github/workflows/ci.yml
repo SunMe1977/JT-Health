@@ -15,6 +15,14 @@ env:
   JWT_SECRET: ci-secret-jt-health-2026-bitte-nicht-in-prod-nutzen-abcdef123456
 
 jobs:
+  reference-services:
+    name: Reference provider and local PDF OCR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 reference-provider/test_provider.py
+      - run: docker build -t jt-document-test document-worker
+      - run: docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m --cap-drop ALL --security-opt no-new-privileges --memory 1g -v "${{ github.workspace }}/document-worker:/tests:ro" jt-document-test python /tests/test_extract.py
   backend:
     name: Backend (Tests + Testcontainers)
     runs-on: ubuntu-latest
@@ -259,7 +267,7 @@ jobs:
           # .pilot/verify.env gelten (Backend UND Datenbank), sonst scheitert
           # Flyway mit "password authentication failed for user jthealth".
           unset DB_PASSWORD
-          docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml -f .pilot/verify-proxy.yaml up -d --wait --wait-timeout 360
+          docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml -f .pilot/verify-proxy.yaml -f compose.integrations.yaml up -d --build --wait --wait-timeout 360
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium

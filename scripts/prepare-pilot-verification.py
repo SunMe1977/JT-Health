@@ -9,6 +9,7 @@ def main():
     if (target/'verify.env').exists(): raise SystemExit('Verification env already exists; refuse to replace credentials')
     (target/'verify-mfa.json').write_text(json.dumps({'pilot-admin':'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'}))
     values={'DB_PASSWORD':secrets.token_hex(20),'JWT_SECRET':secrets.token_hex(40),'PSEUDONYM_SECRET':secrets.token_hex(40),
+      'REFERENCE_PROVIDER_KEY':secrets.token_hex(40),'DOCUMENT_WORKER_KEY':secrets.token_hex(40),
       'AI_PROVIDER':'kilo','KILO_API_KEY':'synthetic-offline-verification','KILO_BASE_URL':'http://127.0.0.1:9',
       'KILO_MODEL':'openrouter/free','KILO_MODELS':'openrouter/free','CORS_ALLOWED_ORIGINS':'https://pilot.jt-health.test:15443',
       'BOOTSTRAP_ADMIN_USERNAME':'pilot-admin','BOOTSTRAP_ADMIN_PASSWORD':secrets.token_hex(18),

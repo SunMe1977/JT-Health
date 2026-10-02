@@ -70,7 +70,7 @@ public class PortalService {
     @Transactional
     public Report upload(PatientIdentity p,String title,String content,String source) {
         title=bounded(title,150); content=bounded(content,50000);
-        if(source==null || !Set.of("TEXT_UPLOAD","INTAKE","FHIR_IMPORT").contains(source)) throw error(HttpStatus.BAD_REQUEST,"Quelle ungültig");
+        if(source==null || !Set.of("TEXT_UPLOAD","INTAKE","FHIR_IMPORT","PDF_OCR").contains(source)) throw error(HttpStatus.BAD_REQUEST,"Quelle ungültig");
         integrations.lock(p.organisationId());
         if(db.queryForObject("SELECT COUNT(*) FROM portal_report WHERE patient_id=?",Integer.class,p.patientId())>=100) throw error(HttpStatus.CONFLICT,"Maximal 100 Berichte; alte Berichte zuerst löschen");
         String id=UUID.randomUUID().toString();

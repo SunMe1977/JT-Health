@@ -6,6 +6,7 @@ import type { Adapter, Client, Operation, Webhook, Report } from '../integration
 import { useAuth } from '../auth'
 import { hasPermission } from '../rolePermissions'
 import './integrations.css'
+import ReferenceProviderPanel from './ReferenceProviderPanel'
 
 const labels: Record<string, string> = {
   calendar: 'Kalender',
@@ -82,6 +83,7 @@ export default function IntegrationStudio() {
           Cal.com und Fonio sind mögliche Anbieter, keine aktiven Verbindungen.
         </p>
       </div>
+      <ReferenceProviderPanel />
       {error && (
         <div role="alert" className="card">
           {error}

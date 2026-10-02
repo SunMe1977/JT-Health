@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { integrationApi } from '../integrationApi'
 import type { Report } from '../integrationApi'
 import './integrations.css'
+import ClinicalSummaryPanel from './ClinicalSummaryPanel'
 
 export default function PatientSharedReports() {
   const { id } = useParams()
@@ -42,6 +43,7 @@ export default function PatientSharedReports() {
               {report.source} · {new Date(report.createdAt).toLocaleString()}
             </p>
             <pre>{report.content}</pre>
+            <ClinicalSummaryPanel patient={Number(id)} report={report.id} />
           </article>
         ))}
       </section>

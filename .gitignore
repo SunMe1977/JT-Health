@@ -64,6 +64,7 @@ backend/test_output.txt
 # Pilot state and private provisioning
 .pilot/
 .env.pilot
+.env.integrations
 pilot-mfa*.json
 *.otpauth
 

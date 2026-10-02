@@ -60,6 +60,13 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:false}
 
 app:
+  documents:
+    url: ${DOCUMENT_WORKER_URL:}
+    key: ${DOCUMENT_WORKER_KEY:}
+  reference:
+    enabled: ${REFERENCE_PROVIDER_ENABLED:false}
+    url: ${REFERENCE_PROVIDER_URL:http://reference-provider:8080}
+    key: ${REFERENCE_PROVIDER_KEY:}
   pilot:
     enabled: ${PILOT_ENABLED:false}
   mfa:

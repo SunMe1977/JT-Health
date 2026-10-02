@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { portalRequest } from '../integrationApi'
 import type { Report } from '../integrationApi'
 import './integrations.css'
+import PortalPdfUpload from './PortalPdfUpload'
+import PortalAiConsent from './PortalAiConsent'
 
 type Overview = {
   patient: { first_name: string; last_name: string }
@@ -135,9 +137,8 @@ export default function PatientPortal() {
             <section className="card">
               <h2>Bericht oder Aufnahmebogen</h2>
               <p>
-                Unterstützt werden UTF-8-Textdateien bis 50 KB und direkte Texteingaben. PDF, Bilder und
-                gescannte Befunde benötigen derzeit eine geprüfte Textübertragung. Keine automatische
-                Diagnose.
+                Unterstützt werden UTF-8-Textdateien bis 50 KB und direkte Texteingaben. PDF-Dateien können
+                unten lokal ausgelesen werden. Keine automatische Diagnose.
               </p>
               <form
                 onSubmit={(e) => {
@@ -211,6 +212,30 @@ export default function PatientPortal() {
                     <pre>{r.content}</pre>
                   </details>
                   <div className="integration-buttons">
+                    {r.source === 'PDF_OCR' && (
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          void run(async () => {
+                            const response = await fetch(`/api/v1/patient-portal/reports/${r.id}/original`, {
+                              credentials: 'omit',
+                              cache: 'no-store',
+                              headers: { Authorization: `Bearer ${token}` },
+                              signal: AbortSignal.timeout(20000),
+                            })
+                            if (!response.ok) throw new Error('Original konnte nicht geladen werden')
+                            const url = URL.createObjectURL(await response.blob())
+                            const link = document.createElement('a')
+                            link.href = url
+                            link.download = 'original.pdf'
+                            link.click()
+                            setTimeout(() => URL.revokeObjectURL(url), 1000)
+                          })
+                        }
+                      >
+                        Original-PDF herunterladen
+                      </button>
+                    )}
                     <button
                       disabled={busy}
                       onClick={() =>
@@ -252,6 +277,8 @@ export default function PatientPortal() {
                 </aside>
               )}
             </section>
+            <PortalPdfUpload token={token} onSaved={reload} />
+            <PortalAiConsent token={token} />
             <section className="card">
               <h2>Freigaben für Behandelnde</h2>
               <p>
