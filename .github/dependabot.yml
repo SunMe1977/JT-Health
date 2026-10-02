@@ -7,6 +7,12 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencies]
+    groups:
+      # jjwt artifacts (api/impl/jackson) muessen immer gemeinsam
+      # auf dieselbe Version (PR #16/#17 ohne jjwt-api waere ein
+      # Version-Mismatch mit Bruch zur Laufzeit).
+      jjwt:
+        patterns: ["io.jsonwebtoken:*"]
   - package-ecosystem: npm
     directory: /frontend
     schedule:
@@ -14,6 +20,15 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencies]
+    groups:
+      # vitest und @vitest/coverage-v8 haben strikte Peer-Abhaengigkeiten
+      # aufeinander: Einzel-PRs (#18/#21) scheitern immer mit ERESOLVE.
+      vitest:
+        patterns: ["vitest", "@vitest/*"]
+      # @eslint/js verlangt peerOptional die passende eslint-Major
+      # (Einzel-PR #19 scheitert mit ERESOLVE ohne eslint-Upgrade).
+      eslint:
+        patterns: ["eslint", "@eslint/*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
