@@ -45,6 +45,15 @@ class RbacMatrixTest {
         return authentication(new UsernamePasswordAuthenticationToken(p, null, p.getAuthorities()));
     }
 
+    // Termin-Zeitpunkte muessen dynamisch in der Zukunft liegen: Der Endpoint
+    // validiert @FutureOrPresent, hartcodierte Daten faulen mit der Zeit
+    // (z. B. 2026-10-01 war ab 02.10.2026 Vergangenheit -> 400 statt 201).
+    private static String futureAppointment(int daysAhead, int hour) {
+        return java.time.LocalDateTime.now().plusDays(daysAhead)
+            .withHour(hour).withMinute(0).withSecond(0).withNano(0)
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+    }
+
     private final List<Case> cases = List.of(
         new Case("Patientenliste sichtbar", "admin", "GET", "/api/patients", null, 200),
         new Case("Patientenliste sichtbar", "therapeut", "GET", "/api/patients", null, 200),
@@ -104,11 +113,11 @@ class RbacMatrixTest {
         new Case("Admin fuer MITARBEITER gesperrt", "mitarbeiter", "GET", "/api/admin/users", null, 403),
 
         new Case("Termin anlegen (alle Rollen)", "admin", "POST", "/api/patients/1/appointments",
-            "{\"occursAt\":\"2026-10-01T09:00:00\",\"reason\":\"Test\"}", 201),
+            "{\"occursAt\":\"" + futureAppointment(1, 9) + "\",\"reason\":\"Test\"}", 201),
         new Case("Termin anlegen (alle Rollen)", "therapeut", "POST", "/api/patients/1/appointments",
-            "{\"occursAt\":\"2026-10-02T10:00:00\",\"reason\":\"Test\"}", 201),
+            "{\"occursAt\":\"" + futureAppointment(2, 10) + "\",\"reason\":\"Test\"}", 201),
         new Case("Termin anlegen (alle Rollen)", "mitarbeiter", "POST", "/api/patients/1/appointments",
-            "{\"occursAt\":\"2026-10-03T11:00:00\",\"reason\":\"Test\"}", 201),
+            "{\"occursAt\":\"" + futureAppointment(3, 11) + "\",\"reason\":\"Test\"}", 201),
 
         new Case("Notiz anlegen fuer THERAPIST", "therapeut", "POST", "/api/patients/1/notes",
             "{\"body\":\"Testnotiz\"}", 201),
