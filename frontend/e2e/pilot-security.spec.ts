@@ -26,7 +26,8 @@ test('Pilot: MFA, Sitzungserneuerung und Entwurflöschung in zwei Tabs', async (
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
   await expect(page.locator('#login-error')).toBeVisible()
   expect((await context.cookies()).some((cookie) => cookie.name === 'jthealth_access')).toBe(false)
-  await page.waitForTimeout(5200) // Persisted per-account MFA attempt interval.
+  // Shared synthetic admin: wait past both throttle and the previous test's consumed TOTP step.
+  await page.waitForTimeout(Math.max(5200, 31000 - (Date.now() % 30000)))
   const step = Buffer.alloc(8)
   step.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
   const mac = createHmac('sha1', Buffer.from('12345678901234567890')).update(step).digest()

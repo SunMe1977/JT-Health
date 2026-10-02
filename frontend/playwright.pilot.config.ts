@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
-  testMatch: ['pilot-security.spec.ts', 'poc-workflow.spec.ts'],
+  testMatch: ['pilot-security.spec.ts', 'poc-workflow.spec.ts', 'integration-studio.spec.ts'],
   workers: 1,
   timeout: 60000,
   use: {

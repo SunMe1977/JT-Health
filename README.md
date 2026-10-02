@@ -340,9 +340,11 @@ oles.spec.ts (Playwright).
    Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
    DELETE /api/patients/{id} bzw. POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),
    Datenresidenz-Hinweis, Audit-Retention-Property (AUDIT_RETENTION_DAYS).
-3. **Integrationen (PoC-Beispiele)** – CSV-Import POST /api/patients/import/csv, Adapter-Uebersicht
-   GET /api/integrations/adapters, Webhook bei DOCUMENT_APPROVED (WEBHOOK_URL). FHIR/OAuth/OpenAPI-Clients
-   dokumentiert, aber bewusst nicht implementiert.
+3. **Integrationen** – Integration Studio unter `/integrations`: mandantengetrennte Sandbox für
+   Kalender, Telefonie, Zahlungen und Transport, widerrufbare API-Zugänge, Webhook-Outbox,
+   FHIR-R4-Textaustausch und separates Patientenportal. Externe Anbieter/SMART bleiben unverbunden.
+   Der globale `WEBHOOK_URL`-Versand ist durch die Outbox ersetzt.
+   Funktionsgrenzen und API-Verträge: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 4. **Infrastruktur** – Beigaben: kubernetes/backend.yaml (Rolling-Update, Probes, Resource-Limits, Secrets-Refs),
    scripts/backup.sh (pg_dump-Custom-Format, optionale Verschlüsselung und HMAC, Restore-Prüfung). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
 5. **Patientenkommunikation** – Freigegebene Doku → KI-Zusammenfassung (DRAFT) → Freigabe → Versand

@@ -80,6 +80,10 @@ public class SecurityConfig {
                     "/api/auth/login",
                     "/api/auth/refresh",
                     "/api/auth/logout",
+                    // Dedicated controllers validate scoped opaque credentials independently.
+                    "/api/connect/**",
+                    "/api/patient-portal",
+                    "/api/patient-portal/**",
                     "/actuator/health",
                     // K8s-Probes (liveness/readiness) — nur Health-Details, keine Daten.
                     "/actuator/health/**",

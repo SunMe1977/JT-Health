@@ -141,7 +141,11 @@ function friendlyHttpMessage(status: number): string {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}, opts: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  opts: RequestOptions = {},
+): Promise<T> {
   return timedRequest(
     (signal) => requestInner<T>(path, { ...options, signal }, opts),
     options.signal,

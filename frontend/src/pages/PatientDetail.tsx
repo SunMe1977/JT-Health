@@ -682,6 +682,11 @@ function PatientWorkspace() {
       <Link className="back-link" to="/patients">
         ← {t('nav.patients')}
       </Link>
+      {hasPermission(user, 'DOCUMENT_READ') && (
+        <Link className="link-btn" to={`/patients/${id}/shared`}>
+          Freigegebene Portalunterlagen
+        </Link>
+      )}
 
       {/* 360° hero: identity + live status badges */}
       <div className="card patient-header p360-hero" style={{ marginBottom: 12 }}>

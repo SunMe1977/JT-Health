@@ -79,6 +79,15 @@ export default function Settings() {
   return (
     <>
       <PageHeader icon="gear" title={t('settings.title')} context={t('settings.context')} />
+      {hasPermission(user, 'SETTINGS_MANAGE') && (
+        <div className="card">
+          <h2>Integrationen</h2>
+          <p>API-Zugänge, Sandbox-Abläufe, Patientenportal und FHIR-Austausch.</p>
+          <Link className="link-btn" to="/integrations">
+            Integration Studio öffnen
+          </Link>
+        </div>
+      )}
 
       <h3 className="section-title">{t('settings.profile')}</h3>
       <div className="card">
