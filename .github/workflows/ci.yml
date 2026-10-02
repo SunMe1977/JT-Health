@@ -252,7 +252,14 @@ jobs:
       - run: docker build --build-arg VITE_PILOT=true -t jt-health-pilot-candidate-frontend frontend
       - run: docker build -t jt-health-pilot-candidate-whisper whisper
       - name: Start isolated pilot with production safeguards
-        run: docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml -f .pilot/verify-proxy.yaml up -d --wait --wait-timeout 360
+        run: |
+          # Der Workflow setzt global DB_PASSWORD=jthealth-ci; die Shell-Umgebung
+          # hat bei Compose-Interpolation Vorrang vor --env-file. Fuer den
+          # isolierten Pilot muessen die generierten Credentials aus
+          # .pilot/verify.env gelten (Backend UND Datenbank), sonst scheitert
+          # Flyway mit "password authentication failed for user jthealth".
+          unset DB_PASSWORD
+          docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml -f .pilot/verify-proxy.yaml up -d --wait --wait-timeout 360
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
