@@ -16,7 +16,7 @@ Stand 30.09.2026. Die Codeänderungen liegen im Pilotzweig. Keine Änderung an p
 
 | Punkt | Ohne externe Änderungen erledigter Teil | Noch erforderlich |
 |---|---|---|
-| 1 CI | Prüfungen und Release-Sperre vorhanden | Kontoinhaber klärt GitHub-Zahlung/Ausgabenlimit; CI für exakten Release-Commit erfolgreich ausführen |
+| 1 CI | Prüfungen und Release-Sperre vorhanden; GitHub führt Jobs seit 02.10.2026 wieder aus | Erfolgreiche CI-Prüfungen für den exakten Release-Commit nachweisen |
 | 2 Pilotbetrieb | Getrennter Stack und Konfigurationsprüfung | Domain, TLS, Betreiberwerte und individuelle Zugänge einrichten |
 | 3 Offsite | Verschlüsselung, Authentifizierung und Pflichtziel im Backup-Ablauf | Getrenntes Backup-Ziel und Zeitplan aktivieren; tatsächlichen Transfer prüfen |
 | 4 Wiederanlauf | Scratch-Restore, Manipulationsprüfung und Zeitprotokoll | Vollständiger Ersatzserver-Test samt RPO/RTO-Vereinbarung |
