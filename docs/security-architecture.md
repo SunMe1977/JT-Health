@@ -135,7 +135,7 @@ Passwörter/Hashes, Patienten-Klarnamen (auch nicht rehydriert — frühere
 `Patient #id`). User-Verwaltungsdetails enthalten Login-Namen (keine
 Gesundheitsdaten; erforderlich für Admin-Nachvollziehbarkeit).
 - Retention konfigurierbar (`AUDIT_RETENTION_DAYS`, Default 2555 Tage —
-  **Frist fachlich festlegen**, automatische Löschung derzeit nicht implementiert).
+  **Frist fachlich festlegen**, automatische Löschung über AuditRetentionService vorhanden; ohne AUDIT_CLEANUP_CRON deaktiviert).
 - Purge: patientenbezogene Audit-Zeilen werden mit gelöscht, ein PII-freier
   `PATIENT_PURGED`-Tombstone bleibt (Nachweis der Löschung ohne Re-Identifizierung).
 - Restrisiko: `detail` ist Freitext (`VARCHAR(2000`) — neue Schreibstellen müssen
@@ -228,3 +228,7 @@ zertifiziert", „Medizinprodukt", „anonymisiert", „Zertifizierungsreife",
 **Patientenrelevante Aussagen** sind ohne klinische Freigabe, Haftungsprüfung
 und Facharzt-Pilot unzulässig — auch nicht implizit über „KI-Dokumentation",
 „Draft", „Patienteninformation".
+
+## Pilot-Erweiterungen
+
+Administrator-MFA, getrennte Datenbank, Browserentwurf-Löschung, Release- und Betriebsregeln: [PILOT.md](PILOT.md). Frühere PoC-Einschränkungen oben sind mit diesem konkret konfigurierten Stand abzugleichen.

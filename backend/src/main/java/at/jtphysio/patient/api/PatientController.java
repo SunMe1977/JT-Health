@@ -85,7 +85,7 @@ public class PatientController {
     public PatientSummary updatePatient(@PathVariable Long patientId,
                                         @Valid @RequestBody PatientUpdateRequest request) {
         return patientService.updateContact(securityService.organisationId(), securityService.username(),
-            patientId, ContactFields.contactOf(request.contact()));
+            patientId, ContactFields.contactOf(request.contact()), request.expectedVersion());
     }
 
     @PostMapping("/{patientId}/purge-data")
@@ -192,6 +192,8 @@ public class PatientController {
     }
 
     public record PatientUpdateRequest(
+        @jakarta.validation.constraints.NotNull
+        @jakarta.validation.constraints.PositiveOrZero Long expectedVersion,
         @Valid
         ContactFields contact) {
     }

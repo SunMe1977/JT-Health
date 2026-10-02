@@ -39,6 +39,7 @@ public class AuthController {
 
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
+    private final MfaService mfa;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
@@ -59,7 +60,8 @@ public class AuthController {
                             UserManagementService userManagementService,
                             RevokedJwtStore revokedJwtStore,
                             PermissionService permissionService,
-                            AppUserRepository appUserRepository) {
+                            AppUserRepository appUserRepository, MfaService mfa) {
+        this.mfa = mfa;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
@@ -80,8 +82,9 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(request.username(), request.password()));
             AppUserPrincipal principal = (AppUserPrincipal) authentication.getPrincipal();
 
-            String accessToken = jwtService.generateToken(principal.getUsername(), principal.getRole().name());
-            RefreshTokenService.SessionIssue session = refreshTokenService.issue(principal, httpRequest);
+            String mfaKeyId = mfa.verify(principal, request.otp());
+            String accessToken = jwtService.generateToken(principal.getUsername(), principal.getRole().name(), mfaKeyId);
+            RefreshTokenService.SessionIssue session = refreshTokenService.issue(principal, httpRequest, mfaKeyId);
             setCookies(response, accessToken, session.rawRefreshToken());
 
             eventPublisher.publishEvent(new AuditEvent(
@@ -125,7 +128,7 @@ public class AuthController {
         }
         RefreshTokenService.SessionIssue session = refreshTokenService.rotate(rawRefresh, request);
         AppUserPrincipal principal = refreshTokenService.toPrincipal(session.user());
-        String accessToken = jwtService.generateToken(principal.getUsername(), principal.getRole().name());
+        String accessToken = jwtService.generateToken(principal.getUsername(), principal.getRole().name(), session.mfaKeyId());
         setCookies(response, accessToken, session.rawRefreshToken());
         return toMeta(principal);
     }
@@ -199,7 +202,8 @@ public class AuthController {
 
         @NotBlank(message = "Passwort darf nicht leer sein")
         @Size(max = 200, message = "Passwort zu lang")
-        String password) {
+        String password,
+        @Size(max = 6) String otp) {
     }
 
     public record LoginResponse(String username, String displayName, String role, String organisation,

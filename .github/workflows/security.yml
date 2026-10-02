@@ -1,0 +1,52 @@
+name: Security analysis
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 5 * * 1'
+permissions:
+  contents: read
+jobs:
+  codeql:
+    if: vars.CODEQL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      matrix:
+        language: [java-kotlin, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+  dependency-review:
+    if: github.event_name == 'pull_request' && vars.CODEQL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install semgrep==1.178.0
+      - name: Static security analysis (no source upload)
+        run: semgrep scan --config p/owasp-top-ten --metrics off --severity ERROR --error --json-output semgrep.json backend/src/main frontend/src scripts whisper
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: security-report
+          path: semgrep.json
+          retention-days: 14

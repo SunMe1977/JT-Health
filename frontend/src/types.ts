@@ -96,6 +96,7 @@ export interface Document {
 }
 
 export interface PatientDetail {
+  contactVersion?: number
   id: number
   firstName: string
   lastName: string

@@ -49,7 +49,7 @@ jobs:
 
       - name: Prüf-Restore in Scratch-DB (kein Prod-Eingriff)
         run: |
-          DUMP=$(ls -t /tmp/jt-health-backups/jthealth-*.dump* | grep -v '\.sha256$' | head -1)
+          DUMP=$(ls -t /tmp/jt-health-backups/jthealth-*.dump* | grep -v -E '\.(sha256|hmac)$' | head -1)
           echo "Prüfe Dump: $DUMP"
           ./scripts/restore.sh "$DUMP"
 

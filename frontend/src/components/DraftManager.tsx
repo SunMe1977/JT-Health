@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { draftStorage } from '../draftStorage'
 import { readDraft, DRAFT_RETENTION_DAYS, type StoredDraft } from '../hooks/useNoteDraft'
 import { useT, getLang, LOCALES } from '../i18n'
 type Entry = StoredDraft & { key: string }
@@ -20,11 +21,13 @@ export function DraftManager({
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [query, setQuery] = useState('')
-  const refresh = () => {
+  const refresh = async () => {
     try {
-      const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(
-        (key): key is string => !!key && key.startsWith(`${storageKey}:branch:`),
-      )
+      const operation = draftStorage.refreshAll()
+      if (operation) await operation
+      const keys = draftStorage
+        .keys()
+        .filter((key): key is string => !!key && key.startsWith(`${storageKey}:branch:`))
       let invalid = 0
       const entries: Entry[] = []
       for (const key of keys) {
@@ -137,13 +140,16 @@ export function DraftManager({
               <button
                 type="button"
                 disabled={disabled || busy}
-                onClick={() => {
+                onClick={async () => {
+                  setBusy(true)
                   try {
-                    localStorage.removeItem(item.key)
+                    await draftStorage.removeItem(item.key)
                     setDeleting(null)
                     refresh()
                   } catch {
                     setError(true)
+                  } finally {
+                    setBusy(false)
                   }
                 }}
               >

@@ -1,7 +1,8 @@
+import { draftStorage, DRAFT_MAX_AGE_MS, PILOT_MODE } from '../draftStorage'
 import { useEffect, useRef, useState } from 'react'
 import { newIdempotencyKey } from '../idempotency'
 
-export const DRAFT_RETENTION_DAYS = 30
+export const DRAFT_RETENTION_DAYS = DRAFT_MAX_AGE_MS / 86400000
 export const DRAFT_PREFIX = 'jt-health:note-draft:'
 export type StoredDraft = { text: string; savedAt?: string; expiresAt?: string; requestKey?: string }
 const validKey = (key: unknown): key is string =>
@@ -12,13 +13,13 @@ export function noteDraftKey(organisation: string, username: string, patientId: 
   return `${DRAFT_PREFIX}${JSON.stringify([organisation, username, patientId])}`
 }
 export function readDraft(key: string) {
-  const raw = localStorage.getItem(key)
+  const raw = draftStorage.getItem(key)
   const saved = JSON.parse(raw ?? 'null')
   if (saved === null) return null
   if (typeof saved !== 'object' || Array.isArray(saved) || typeof saved.text !== 'string')
     throw new Error('invalid draft')
   if (validDate(saved.expiresAt) && Date.parse(saved.expiresAt) <= Date.now()) {
-    localStorage.removeItem(key)
+    void Promise.resolve(draftStorage.removeItem(key)).catch(() => undefined)
     return null
   }
   return {
@@ -38,7 +39,7 @@ export function useNoteDraft(storageKey: string) {
   const [draft, setDraft] = useState(() => {
     try {
       const saved = readDraft(storageKey)
-      lastStored.current = localStorage.getItem(storageKey)
+      lastStored.current = draftStorage.getItem(storageKey)
       return {
         text: saved?.text ?? '',
         savedAt: saved?.savedAt ?? null,
@@ -84,44 +85,61 @@ export function useNoteDraft(storageKey: string) {
           expiresAt: new Date(Date.now() + DRAFT_RETENTION_DAYS * 86400000).toISOString(),
         })
       : null
+    let journal: Promise<void>
     try {
-      if (raw) localStorage.setItem(branch.current, raw)
+      journal = Promise.resolve(raw ? draftStorage.setItem(branch.current, raw) : undefined)
+      // A journal may fail before its queued commit starts; preserve the failure for that commit.
+      void journal.catch(() => undefined)
     } catch {
       setDraft({ ...next, savedAt: null, storageError: true })
       return Promise.resolve(false)
     }
-    const commit = () => {
+    const commit = async () => {
       if (current.current !== next) return true
       try {
         if (overwrite) {
-          const previous = localStorage.getItem(storageKey)
-          if (previous && previous !== raw)
-            localStorage.setItem(`${storageKey}:branch:${newIdempotencyKey()}`, previous)
+          if (PILOT_MODE) await draftStorage.refresh(storageKey)
+          const previous = draftStorage.getItem(storageKey)
+          if (previous && previous !== raw) {
+            const save = draftStorage.setItem(`${storageKey}:branch:${newIdempotencyKey()}`, previous)
+            if (save) await save
+          }
         }
-        if (!overwrite && localStorage.getItem(storageKey) !== lastStored.current) {
+        if (!overwrite && draftStorage.getItem(storageKey) !== lastStored.current) {
           if (mounted.current) setConflict(true)
           return false
         }
-        if (raw) localStorage.setItem(storageKey, raw)
-        else localStorage.removeItem(storageKey)
+        const save = raw ? draftStorage.setItem(storageKey, raw) : draftStorage.removeItem(storageKey)
+        if (save) await save
         lastStored.current = raw
         // A fallback browser retains the unique recovery copy; it cannot offer an atomic lock.
-        if ((navigator.locks && current.current === next) || !raw) localStorage.removeItem(branch.current)
+        if ((navigator.locks && current.current === next) || !raw) {
+          const remove = draftStorage.removeItem(branch.current)
+          if (remove) await remove
+        }
         if (mounted.current) {
           setConflict(false)
           if (current.current === next) setDraft(next)
         }
         return true
-      } catch {
+      } catch (error) {
+        if (mounted.current && error instanceof Error && 'status' in error && error.status === 409)
+          setConflict(true)
         if (mounted.current) setDraft((previous) => ({ ...previous, savedAt: null, storageError: true }))
         return false
       }
     }
-    if (!navigator.locks) return Promise.resolve(commit())
+    if (!navigator.locks && !PILOT_MODE) {
+      const operation = commit()
+      queue.current = operation
+      return operation
+    }
     setPending(true)
     const operation = queue.current
       .then(async () => {
+        await journal
         if (current.current !== next) return true
+        if (!navigator.locks) return commit()
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), 5000)
         try {
@@ -141,10 +159,13 @@ export function useNoteDraft(storageKey: string) {
     return operation
   }
 
-  const loadLatest = () => {
+  const loadLatest = async () => {
+    const previous = current.current
     try {
+      await draftStorage.refresh(storageKey)
+      if (current.current !== previous) return
       const saved = readDraft(storageKey)
-      lastStored.current = localStorage.getItem(storageKey)
+      lastStored.current = draftStorage.getItem(storageKey)
       const next = {
         text: saved?.text ?? '',
         savedAt: saved?.savedAt ?? null,

@@ -68,7 +68,7 @@ class AuthApiTest {
         org.assertj.core.api.Assertions.assertThat(access)
             .contains("HttpOnly").contains("Secure").contains("SameSite=Strict").contains("Path=/");
         org.assertj.core.api.Assertions.assertThat(refresh)
-            .contains("HttpOnly").contains("Secure").contains("SameSite=Strict").contains("Path=/api/auth");
+            .contains("HttpOnly").contains("Secure").contains("SameSite=Strict").contains("Path=/api");
     }
 
     private String cookieHeader(MvcResult result, String name) {

@@ -1,0 +1,75 @@
+# Standalone pilot stack. Never combine with the demo compose file.
+name: jt-health-pilot
+services:
+  db:
+    image: ${PILOT_DB_IMAGE:?immutable database image required}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jthealth
+      POSTGRES_USER: jthealth
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?required}
+    volumes: [pilot_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U jthealth -d jthealth']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+  backend:
+    image: ${PILOT_BACKEND_IMAGE:?immutable backend image required}
+    restart: unless-stopped
+    env_file: ${PILOT_ENV_FILE:?absolute pilot env path required}
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      APP_ENV: production
+      PILOT_ENABLED: 'true'
+      DB_URL: jdbc:postgresql://db:5432/jthealth
+      DB_USERNAME: jthealth
+      MFA_ADMIN_REQUIRED: 'true'
+      MFA_SECRETS_FILE: /run/secrets/mfa.json
+      AI_FALLBACK_TO_MOCK: 'false'
+      SWAGGER_ENABLED: 'false'
+      ACTUATOR_EXPOSE: health,info
+      AUTH_COOKIE_SECURE: 'true'
+      FLYWAY_REPAIR: 'false'
+      SPRING_FLYWAY_OUT_OF_ORDER: 'false'
+      APP_WHISPER_URL: http://whisper:8080
+    volumes:
+      - ${PILOT_MFA_FILE:?absolute MFA file path required}:/run/secrets/mfa.json:ro
+    ports: ['127.0.0.1:${PILOT_BACKEND_PORT:-18096}:8080']
+    depends_on:
+      db: {condition: service_healthy}
+      whisper: {condition: service_healthy}
+    mem_limit: 2g
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS http://localhost:8080/actuator/health/readiness | grep -q UP']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+  frontend:
+    image: ${PILOT_FRONTEND_IMAGE:?immutable frontend image required}
+    restart: unless-stopped
+    ports: ['127.0.0.1:${PILOT_FRONTEND_PORT:-15174}:80']
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'wget -qO /dev/null http://127.0.0.1/version.json']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  whisper:
+    image: ${PILOT_WHISPER_IMAGE:?immutable whisper image required}
+    restart: unless-stopped
+    environment: {WHISPER_MODEL: base, WHISPER_THREADS: '2'}
+    volumes: [pilot_models:/models]
+    mem_limit: 2g
+    cpus: 2
+    healthcheck:
+      test: [CMD, python, '-c', 'import urllib.request; urllib.request.urlopen("http://localhost:8080/health", timeout=3)']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 180s
+volumes:
+  pilot_data:
+  pilot_models:

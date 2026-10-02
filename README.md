@@ -11,6 +11,10 @@ Demo-Projekt: mandantenfähige Physio-Praxis-Software mit KI-gestützter Dokumen
 > Datenschutz-/AV-Verträge, Pseudonymisierung, Löschung, Backups, Secrets-Management,
 > Monitoring, Penetrationstests und ein formaler Security-/DSGVO-Check erforderlich.
 
+## Pilotkandidat
+
+Die technische Pilotversion und ihre noch offenen Freigaben sind in [docs/PILOT.md](docs/PILOT.md) beschrieben. Sie verwendet einen separaten Stack und keine Kopie der Demo-Datenbank.
+
 ## Stack
 
 | Bereich     | Technologie                                                     |
@@ -336,11 +340,13 @@ oles.spec.ts (Playwright).
    Mandanten-Consent (external_ai_consent; ohne Freigabe kein externer Provider → 403 bzw. Mock),
    DELETE /api/patients/{id} bzw. POST /api/patients/{id}/purge-data (Hard-Delete inkl. Audit-Tombstone PATIENT_PURGED),
    Datenresidenz-Hinweis, Audit-Retention-Property (AUDIT_RETENTION_DAYS).
-3. **Integrationen (PoC-Beispiele)** – CSV-Import POST /api/patients/import/csv, Adapter-Uebersicht
-   GET /api/integrations/adapters, Webhook bei DOCUMENT_APPROVED (WEBHOOK_URL). FHIR/OAuth/OpenAPI-Clients
-   dokumentiert, aber bewusst nicht implementiert.
+3. **Integrationen** – Integration Studio unter `/integrations`: mandantengetrennte Sandbox für
+   Kalender, Telefonie, Zahlungen und Transport, widerrufbare API-Zugänge, Webhook-Outbox,
+   FHIR-R4-Textaustausch und separates Patientenportal. Externe Anbieter/SMART bleiben unverbunden.
+   Der globale `WEBHOOK_URL`-Versand ist durch die Outbox ersetzt.
+   Funktionsgrenzen und API-Verträge: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 4. **Infrastruktur** – Beigaben: kubernetes/backend.yaml (Rolling-Update, Probes, Resource-Limits, Secrets-Refs),
-   scripts/backup.sh (pg_dump + gzip, Restore-Hinweis). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
+   scripts/backup.sh (pg_dump-Custom-Format, optionale Verschlüsselung und HMAC, Restore-Prüfung). Load-Tests/Monitoring-Stack fuer Produktion vorgesehen.
 5. **Patientenkommunikation** – Freigegebene Doku → KI-Zusammenfassung (DRAFT) → Freigabe → Versand
    (Delivery MOCK) → Audit COMMUNICATION_SENT. UI im Patientenscreen.
 6. **Observability** – ECS-JSON-Logs (Boot logging.structured), MDC 
@@ -351,4 +357,4 @@ equestId/	enantId/userId/username,
 8. **Security-Hardening** – Security-Header (X-Frame-Options DENY, nosniff, CSP, Referrer-Policy, HSTS),
     stateless Cookie-JWT (kein Spring-CSRF-Token; CSRF-Schutz via SameSite=Strict + OriginValidationFilter,
     siehe `docs/security-architecture.md` §2), Tenant-Scoping, Rollen/ABAC, Rate-Limit, Append-only-Audit.
-    API-Versionierung (Stabilisierung unter /api/v1) ist fuer den Produktionsuebergang geplant.
+    API-Versionierung unter /api/v1 ist implementiert.

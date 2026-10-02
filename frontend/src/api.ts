@@ -141,7 +141,11 @@ function friendlyHttpMessage(status: number): string {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}, opts: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  opts: RequestOptions = {},
+): Promise<T> {
   return timedRequest(
     (signal) => requestInner<T>(path, { ...options, signal }, opts),
     options.signal,
@@ -234,10 +238,18 @@ async function requestInner<T>(path: string, options: RequestInit, opts: Request
 }
 
 export const api = {
-  login: (username: string, password: string) =>
+  exportPatient: (id: number) => request<Record<string, unknown>>(`/patients/${id}/export`),
+  workspaceDrafts: () =>
+    request<{ key: string; content: string | null; revision: string | null }[]>('/workspace-drafts'),
+  saveWorkspaceDraft: (key: string, content: string | null, expectedRevision: string | null) =>
+    request<{ key: string; content: string | null; revision: string | null }>('/workspace-drafts', {
+      method: 'PUT',
+      body: JSON.stringify({ key, content, expectedRevision }),
+    }),
+  login: (username: string, password: string, otp?: string) =>
     request<LoginResponse>(
       '/auth/login',
-      { method: 'POST', body: JSON.stringify({ username, password }) },
+      { method: 'POST', body: JSON.stringify({ username, password, otp }) },
       { retryOnUnauthorized: false },
     ),
 
@@ -261,10 +273,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ firstName, lastName, contact: contact ?? null }),
     }),
-  updatePatient: (id: number, contact: PatientContact) =>
+  updatePatient: (id: number, contact: PatientContact, expectedVersion: number) =>
     request<PatientSummary>(`/patients/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ contact }),
+      body: JSON.stringify({ contact, expectedVersion }),
     }),
 
   addAppointment: (patientId: number, occursAt: string, reason: string) =>

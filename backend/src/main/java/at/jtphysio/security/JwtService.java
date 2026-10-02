@@ -35,6 +35,10 @@ public class JwtService {
     }
 
     public String generateToken(String username, String role) {
+        return generateToken(username, role, null);
+    }
+
+    public String generateToken(String username, String role, String mfaKeyId) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expiresInMinutes * 60_000L);
         String jti = UUID.randomUUID().toString();
@@ -42,6 +46,7 @@ public class JwtService {
             .id(jti)
             .subject(username)
             .claim("role", role)
+            .claim("mfa", mfaKeyId)
             .issuer(issuer)
             .audience().add(audience).and()
             .issuedAt(now)
@@ -49,6 +54,8 @@ public class JwtService {
             .signWith(key)
             .compact();
     }
+
+    public String extractMfaKeyId(String token) { return parseClaims(token).get("mfa", String.class); }
 
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();

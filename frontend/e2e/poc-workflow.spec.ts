@@ -22,10 +22,20 @@ async function fixture(page: Page) {
     notes: [],
   }
   const state = { patient, keys: [] as string[], delay: null as Promise<void> | null, failPrompts: false }
+  const privateDrafts = new Map<string, { key: string; content: string | null; revision: string }>()
   await page.route('**/api/**', async (route) => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '/api')
     const method = route.request().method()
     const json = (data: unknown, status = 200) => route.fulfill({ status, json: data })
+    if (path === '/api/workspace-drafts') {
+      if (method === 'GET') return json([...privateDrafts.values()])
+      const request = route.request().postDataJSON()
+      if ((privateDrafts.get(request.key)?.revision ?? null) !== request.expectedRevision)
+        return json({ message: 'Versionskonflikt' }, 409)
+      const entry = { key: request.key, content: request.content, revision: crypto.randomUUID() }
+      privateDrafts.set(entry.key, entry)
+      return json(entry)
+    }
     if (path === '/api/auth/me')
       return json({
         username: 'tester',

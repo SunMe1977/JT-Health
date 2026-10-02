@@ -15,6 +15,14 @@ env:
   JWT_SECRET: ci-secret-jt-health-2026-bitte-nicht-in-prod-nutzen-abcdef123456
 
 jobs:
+  reference-services:
+    name: Reference provider and local PDF OCR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 reference-provider/test_provider.py
+      - run: docker build -t jt-document-test document-worker
+      - run: docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m --cap-drop ALL --security-opt no-new-privileges --memory 1g -v "${{ github.workspace }}/document-worker:/tests:ro" jt-document-test python /tests/test_extract.py
   backend:
     name: Backend (Tests + Testcontainers)
     runs-on: ubuntu-latest
@@ -218,3 +226,57 @@ jobs:
             frontend/test-results/
             frontend/playwright-report/
           retention-days: 7
+
+  pilot-tools:
+    name: Pilot operations and frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: python3 scripts/test-pilot-ops.py
+      - run: python3 scripts/test-deploy-frontend.py
+      - run: bash -n scripts/backup.sh scripts/restore.sh
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+        env:
+          VITE_PILOT: 'true'
+
+  pilot-integration:
+    name: Pilot HTTPS and MFA
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, pilot-tools]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: python3 scripts/prepare-pilot-verification.py
+      - run: docker build -t jt-health-pilot-candidate-backend backend
+      - run: docker build --build-arg VITE_PILOT=true -t jt-health-pilot-candidate-frontend frontend
+      - run: docker build -t jt-health-pilot-candidate-whisper whisper
+      - name: Start isolated pilot with production safeguards
+        run: |
+          # Der Workflow setzt global DB_PASSWORD=jthealth-ci; die Shell-Umgebung
+          # hat bei Compose-Interpolation Vorrang vor --env-file. Fuer den
+          # isolierten Pilot muessen die generierten Credentials aus
+          # .pilot/verify.env gelten (Backend UND Datenbank), sonst scheitert
+          # Flyway mit "password authentication failed for user jthealth".
+          unset DB_PASSWORD
+          docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml -f .pilot/verify-proxy.yaml -f compose.integrations.yaml up -d --build --wait --wait-timeout 360
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: MFA, cookie refresh, cross-tab logout and synthetic workflows
+        working-directory: frontend
+        env:
+          PILOT_E2E_ENV: ${{ github.workspace }}/.pilot/verify.env
+          PILOT_TEST_TLS: 'true'
+        run: npx playwright test --config playwright.pilot.config.ts
+      - if: failure()
+        run: docker compose --env-file .pilot/verify.env -p jt-health-pilot-verify -f compose.pilot.yaml logs --tail 50 backend whisper

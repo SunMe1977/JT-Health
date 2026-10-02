@@ -1359,7 +1359,7 @@ function ProvidersTab({
               Provider verwalten →
             </Link>
             <Link className="link-btn" to="/admin/evaluations">
-              Regression & Tests →
+              Regression &amp; Tests →
             </Link>
           </div>
         </div>
@@ -1505,7 +1505,7 @@ function ErrorsTab({
           </ul>
           <p>
             <Link className="link-btn" to="/admin/evaluations">
-              Regression & Tests öffnen →
+              Regression &amp; Tests öffnen →
             </Link>
           </p>
         </div>

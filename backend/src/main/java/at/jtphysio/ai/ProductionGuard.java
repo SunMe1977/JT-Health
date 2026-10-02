@@ -98,6 +98,8 @@ public class ProductionGuard {
                 + " nur synthetische Mock-Entwuerfe). AI_PROVIDER=kilo (oder deepseek) plus API-Key setzen.");
             return;
         }
+        if (!List.of("kilo", "deepseek").contains(provider.toLowerCase(Locale.ROOT)))
+            violations.add("Unbekannter AI_PROVIDER: nur kilo oder deepseek sind zugelassen.");
         if ("kilo".equalsIgnoreCase(provider) && isBlank(config.kiloApiKey())) {
             violations.add("AI_PROVIDER=kilo, aber KILO_API_KEY fehlt oder ist leer."
                 + " Key vom Kilo-Gateway setzen oder Provider wechseln.");
@@ -121,8 +123,7 @@ public class ProductionGuard {
             return;
         }
         if (isPlaceholder(trimmed)) {
-            violations.add(name + " sieht nach Demo-/Platzhalter-Wert aus ('"
-                + abbreviate(trimmed) + "'). " + hint);
+            violations.add(name + " sieht nach Demo-/Platzhalter-Wert aus. " + hint);
         }
     }
 
@@ -191,7 +192,4 @@ public class ProductionGuard {
         return value == null || value.isBlank();
     }
 
-    private String abbreviate(String value) {
-        return value.length() <= 24 ? value : value.substring(0, 24) + "...";
-    }
 }

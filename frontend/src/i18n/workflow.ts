@@ -1,4 +1,49 @@
 // Workflow messages: German and English; other languages use English until translated.
+const pilot = import.meta.env.VITE_PILOT === 'true'
+const pilotDe: Record<string, string> = {
+  'workflow.savingLocally': 'Privater Entwurf wird auf dem Server gesichert …',
+  'workflow.retryLocal': 'Entwurf erneut sichern',
+  'workflow.text2':
+    'Notiz gespeichert. Der private Entwurf konnte noch nicht entfernt werden; bitte Bereinigung wiederholen.',
+  'workflow.text10': 'Entwurf noch nicht gesichert – bitte zuerst den Konflikt lösen.',
+  'workflow.text11':
+    'Entwurf nicht gesichert – Server nicht erreichbar oder Versionskonflikt. Eingabe bleibt in diesem Fenster.',
+  'workflow.text12': 'Privater Entwurf auf dem Server gesichert. Noch nicht als Notiz gespeichert.',
+  'workflow.text13': 'Der Entwurf wird privat auf dem Server gesichert (höchstens 24 Stunden).',
+  'workflow.text14': 'Zuletzt auf dem Server gesichert:',
+  'workflow.text15':
+    'Offline – neue Eingaben bleiben nur im geöffneten Fenster. Fenster bis zur erfolgreichen Sicherung offen lassen.',
+  'workflow.text18': 'Meine Eingabe behalten und sichern',
+  'workflow.text19': 'Privaten Entwurf bereinigen und schließen',
+  'workflow.restored': 'Fassung übernommen und auf dem Server gesichert.',
+  'workflow.drafts': 'Private Entwürfe verwalten',
+  'workflow.retention':
+    'Private Entwürfe sind benutzergebunden und werden nach spätestens 24 Stunden ohne Änderung automatisch gelöscht.',
+  'workflow.sourceSaved': 'KI-Eingabe privat auf dem Server gesichert (höchstens 24 Stunden).',
+}
+const pilotEn: Record<string, string> = {
+  'workflow.savingLocally': 'Saving private draft on the server …',
+  'workflow.retryLocal': 'Retry saving draft',
+  'workflow.text2': 'Note saved. The private draft could not be removed; please retry cleanup.',
+  'workflow.text10': 'Draft not saved yet – resolve the conflict first.',
+  'workflow.text11':
+    'Draft not saved – server unavailable or version conflict. Your input remains in this window.',
+  'workflow.text12': 'Private draft saved on the server. Not yet saved as a note.',
+  'workflow.text13': 'Your draft is saved privately on the server (up to 24 hours).',
+  'workflow.text14': 'Last saved on the server:',
+  'workflow.text15':
+    'Offline – new input remains only in this open window. Keep it open until saving succeeds.',
+  'workflow.text18': 'Keep and save my input',
+  'workflow.text19': 'Clear private draft and close',
+  'workflow.restored': 'Version restored and saved on the server.',
+  'workflow.drafts': 'Manage private drafts',
+  'workflow.retention':
+    'Private drafts belong to your account and are automatically deleted after 24 hours without changes.',
+  'workflow.sourceSaved': 'AI input saved privately on the server (up to 24 hours).',
+}
+export function pilotWorkflow(key: string, german: boolean): string | undefined {
+  return pilot ? (german ? pilotDe : pilotEn)[key] : undefined
+}
 export const workflowDe: Record<string, string> = {
   'workflow.savingLocally': 'Entwurf wird lokal gesichert …',
   'workflow.retryLocal': 'Lokale Sicherung erneut versuchen',

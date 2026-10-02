@@ -41,6 +41,9 @@ const MyActivity = lazy(() => import('./pages/MyActivity'))
 const PatientDetail = lazy(() => import('./pages/PatientDetail'))
 const Patients = lazy(() => import('./pages/Patients'))
 const Settings = lazy(() => import('./pages/Settings'))
+const IntegrationStudio = lazy(() => import('./pages/IntegrationStudio'))
+const PatientPortal = lazy(() => import('./pages/PatientPortal'))
+const PatientSharedReports = lazy(() => import('./pages/PatientSharedReports'))
 const UserPermissions = lazy(() => import('./pages/UserPermissions'))
 
 function RouteFallback() {
@@ -291,9 +294,29 @@ function AppInner() {
                   <Route path="/work" element={<MyWork />} />
                   <Route path="/patients" element={<Patients />} />
                   <Route path="/patients/:id" element={<PatientDetail />} />
+                  <Route
+                    path="/patients/:id/shared"
+                    element={
+                      hasPermission(user, 'DOCUMENT_READ') ? (
+                        <PatientSharedReports />
+                      ) : (
+                        <Forbidden resource="Patientenunterlagen" />
+                      )
+                    }
+                  />
                   <Route path="/appointments" element={<Appointments />} />
                   <Route path="/documents" element={<Documents />} />
                   <Route path="/settings" element={<Settings />} />
+                  <Route
+                    path="/integrations"
+                    element={
+                      hasPermission(user, 'SETTINGS_MANAGE') ? (
+                        <IntegrationStudio />
+                      ) : (
+                        <Forbidden resource="Integrationen" />
+                      )
+                    }
+                  />
                   <Route path="/impressum" element={<Impressum />} />
                   <Route path="/datenschutz" element={<Datenschutz />} />
                   <Route
@@ -376,6 +399,16 @@ function AppInner() {
 
 export default function App() {
   const { user, checking } = useAuth()
+  const location = useLocation()
+
+  if (location.pathname === '/patient-portal')
+    return (
+      <ThemeProvider>
+        <Suspense fallback={<AppSplash />}>
+          <PatientPortal />
+        </Suspense>
+      </ThemeProvider>
+    )
 
   return (
     <ThemeProvider>

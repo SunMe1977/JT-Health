@@ -1,0 +1,94 @@
+.integration-studio {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: grid;
+  gap: 24px;
+}
+.integration-studio header h1 {
+  margin: 8px 0;
+}
+.integration-studio section h2 {
+  margin-bottom: 12px;
+}
+.integration-studio label:not(.integration-check) {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.integration-studio input:not([type='checkbox']),
+.integration-studio select,
+.integration-studio textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 8px;
+  color: inherit;
+  background: var(--surface, transparent);
+}
+.integration-studio textarea,
+.integration-studio pre {
+  font-family: monospace;
+}
+.integration-studio pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  background: rgba(127, 127, 127, 0.08);
+  border-radius: 8px;
+  max-height: 340px;
+  overflow: auto;
+}
+.integration-studio button {
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border, #94a3b8);
+  cursor: pointer;
+}
+.integration-studio button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.integration-notice {
+  padding: 20px;
+  border: 1px solid #b45309;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.08);
+}
+.integration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+.integration-status {
+  font-size: 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 20px;
+  padding: 3px 10px;
+}
+.integration-operation {
+  border-top: 1px solid var(--border, #cbd5e1);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.integration-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.integration-check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+.integration-studio fieldset {
+  padding: 12px;
+  border: 1px solid var(--border, #cbd5e1);
+  margin: 12px 0;
+}
+.patient-portal {
+  padding: 24px;
+  min-height: 100vh;
+}

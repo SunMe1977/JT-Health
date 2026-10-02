@@ -30,6 +30,6 @@ Details s. `README.md` („Backup & Restore“).
 1. Echter Restore (`--force`) NUR mit bestaetigtem Backup + Freigabe;
    stoppt das Backend und loescht die Produktiv-DB.
 2. Backups enthalten Patientendaten: Ablage verschluesselt + zugriffs-
-   beschraenkt (Offsite-Verschluesselung ist PoC-offen, s. Technik-Doku §7).
+   beschraenkt (Offsite-Verschlüsselung und HMAC sind implementiert; Einrichtung und Betriebsnachweis siehe PILOT.md).
 3. Aufbewahrung: Rotation haelt 14 Dumps (`BACKUP_KEEP_COUNT`); fachliche
    Aufbewahrungsfristen (Audit!) separat klaeren — unabhaengig vom Dump-Alter.

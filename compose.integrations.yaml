@@ -1,0 +1,53 @@
+# Optional, explicit simulation + local document processing. Combine with one base stack.
+services:
+  backend:
+    networks: [default, document_internal]
+    environment:
+      REFERENCE_PROVIDER_ENABLED: 'true'
+      REFERENCE_PROVIDER_URL: http://reference-provider:8080
+      REFERENCE_PROVIDER_KEY: ${REFERENCE_PROVIDER_KEY:?reference service key required}
+      DOCUMENT_WORKER_URL: http://document-worker:8080
+      DOCUMENT_WORKER_KEY: ${DOCUMENT_WORKER_KEY:?document worker key required}
+  reference-provider:
+    build: ./reference-provider
+    restart: unless-stopped
+    environment:
+      REFERENCE_PROVIDER_KEY: ${REFERENCE_PROVIDER_KEY:?reference service key required}
+      REFERENCE_CALLBACK_URL: http://backend:8080/api/reference-events
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5173}
+    volumes: [reference_data:/data]
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=16m']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  document-worker:
+    build: ./document-worker
+    restart: unless-stopped
+    environment:
+      DOCUMENT_WORKER_KEY: ${DOCUMENT_WORKER_KEY:?document worker key required}
+    read_only: true
+    tmpfs: ['/tmp:rw,noexec,nosuid,size=32m']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 40
+    networks: [document_internal]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  # The extraction network has no external route and no database connection.
+networks:
+  document_internal:
+    internal: true
+volumes:
+  reference_data:

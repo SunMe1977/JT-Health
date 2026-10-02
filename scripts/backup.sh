@@ -15,6 +15,13 @@
 # -> SHA256-Sidecar -> [Offsite-Kopie] -> Rotation. Bei JEDEM Fehler:
 # exit != 0, kein unvollstaendiges Backup bleibt liegen (Trap).
 set -euo pipefail
+umask 077
+if [ "${PILOT_BACKUP_STRICT:-false}" = true ]; then
+  : "${BACKUP_ENCRYPTION_PASSWORD:?Pilot backup encryption required}"
+  : "${BACKUP_OFFSITE_DEST:?Pilot offsite destination required}"
+  [[ "${BACKUP_OFFSITE_DEST}" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+:.+ ]] || { echo "Pilot offsite destination must be user@remote-host:path" >&2; exit 2; }
+  [ "${#BACKUP_ENCRYPTION_PASSWORD}" -ge 32 ] || { echo "Backup passphrase too short" >&2; exit 2; }
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
@@ -25,7 +32,7 @@ BACKUP_DIR="${1:-./backups}"
 KEEP="${BACKUP_KEEP_COUNT:-14}"
 
 mkdir -p "${BACKUP_DIR}"
-STAMP="$(date +%Y%m%d-%H%M%S)"
+STAMP="$(date +%Y%m%d-%H%M%S)-$$"
 FILE="${BACKUP_DIR}/jthealth-${STAMP}.dump"
 TMP="${FILE}.part"
 
@@ -52,6 +59,7 @@ else
   mv "${TMP}" "${FILE}"
 fi
 ( cd "${BACKUP_DIR}" && sha256sum "$(basename "${FILE}")" > "$(basename "${FILE}").sha256" )
+if [[ "${FILE}" == *.enc ]]; then "${PYTHON:-python3}" scripts/backup-auth.py sign "${FILE}"; fi
 trap - EXIT
 
 OFFSITE="${BACKUP_OFFSITE_DEST:-}"
@@ -61,12 +69,13 @@ if [ -n "${OFFSITE}" ]; then
     exit 1
   fi
   echo "Offsite-Kopie nach ${OFFSITE} ..."
-  rsync -a --chmod=F600 "${FILE}" "${FILE}.sha256" "${OFFSITE%/}/"
+  rsync -a --chmod=F600 "${FILE}" "${FILE}.sha256" "${FILE}.hmac" "${OFFSITE%/}/"
+  touch "${BACKUP_DIR}/last-offsite-success"
 fi
 
 echo "Rotation: behalte die neuesten ${KEEP} Dumps ..."
-ls -1t "${BACKUP_DIR}"/jthealth-*.dump* 2>/dev/null | grep -v '\.sha256$' | grep -v '\.part' | tail -n +"$((KEEP + 1))" | while read -r old; do
-  rm -f "${old}" "${old}.sha256"
+ls -1t "${BACKUP_DIR}"/jthealth-*.dump* 2>/dev/null | grep -v -E '\.(sha256|hmac)$' | grep -v '\.part' | tail -n +"$((KEEP + 1))" | while read -r old; do
+  rm -f "${old}" "${old}.sha256" "${old}.hmac"
   echo "  geloescht: ${old}"
 done
 

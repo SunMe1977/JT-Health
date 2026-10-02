@@ -3,6 +3,8 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
+ARG VITE_PILOT=false
+ENV VITE_PILOT=$VITE_PILOT
 RUN npm run build
 
 FROM nginx:alpine

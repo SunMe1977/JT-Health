@@ -40,6 +40,12 @@ public class UserSession {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    @Column(name = "mfa_key_id", length = 64)
+    private String mfaKeyId;
+
+    public String getMfaKeyId() { return mfaKeyId; }
+    public void setMfaKeyId(String value) { mfaKeyId = value; }
+
     protected UserSession() {
     }
 

@@ -389,7 +389,7 @@ export default function UserPermissions() {
           >
             Verwerfen
           </button>
-          <button onClick={() => setReview(true)}>Prüfen & speichern</button>
+          <button onClick={() => setReview(true)}>Prüfen &amp; speichern</button>
         </div>
       )}
 

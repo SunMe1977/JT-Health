@@ -54,9 +54,12 @@ public class PatientService {
 
     @Transactional
     public PatientSummary updateContact(Long organisationId, String actor, Long patientId,
-                                       ContactData contact) {
-        Patient patient = patientRepository.findByIdAndOrganisationId(patientId, organisationId)
+                                       ContactData contact, long expectedVersion) {
+        Patient patient = patientRepository.lockForNote(patientId, organisationId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient nicht gefunden"));
+        if (patient.getContactVersion() != expectedVersion)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Stammdaten wurden zwischenzeitlich geändert. Eigene Eingaben sichern und den aktuellen Stand neu laden.");
         if (contact != null && contact.birthDate() != null && contact.birthDate().isAfter(LocalDate.now())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Geburtsdatum darf nicht in der Zukunft liegen");

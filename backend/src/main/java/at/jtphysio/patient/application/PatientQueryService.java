@@ -102,7 +102,7 @@ public class PatientQueryService {
             patient.getOrganisation().getName(), patient.getStreet(), patient.getZipCode(),
             patient.getCity(), patient.getCountry(), patient.getPhone(), patient.getEmail(),
             patient.getBirthDate(), patient.getEmergencyContactName(), patient.getEmergencyContactPhone(),
-            appointments, notes, documents);
+            appointments, notes, documents, patient.getContactVersion());
     }
 
     @Transactional(readOnly = true)
