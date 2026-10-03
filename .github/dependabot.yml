@@ -29,6 +29,10 @@ updates:
       # (Einzel-PR #19 scheitert mit ERESOLVE ohne eslint-Upgrade).
       eslint:
         patterns: ["eslint", "@eslint/*"]
+      # @vitejs/plugin-react verlangt die passende vite-Major
+      # (vite-8-Einzel-PR #34 scheitert mit ERESOLVE ohne plugin-react 6).
+      vite:
+        patterns: ["vite", "@vitejs/*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
