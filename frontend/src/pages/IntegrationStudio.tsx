@@ -7,6 +7,7 @@ import { useAuth } from '../auth'
 import { hasPermission } from '../rolePermissions'
 import './integrations.css'
 import ReferenceProviderPanel from './ReferenceProviderPanel'
+import ProviderPresetsPanel from './ProviderPresetsPanel'
 
 const labels: Record<string, string> = {
   calendar: 'Kalender',
@@ -75,6 +76,7 @@ export default function IntegrationStudio() {
         <p>Zugänge verwalten, Abläufe testen und Patientenunterlagen kontrolliert austauschen.</p>
         <Link to="/settings">Zurück zu Einstellungen</Link>
       </header>
+      <ProviderPresetsPanel />
       <div className="integration-notice">
         <strong>Sandbox für externe Anbieter</strong>
         <p>
