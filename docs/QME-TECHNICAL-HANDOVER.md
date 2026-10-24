@@ -1,172 +1,112 @@
-# JT Health — Technical Handover (QME Readiness Pass)
+# Technische Übergabe
 
-Stand: PoC/Demo-Handover. Markierung je Abschnitt: **IMPLEMENTED** (verifiziert),
-**PARTIAL** (teilweise/Lücken dokumentiert), **FUTURE** (bewusst offen).
+[Dokumentation](README.md) · [Betrieb](OPERATIONS.md) · [Offene Freigaben](GO-LIVE.md)
 
-> Keine Compliance-Aussagen: Weder „GDPR compliant“ noch „MDR compliant“ noch
-> „medical device certified“. Details siehe „Known Limitations“.
+Diese Übersicht dient der technischen Übernahme des JT-Health-Prototyps. Sie ordnet Code, Dokumentation,
+Dienste und Zugänge. Sie bestätigt keine Repository-Berechtigung, keinen Live-Deploymentstand und keine
+Freigabe für echte Patientendaten.
 
-## 1. Architektur — IMPLEMENTED
+## 1. Übergabestand festhalten
 
-- Monolith: Spring Boot Backend (`backend/`, Java) + Vite/React-Frontend
-  (`frontend/`), PostgreSQL, Flyway-Migrationen (`V1..V18` + Demo-Seeds
-  `db/demo` nur mit Profil `demo`/`test`). Keine Microservices, kein K8s-Zwang
-  (Manifeste unter `kubernetes/` vorhanden, Compose unter `compose.yaml`).
-- Schicht-Trennung wird per `ArchitectureTest` erzwungen (keine Zyklen,
-  Patienten-API nur auf Application+Security, Admin-Interna gekapselt,
-  Prompt-Inhalte serverseitig).
-- Auth: stateless JWT im `HttpOnly`+`Secure`+`SameSite=Strict`-Cookie,
-  Refresh-Rotation mit Reuse-Detection (`UserSession`), Revoked-JTI-Store,
-  Rate-Limits (Auth, AI-Kosten), Origin-Check + Security-Header-Filter,
-  `401 {"message":"Nicht angemeldet"}` ohne Details.
+| Bestandteil        | Zu erfassender Nachweis                                                           |
+| ------------------ | --------------------------------------------------------------------------------- |
+| Repository         | `https://github.com/SunMe1977/JT-Health`, Eigentümer und vorgesehener Übernehmer  |
+| Code               | Branch, vollständiger Commit-Hash, Tag falls vorhanden                            |
+| Lokale Ergänzungen | Ausgabe von `git status --short`; geprüfter Commit oder separat übergebener Patch |
+| Prüfungen          | CI-/Security-Läufe und lokale Ergebnisse für genau diesen Stand                   |
+| Deployment         | Host, Compose-Projekt, verwendete Dateien, Backend-/Frontend-Images               |
+| Frontend           | `/version.json`; Quellhash ist nicht automatisch ein Git-Commit                   |
+| Daten              | Backupzeitpunkt, Dump und Sidecars, Restore-Protokoll                             |
+| Zugriff            | Übernehmer kann klonen, benötigte Branches sehen und vereinbarte Rechte ausüben   |
 
-## 2. Authorization (RBAC + Overrides) — IMPLEMENTED
+Die Dokumentationsdurchsicht am 24.10.2026 fand lokal Commit `9649f58` vom 05.10.2026 sowie nicht eingecheckte
+Integrationsänderungen, insbesondere Google Calendar und Provider-Ereignisse. Das ist eine Momentaufnahme,
+kein dauerhaft gültiger Releasebezeichner. Bei Übergabe neu erfassen und den vollständigen Stand abgleichen.
 
-- Rollen `ADMIN/THERAPIST/MITARBEITER` (ein User = eine Rolle).
-- 35 granulare `AppPermission`s (`user`-Paket), Matrix in `RolePermissions`,
-  Auswertung ausschließlich `PermissionService` (`@PreAuthorize("@permissionService.
-  has(authentication, T(...).X)")` — keine `hasRole`-Strings mehr im Code).
-- Individuelle Overrides (`user_permission_override`, V18): Grant/Deny,
-  Deny gewinnt; Principal lädt sie pro Request (sofort wirksam, kein Re-Login).
-- Admin-UI: Benutzerliste (Overview-Cards, letzte Aktivität, effektive Anzahl),
-  Detailseite (Granted/Denied/Inherited, Suche, Kategorien, Edit, Bulk mit
-  Confirm, Dangerous-Dialog, Unsaved-Bar, Change Summary, Role-vs-User-Vergleich),
-  Rollen-Tab (read-only Matrix). Katalog (`/api/admin/permissions/catalog`) ist
-  Single Source of Truth der UI.
-- Guards: Cross-Tenant 404, Self-Edit 400, sensible Rechte + Rollenwechsel nur
-  mit `USER_ROLE_ASSIGN`, letzter ADMIN unkappbar. Audit: `USER_CREATED/UPDATED/
-  ROLE_CHANGED/ENABLED/DISABLED/PASSWORD_RESET/CHANGED`, `USER_PERMISSION_GRANTED/
-  REVOKED`, `CONSENT_UPDATED` — datensparsam (keine Passwörter/Tokens/Prompts/
-  Patientendaten).
-- Details: `docs/SECURITY-PERMISSIONS.md`.
+Ein Repository-Link beweist keine fortbestehende Einladung oder Berechtigung. Zugriff mit dem tatsächlichen
+Konto des Übernehmers prüfen; Kontoinhaberschaft und Rechte gesondert protokollieren.
 
-## 3. Tenant Isolation — IMPLEMENTED
+## 2. Funktionsumfang und Dokumentation
 
-- `SecurityService.organisationId()` pro Request; Repositories ausschließlich
-  mit `...AndOrganisationId(AndPatientId)`-Prädikaten (seit Polish auch
-  `PatientCommunication`); `requireOrganisationUser` → 404 (kein Oracle);
-  User-/Permission-APIs org-gefiltert; Async-Runs prüfen `organisationId`.
-- Ausnahme per Design: Prompt-Katalog/Testfälle sind global (kein
-  `organisation_id`) — nur ADMIN-verwaltet. Evaluations-`clearHistory` wirkt
-  global (ADMIN-only). Bei echtem Multi-Tenant-Betrieb zu scoped Modellen
-  migrieren (FUTURE).
+| Thema                                     | Maßgeblicher Einstieg                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Fachablauf, Rollen, Notizen und Freigaben | [Benutzerhandbuch](benutzerhandbuch.md), [Review](REVIEW.md)                                |
+| Lokaler Start und Tests                   | [README](../README.md), [Entwicklung](DEVELOPMENT.md)                                       |
+| Dienste, Profile und API-Zugänge          | [Konfiguration](CONFIGURATION.md)                                                           |
+| Architektur und Grenzen                   | [Technische Architektur](technical-architecture.md), [Sicherheit](security-architecture.md) |
+| Rechte und individuelle Abweichungen      | [Berechtigungen](SECURITY-PERMISSIONS.md)                                                   |
+| Deployment und Wiederherstellung          | [Betrieb](OPERATIONS.md), [Migrationen](MIGRATIONS.md), [Restore](RESTORE-PROTOKOLL.md)     |
+| Pilotkandidat und Freigaben               | [Pilot](PILOT.md), [Go-live](GO-LIVE.md)                                                    |
+| Portal und Schnittstellen                 | [Integrationen](INTEGRATIONS.md) und dort verlinkte Adapter                                 |
 
-## 4. Audit & Activity — IMPLEMENTED
+Die früher hier wiederholten Testzahlen und Architekturstände sind kein aktueller Nachweis. Neue Übergaben
+verwenden die Ergebnisse des tatsächlich übergebenen Commits; historische Pilotprüfungen bleiben in den
+datierten Pilotunterlagen erhalten.
 
-- Append-only (`PUT/DELETE` → 405, zusätzlich `AUDIT_READ`-geschützt).
-- THERAPIST/MITARBEITER: nur `my-activity` (eigene KI-Entwürfe, Freigaben,
-  Logins — keine Modelle/Provider/IDs/fremde Events). ADMIN:
-  organisationsweiter Log (Filter, Pagination). ADMIN ist von `my-activity`
-  ausgeschlossen (403 per Design).
-- `GlobalExceptionHandler`: generische 500 ohne Stacktrace, 401/403 generisch,
-  Validierung 400 mit Feld-Details.
+## 3. Laufzeit und benötigte Zugänge
 
-## 5. AI Architecture & Human-in-the-Loop — IMPLEMENTED (mit PARTIAL-Risiken)
+Nach Betreiberangabe vom 24.10.2026 läuft die Demo bei RackNerd in New York unter
+<https://jt-health.diskraptor.com>. Die folgende Liste beschreibt benötigte Zuständigkeiten; tatsächliche
+Kontoinhaber, Rechnungen und aktive Konfigurationen sind noch einzutragen.
 
-- Provider-Auswahl `AI_PROVIDER` (`mock|deepseek|kilo`, Fail-fast bei
-  unbekanntem Namen), Retry mit Backoff, secret-freies Fehler-Mapping,
-  Timeouts (connect 10s / read 120s), Kosten-Rate-Limit pro Benutzer.
-- Human-in-the-loop: Generierung erzeugt **immer nur DRAFT** (kein Dokument bei
-  Provider-Fehler → 502, kein Partial); Freigabe/Ablehnung nur durch
-  berechtigten Owner (+ADMIN-Bypass), atomare `DRAFT→APPROVED/REJECTED`-
-  Transitionen (Doppel-Approve → 409); Kommunikation `DRAFT→APPROVED→SENT`
-  analog inkl. Owner-Check; Reviewer bei Evaluations-Scores ist immer der Actor
-  (kein Spoof-Feld).
-- UI: „AI-generiert“-Badges, Prozess-Schritte Eingabe→Entwurf→Prüfung→Freigabe,
-  `DocCompare` (Entwurf/Eingabe/Vergleich, Tastatur-Navigation), Modellnamen nur
-  für `AI_PROVIDER_MANAGE` sichtbar; Fallback auf Mock nur wenn
-  `AI_FALLBACK_TO_MOCK=true` (Prod-Default `false`, auditiert als
-  `AI_FALLBACK_USED`).
-- PARTIAL: Mock ist ohne Env der Default (`AI_PROVIDER:mock`) — Startup warnt
-  laut (`AiProviderValidator` WARN); Fail-Stop nur mit `APP_ENV=production`
-  (`ProductionGuard`: scheitert bei Demo-Profil, Mock, fehlendem Key,
-  Demo-Secrets, ungeeigneten CORS-Origins; Demo/Dev bleiben tolerant).
-  Produktion **muss** `APP_ENV=production` + `AI_PROVIDER=kilo` + Key
-  setzen (siehe Configuration). Kein `@Version`-Locking (nicht nötig: atomare
-  Status-Transitionen; `PromptVersion`-Races geloest: Inhalte verwendeter
-  Versionen sind unveraenderbar, Content-Edits forken per Copy-on-Write,
-  parallele Neuanlagen serialisiert per pessimistischem Lock + Retry in
-  eigener Transaktion, vgl. `PromptAdminService`/`PromptVersioningTest`).
+| Zugang / Dienst          | Zweck                                              | Für die Übergabe klären                                                 |
+| ------------------------ | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| GitHub                   | Code und CI                                        | Eigentümer, persönliche Rechte, Branches und vollständiger Stand        |
+| RackNerd / Server / SSH  | Hostbetrieb und Docker                             | Kontoinhaber, Administration, laufende Kosten und Wiederherstellungsweg |
+| Domain / DNS / TLS-Proxy | Öffentliche Adresse und HTTPS                      | Wer kann DNS und Proxy ändern, wie werden Zertifikate erneuert?         |
+| Anwendungsadministration | Benutzer, Rechte, Freigaben                        | Persönlicher Adminzugang; im Pilot MFA sicher provisionieren            |
+| PostgreSQL               | Persistente Fachdaten                              | Geschützte Konfiguration, Sicherung und Restore-Nachweis                |
+| Kilo oder DeepSeek       | Externe Dokumentations-KI                          | Aktiver Anbieter, Modell, Key-Inhaber, Budget und Verträge              |
+| Whisper                  | Spracheingabe auf dem eigenen Server               | Dienstzustand, Modellvolume, Ressourcen; kein OpenAI-Key nötig          |
+| Backupziel / Alarmziel   | Wiederanlauf und Ausfallmeldung                    | Getrennte Konten, Schlüssel, Empfänger und überprüfter Zeitplan         |
+| Optionale Integrationen  | Google, Event-Empfänger, Referenzanbieter, PDF/OCR | Nur tatsächlich aktivierte Dienste und deren Secrets übergeben          |
 
-## 6. Database & Flyway — IMPLEMENTED
+Geheime Werte über einen geschützten Tresor oder einen vereinbarten sicheren Übergabeweg übertragen. In
+E-Mail, Repository und Übergabeprotokoll nur Zweck, Variablenname, Zuständigkeit und Speicherort festhalten.
 
-- V1..V18, `IF NOT EXISTS`-Stil wo sinnvoll, Unique-Constraints
-  (`app_user.username`, `(user_id, permission)`), Indizes für Audit-Suche und
-  Tenant-Filter. Keine destruktiven Migrationen; V18-Hinweis: Index auf
-  `user_id` ist durch Unique abgedeckt (harmlos redundant), kein
-  `ON DELETE CASCADE` (User werden deaktiviert, nicht gelöscht).
-- H2 (`MODE=PostgreSQL`) für Tests, Postgres via Compose/K8s.
+## 4. Entwicklungssitz und API-Abhängigkeiten
 
-## 7. Testing — IMPLEMENTED (Zahlen Stand Handover)
+Der ChatGPT-/Codex-Sitz ist ein Entwicklungswerkzeug. Die Anwendung meldet sich damit nicht an. Sein Entfernen
+oder Neuzuweisen ist getrennt von den folgenden Laufzeitabhängigkeiten zu entscheiden:
 
-- Backend 228 Tests grün (`mvnw test`, ohne Docker-`PostgresIntegrationTest`):
-  RBAC-Matrix (~85 Fälle inkl. Tenant-404), Overrides (7), Architektur (7),
-  Tenant-Isolation, Communication-Flows (+Owner), Data-Privacy (+Consent-Audit),
-  Evaluations, Auth/Session/Security-Hardening, Actuator-Exposure.
-- Frontend 86 Tests grün (`vitest run`) + `tsc -b` + `eslint --max-warnings 0` +
-  Prettier-Check: Abilities/Nav/Rollen-Matrix, Permission-Helper (11),
-  API/Refresh/Retry, Observability, Navigation.
-- E2E (`roles.spec.ts`, inkl. Permission-Detail/Suche/Vergleich/Forbidden)
-  braucht Docker-Stack (frontend:5173 + backend:8095) — in dieser Umgebung
-  nicht ausführbar, vor Handover-Demo im CI/infra laufen lassen.
+- **Kilo / DeepSeek:** serverseitige API-Schlüssel. Die Adminoberfläche wählt angebotene Kilo-Modelle; sie
+  ersetzt keine Anbieterzugänge. `DEEPSEEK_CREDITS_EXHAUSTED` ist ein Konfigurationshinweis, keine
+  Guthabenabfrage.
+- **Whisper:** eigener Container mit faster-whisper und Modelldateien. Keine kostenpflichtige
+  OpenAI-Transkriptions-API im implementierten Pfad. Serverressourcen und Hosting bleiben erforderlich.
+- **Browser-Spracherkennung:** eigenständige Browserfunktion; deren mögliche externe Verarbeitung nicht mit
+  Whisper gleichsetzen.
+- **PDF/OCR und Referenzanbieter:** optionale selbst gehostete Dienste mit eigenen internen Schlüsseln.
+- **Google und Webhook-Anbieter:** optionale externe Konten mit gesonderter Konfiguration und Abnahme.
 
-## 8. Deployment & Configuration — PARTIAL (Prod-Checkliste beachten)
+Vor dem Abschalten eines API-Kontos den aktiven Provider und alle betroffenen Umgebungen prüfen. Ein
+Free-Modellname ist keine Zusage dauerhaft kostenfreien Betriebs.
 
-- Compose-Default lädt Demo-Seeds (`postgres,demo`); Produktion **muss**
-  `SPRING_PROFILES_ACTIVE=postgres` (ohne `demo`) setzen (K8s-Manifest tut das).
-- Prod-Pflicht-Env: `JWT_SECRET` (lang, rotieren — `.env`-Demo-Wert nie
-  übernehmen), `DB_PASSWORD`, `BOOTSTRAP_ADMIN_PASSWORD` (≥8, stark),
-  `CORS_ALLOWED_ORIGINS` (nur öffentliche Domain — Compose-Default enthält
-  localhost, K8s-Manifest setzt keins → localhost-Fallback!), `AI_PROVIDER=kilo`
-  + `KILO_API_KEY`, `SWAGGER_ENABLED=false` lassen (Default aus; `true` wäre
-  unauthentifiziert öffentlich).
-- K8s-Probes `/actuator/health/liveness|readiness` sind `permitAll`
-  (Backend-Fix im Polish); nur `health/info/prometheus` exponiert, `prometheus`
-  erfordert Auth; `/actuator/env|beans` nicht gemappt (Test).
-- `.env` liegt lokal mit echten Keys und ist per `.gitignore` (`*.env`, `*.zip`)
-  nicht committet (verifiziert) — **Keys trotzdem rotieren**, falls sie je
-  woanders hin kopiert wurden. `source.zip` im Root ist Build-Artefakt
-  (gitignored).
-- Keine Prometheus-Custom-Metrics mit Patient-/Prompt-Inhalten (kein Custom-Code;
-  nur Starter + `metrics.tags.application`). Logs sind ECS-strukturiert;
-  Audit-Details enthalten IDs/Referenzen (keine Inhalte).
+## 5. Offene Aufgaben in sinnvoller Reihenfolge
 
-## 9. UX-Stand (Polish) — IMPLEMENTED
+1. **Übergabe vervollständigen:** lokalen Arbeitsstand konsolidieren, Repository-Zugriff prüfen, Commit und
+   Deployment zuordnen.
+2. **Fachliches Feedback einholen:** [Review-Drehbuch](REVIEW.md) mit synthetischen Fällen durchführen;
+   Änderungen nach Auswirkung und Priorität festhalten.
+3. **Betrieb verifizieren:** aktive Dienste, API-Anbieter, Backups, Restore und Alarmierung am Ziel
+   nachweisen.
+4. **Betreiberdaten klären:** `frontend/src/legal.ts` enthält Demoangaben. Verantwortliche Firma/Praxis,
+   Anschrift, Kontakt, Datenschutzkontakt und gegebenenfalls Berufs-/Aufsichtsangaben vom Betreiber erhalten.
+   Die vollständigen Texte fachlich prüfen lassen.
+5. **Pilotfreigaben einholen:** Hosting-/KI-Datenflüsse, Verträge, Sicherheit und fachliche Eignung nach
+   [GO-LIVE.md](GO-LIVE.md).
+6. **Weiterentwicklung vereinbaren:** Umfang, Finanzierung, Vergütung und Betriebsverantwortung getrennt vom
+   technischen Übergabenachweis festlegen.
 
-- Dashboard: KPI-Cards mit Links, getrennte Fehler-States + Retry,
-  `.table-scroll`-Wrapper, Skeletons/`ErrorPanel`/`EmptyState`-Muster.
-- Patienten: Suche mit Debounce (250 ms) + Race-Guard, Pagination,
-  Loading/Empty/Error, Form-Labels, „Synthetische Demo-Daten“-Hinweis.
-- Patient-Detail: Tabs mit Roving-Tabindex/Pfeiltasten, Status-Badges,
-  Zurück-Link, Termin-Tabelle scrollfähig.
-- Dokumente: Badge-Klassen-Fix, `DocCompare` mit Tastatur-Navigation +
-  `aria-controls`, Reject-Confirm-Modal, Approve nur für Owner/ADMIN (Backend).
-- UserPermissions: responsive (flex-wrap, sticky Action-Bar, `table-scroll` im
-  Vergleich), `window.confirm` durch Modal ersetzt, Placeholder-Kontrast
-  `#64748b` (≥4.5:1).
-- Verbleibende Inkonsistenzen (bewusst nicht angefasst): `btn-primary`-CSS-
-  Klassen ungenutzt, `details.profile-menu` vs. `Modal`, Onboarding-Dismiss ohne
-  Dialog — funktional, kein Security-Einfluss.
+## 6. Abnahmeprotokoll
 
-## 10. Known Limitations — PARTIAL/FUTURE
+- [ ] Übergebener Commit und lokale Ergänzungen vollständig erfasst.
+- [ ] Übernehmer hat Repository- und vereinbarte Betriebsrechte praktisch geprüft.
+- [ ] Synthetischer Fachablauf und Fehlerfälle gemeinsam durchgespielt.
+- [ ] API-/Entwicklungszugänge und laufende Kosten getrennt zugeordnet.
+- [ ] Backup, Sidecars, Schlüsselzugang und Restore-Nachweis verfügbar.
+- [ ] Offene Punkte mit verantwortlicher Person und nächstem Schritt dokumentiert.
+- [ ] Pilotfreigaben als offen belassen, soweit kein gesonderter Nachweis vorliegt.
 
-1. Prompt-Katalog/Testfälle global (kein Tenant-Scope) — ADMIN-only, per Design.
-2. Kein `@Version`-Locking (atomare Transitionen decken Status-Wechsel ab).
-3. `importCsv` erfordert `PATIENT_ARCHIVE` (mächtig für Bulk-Create) — Matrix-
-   Entscheidung, dokumentiert.
-4. `PUT /api/ai/models` = `AI_PROVIDER_MANAGE` (kein separates MODEL_MANAGE).
-5. Demo-Seeds wirken real (Namen) — UI-Hinweise vorhanden (Brand „Demo“,
-   DemoPlayer, Patienten-Hinweis), aber kein Wasserzeichen auf Dokumenten.
-6. Read-Timeout 120s für KI-Requests (DoS-/Kostenfläche) — konfigurierbar.
-7. E2E + Postgres-Integrationstest brauchen Docker (hier nicht gelaufen).
-
-## 11. Future Work (Empfehlung: 3 nächste Schritte)
-
-1. **E2E im CI grün bekommen** (Docker-Stack + `roles.spec.ts` inkl. neuer
-   Permission-Flows) — schließt die einzige ungetestete Ebene über
-   Demo-Workflow bis Approve/Audit/Admin.
-2. **Tenant-Scope für Prompts/Evaluations** + `MODEL_MANAGE`/`IMPORT`-Split der
-   Permissions, sobald mehr als ein Mandant produktiv arbeitet.
-3. **Prod-Härtung operationalisieren**: Secret-Rotation + Startup-Fail bei
-   Demo-Secrets unter `prod`-Profil, Mock-Guard als Fail-Stop, CORS-Env im
-   K8s-Manifest, 120s-Timeout reviewen.
+Protokollfelder: Datum, übergebende Person, übernehmende Person, Commit, Umgebung, Nachweislinks,
+Einschränkungen und Ergebnis. Keine Passwörter oder Schlüsselwerte eintragen.

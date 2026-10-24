@@ -1,52 +1,63 @@
-# Review-Drehbuch: JT-Health PoC-Demo (ca. 30 Min)
+# Fachliches Review in 30 Minuten
 
-Ziel: Kaufmaennisch-fachliches Review des PoC — was funktioniert, wo die
-Grenzen liegen, was ein Pilot braucht. Kein Abnahmetest, keine
-Zertifizierungsaussage (s. PoC-Grenzen, `docs/technical-architecture.md` §8).
+[Dokumentation](README.md) · [Benutzerhandbuch](benutzerhandbuch.md) · [Offene Freigaben](GO-LIVE.md)
 
-## Vorbereitung (5 Min vorher)
+Ziel ist konkretes Feedback zu Praxisabläufen, Verständlichkeit und fehlenden Funktionen. Das Review ist keine
+klinische Freigabe und kein unabhängiger Sicherheitstest. Ausschließlich synthetische Daten verwenden.
 
-1. Stack frisch starten (saubere Demo-Daten, keine Reste frueherer Klicks):
-   `make demo-reset` — wartet automatisch auf Backend-Health.
-2. Browser-Fenster: Frontend `http://localhost:5173` (Demo-Profil
-   `postgres,demo`, bekannte Demo-Passwoerter — nie Produktion).
-3. Zweiter Tab (optional): Backend-Health `http://localhost:8095/actuator/health`.
-4. Demo-Logins bereitlegen:
-   - `therapeut` / `fz=yyXBVTQgikjfBE=` (Fachablauf)
-   - `admin` / `ai$7XeL$PWXsLcuPDM` (Admin-Bereich, Einstellungen)
+## Vorbereitung
 
-## Ablauf (ca. 20 Min)
+1. Zielumgebung, Commit bzw. sichtbare Version und aktivierte Funktionen notieren.
+2. Demo nach [README](../README.md#demo-lokal-starten) starten. Kein Datenreset als Routinevorbereitung;
+   vorhandene Review-Ergebnisse erhalten.
+3. Für einen reproduzierbaren Ablauf `AI_PROVIDER=mock` verwenden. Einen echten Modelltest ausdrücklich
+   separat planen und kennzeichnen.
+4. Zugänge für Therapeut, Mitarbeiter und Administrator bereithalten. Synthetische Demozugänge stehen in
+   [helpers.ts](../frontend/e2e/helpers.ts); persönliche Zugänge sicher bereitstellen.
+5. Einen geeigneten synthetischen Patienten wählen. Für Whisper vorab Dienstzustand und Mikrofon prüfen.
 
-| # | Zeit | Station | Zeigen | Erwartetes Ergebnis |
-|---|------|---------|--------|---------------------|
-| 1 | 2′ | Einstieg | Login als `therapeut`; Rollen-Leiste, Tagesablauf, Praxis-Puls | Sitzung ohne Token-Hantierung (Cookie-only JWT); Dashboard-Kennzahlen |
-| 2 | 2′ | Patienten | Suche „Lukas“, Patienten-Cards, Details → Verlauf | Stammdaten + Termine + Notizen je Patient |
-| 3 | 5′ | KI-Entwurf | Lukas Berger → Dokumentation: Notizen eingeben → „Dokumentationsentwurf erstellen“ (Mock-Provider) → Struktur-Check/Vergleich → Freigeben | Entwurf mit 4er-Struktur, Freigabe nur menschlich (HITL), Badge „Freigegeben“ |
-| 4 | 4′ | Audit Log | Filter „therapeut“, Aktions-Filter „Freigegeben“, CSV-Export | Eintraege mit `Patient #ID` statt Klarnamen (Datensparsamkeit); Export-Hinweis (max. 5000 Zeilen) |
-| 5 | 3′ | Einstellungen/Admin (als `admin`) | Profil, KI-Verarbeitung, Consent-Schalter, Provider-Auswahl | Externe KI nur mit Consent, sonst 403; Mock-Kennzeichnung im Audit |
-| 6 | 4′ | Sicherheit im Schnelldurchlauf | Rollenwechsel (`mitarbeiter` sieht kein Audit; Therapeut kein Admin), Logout → geschuetzte Seite leitet auf Login | RBAC/ABAC + Tenant-Trennung erlebbar |
+## Ablauf
 
-## Sprechen, nicht klicken (2 Min)
+| Zeit  | Rolle und Station                   | Prüfen                                                             | Feedbackfrage                                                    |
+| ----- | ----------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| 3 Min | Therapeut: Anmeldung und Dashboard  | Orientierung, Termine, offene Arbeit                               | Findest du den nächsten Arbeitsschritt?                          |
+| 4 Min | Therapeut: Patientenarbeitsfläche   | Suche, Stammdaten, Notizen, Verlauf                                | Fehlt für die Behandlung eine Information?                       |
+| 6 Min | Therapeut: Notiz und KI-Entwurf     | Notiz speichern, übernehmen, Entwurf erzeugen, Quellen vergleichen | Ist die Trennung zwischen Eingabe und KI-Vorschlag verständlich? |
+| 4 Min | Therapeut: Bearbeitung und Freigabe | Korrektur, gespeicherter Bearbeitungsstand, Freigabe/Ablehnung     | Welche fachlichen Fehler müssten auffallen?                      |
+| 3 Min | Administrator: Audit                | Zugehörige Aktion, Akteur, Modell-/Promptbezug                     | Ist der Vorgang nachvollziehbar?                                 |
+| 3 Min | Mitarbeiter: Rechte                 | Lesen und Termin anlegen; keine Notiz-/KI-Erzeugung im Standard    | Passt die Aufgabenverteilung?                                    |
+| 3 Min | Administrator: Einstellungen        | Rechte, KI-Freigabe, Modell und Integrationsstatus                 | Sind Zuständigkeiten und aktive Funktionen klar?                 |
+| 4 Min | Gemeinsam                           | Beobachtungen ordnen und nächste Schritte bestimmen                | Was blockiert den nächsten sinnvollen Test?                      |
 
-- Rate-Limit (Login/Refresh/Passwort, je eigener Bucket), Security-Header,
-  CORS/Origin-Checks, Cookie-Flags — per Tests belegt (`SecurityHeadersTest`,
-  `RateLimitApiTest`), Details `docs/security-architecture.md`.
-- Paginierte Listen (Audit, Patienten) mit serverseitiger Suche.
-- Backup (`scripts/backup.sh`) + Restore-Pruefmodus (`scripts/restore.sh`).
+Ein Therapeut hat standardmäßig keinen organisationsweiten Audit-Zugriff. Für die Auditstation bewusst zum
+Administrator wechseln. Individuelle Rechte können vom Standard abweichen und gehören ins Protokoll.
 
-## Ausschluesse (explizit sagen, 1 Min)
+## Optionale Vertiefungen
 
-Kein Produktivbetrieb, keine MDR-/DSGVO-Konformitaetserklaerung, kein
-Medizinprodukt, keine Zertifizierungsreife. Pilot-Voraussetzungen stehen in
-`docs/technical-architecture.md` (§7 OFFEN-Liste) — das ist die Roadmap,
-kein Mangelversteck.
+- **Whisper:** synthetischen Text mit Negation, Zahl und Seitenangabe diktieren; Transkript prüfen und erst
+  dann übernehmen.
+- **Wiederaufnahme:** offenen Auftrag nach Unterbrechung über Status prüfen; nicht ungeprüft einen neuen
+  Auftrag starten.
+- **Pilotentwürfe:** Server-Speicherstatus, Abmelden und Wiederanmeldung prüfen; Offline-Eingaben nicht als
+  gesichert behandeln.
+- **Portal:** synthetische Unterlage einreichen, persönlich freigeben und Quellenentwurf prüfen.
+- **Integrationen:** Sandbox, Vorlage, Referenzanbieter und realen Adapter unterscheiden; kein Teststatus als
+  echte Buchung interpretieren.
 
-## GitHub-Zugang (fuer technische Reviewer)
+## Änderungsvorschläge erfassen
 
-- Branch mit CI-gruenem Stand nennen; CI: Backend-Tests, Frontend-Build +
-  `npm audit`, E2E (2 Shards, Playwright).
-- Einstiegspunkte: `README.md`, `docs/technical-architecture.md`,
-  `docs/security-architecture.md`, `docs/benutzerhandbuch.md`.
-- Architektur-Spaziergang (10 Min, optional): `SecurityConfig` →
-  `AuthCookies`/`AuthRateLimitFilter` → `AuditLogService` (ID statt Namen) →
-  `PatientPurgeService` (Tombstone).
+| Feld                  | Eintrag                                                            |
+| --------------------- | ------------------------------------------------------------------ |
+| Funktion / Bildschirm | Wo tritt das Problem auf?                                          |
+| Rolle und Umgebung    | Demo oder Pilot; Standardrechte oder Override                      |
+| Schritte              | Kurze reproduzierbare Abfolge                                      |
+| Erwartung             | Welches Verhalten wäre für den Praxisablauf passend?               |
+| Beobachtung           | Was passiert tatsächlich?                                          |
+| Auswirkung            | Blockiert, erschwert oder verbessert den Ablauf                    |
+| Vorschlag             | Konkrete Änderung, sofern schon bekannt                            |
+| Nachweis              | Version, Zeitpunkt und synthetischer Screenshot; keine Geheimnisse |
+| Nächster Schritt      | Verantwortliche Person und Priorität                               |
+
+Fachliche Fehler, Bedienprobleme und Erweiterungswünsche getrennt erfassen. Für die technische Übergabe
+zusätzlich Repository-Zugriff, vollständigen Arbeitsstand und Betrieb prüfen:
+[Übergabe](QME-TECHNICAL-HANDOVER.md).
