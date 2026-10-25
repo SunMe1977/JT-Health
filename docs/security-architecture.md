@@ -18,7 +18,7 @@ gesonderten Freigabe auf synthetische Daten begrenzt; es wird keine Zertifizieru
 | Browser-Spracherkennung        | Vom Browser bereitgestellt                                                  | Separaten möglichen externen Sprachdienst bewerten                    |
 | Backend → PDF/OCR              | Isolierter Worker, interner Schlüssel, Limits und Quellenprüfung            | Bibliotheken aktuell halten, repräsentative Dokumenttests             |
 | Portal / Integrationsclients   | Eigene begrenzte Tokens, Ablauf und Widerruf                                | Sichere Einladungsübergabe und Identitätsprüfung                      |
-| Externe Ereignisse / Google    | Signatur- bzw. Kanalprüfung; Google-OAuth und verschlüsselte Tokens         | Konkrete Anbieterregistrierung, Konten und Live-Abnahme               |
+| Externe Ereignisse             | Signaturprüfung                                                             | Konkrete Anbieterregistrierung, Konten und Live-Abnahme               |
 
 Patientenbezogene Informationen können je aktivierter Funktion an unterschiedliche Empfänger gelangen. Die
 frühere Annahme „nur KI erhält Daten“ gilt nicht pauschal für Portal, Exporte, Browserdienste und neue
@@ -90,7 +90,7 @@ im aktuellen Security-Vertrag Authentifizierung; die Pilotkonfiguration exponier
 | Prompt-Inhalte serverseitig  | `PromptCatalog`, Metadaten-API                                   | `AdminApiSecurityTest`, `ArchitectureTest`                                    |
 | Exponierte Betriebsendpunkte | Security- und Spring-Konfiguration                               | `ActuatorExposureTest`, `SwaggerEnabledTest`                                  |
 | Startprüfung                 | `ProductionGuard`                                                | `ProductionGuardTest`, `ProductionStartupTest`                                |
-| Neue Adapter                 | Organisations- und Protokollprüfungen                            | `GoogleCalendarTest`, `GoogleCalendarClientTest`, `ProviderEventsTest`        |
+| Neue Adapter                 | Organisations- und Protokollprüfungen                            | `ProviderEventsTest`                                                          |
 
 Die genaue Ausführung und Voraussetzungen stehen in [DEVELOPMENT.md](DEVELOPMENT.md). Mock-/HTTP-Simulationen
 ersetzen keine Anbieter-Liveabnahme.

@@ -2,9 +2,8 @@
 
 [Dokumentation](README.md) · [Integration Studio](INTEGRATIONS.md) · [Konfiguration](CONFIGURATION.md)
 
-Stand: 05.10.2026. Im Integration Studio stehen neun recherchierte Anbieter als standardmäßig sichtbare
-Vorlagen bereit: Google Calendar, Microsoft 365 / Outlook, Cal.com, Fonio, Twilio, Stripe, Mollie, Uber Health
-und Svix.
+Stand: 05.10.2026. Im Integration Studio stehen acht recherchierte Anbieter als standardmäßig sichtbare
+Vorlagen bereit: Microsoft 365 / Outlook, Cal.com, Fonio, Twilio, Stripe, Mollie, Uber Health und Svix.
 
 Die Übersicht lässt sich nach Anbieter, Funktion und Anmeldung durchsuchen sowie nach Bereich filtern.
 „Einrichtung vorbereiten“ zeigt Zugangsvoraussetzungen, Einschränkungen und die offizielle Dokumentation. Die
@@ -22,13 +21,9 @@ stehen in [PROVIDER-EVENTS.md](PROVIDER-EVENTS.md). Die App zeigt den tatsächli
 den Event-Zugängen. Weitere Anbieter und ausgehende Aktionen benötigen noch eigene Adapter. Ein vorhandenes
 Anbieter-Konto allein aktiviert nichts.
 
-Google Calendar besitzt zusätzlich eine eigene [OAuth-Anbindung](GOOGLE-CALENDAR.md) mit Kalenderauswahl,
-lesendem Terminabruf und automatisch erneuerten Benachrichtigungskanälen. Der Status steht im Google-Bereich
-des Integration Studio.
-
 ## Auswahlhinweise
 
-- Kalender: bevorzugt das bereits eingesetzte Google- oder Microsoft-System.
+- Kalender: bevorzugt das bereits eingesetzte Microsoft-System.
 - Cal.com: API v2; Funktionsumfang und Buchbarkeit des gewünschten Angebots vor Einrichtung in der
   [Dokumentation](https://cal.com/docs/api-reference/v2/introduction) prüfen.
 - Fonio: dokumentierte API-Tools ermöglichen Abfragen aus einem Telefonassistenten; die konkreten

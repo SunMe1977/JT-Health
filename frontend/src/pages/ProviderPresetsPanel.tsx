@@ -18,8 +18,9 @@ export default function ProviderPresetsPanel() {
     <section aria-labelledby="provider-presets-heading">
       <h2 id="provider-presets-heading">Reale Anbieter vorbereiten</h2>
       <p>
-        Diese Anbietervorlagen sind standardmäßig verfügbar. Alle sind noch nicht verbunden. Für eine
-        Aktivierung fehlen der jeweilige Adapter, Zugangsdaten und ein erfolgreicher Verbindungstest.
+        Für Stripe, Cal.com und Svix lässt sich ein signaturgeprüfter Event-Zugang einrichten. Weitere
+        Anbieter und ausgehende Aktionen benötigen noch eigene Adapter und Zugangsdaten. Der tatsächliche
+        Empfangsstatus steht bei den Event-Zugängen.
       </p>
       <div className="integration-grid">
         <label>
@@ -51,7 +52,7 @@ export default function ProviderPresetsPanel() {
           <article className="card" key={provider.id}>
             <p className="muted">{provider.category}</p>
             <h3>{provider.name}</h3>
-            <span className="integration-status">Noch nicht verbunden</span>
+            <span className="integration-status">Anbietervorlage</span>
             <p>{provider.description}</p>
             <details>
               <summary>Einrichtung vorbereiten</summary>

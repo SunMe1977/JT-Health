@@ -49,7 +49,6 @@ fachlich freigegeben.
 - [Referenzanbieter und PDF/OCR](REFERENCE-PROVIDER.md): simuliertes OAuth, lokale Dokumentverarbeitung und
   Quellenprüfung.
 - [Anbietervorlagen](PROVIDER-PRESETS.md): Katalog und Unterscheidung zwischen Vorlage und Verbindung.
-- [Google Calendar](GOOGLE-CALENDAR.md): lesender OAuth-Adapter und Benachrichtigungskanäle.
 - [Anbieterereignisse](PROVIDER-EVENTS.md): signaturgeprüfter Empfang für Stripe, Cal.com und Svix.
 
 ## Wie Statusangaben zu lesen sind

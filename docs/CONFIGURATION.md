@@ -110,12 +110,10 @@ Bedienung: [Workflow](WORKFLOW-DEPLOYMENT.md#whisper).
 | -------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------- |
 | Redis für gemeinsame Ratenlimits | Profil `redis`, `RATELIMIT_STORE=redis`, `REDIS_HOST=redis`                            | [Sicherheit](security-architecture.md)    |
 | Referenzanbieter und PDF/OCR     | `compose.integrations.yaml`, eigene `REFERENCE_PROVIDER_KEY` und `DOCUMENT_WORKER_KEY` | [Referenzanbieter](REFERENCE-PROVIDER.md) |
-| Google Calendar                  | `compose.google-calendar.yaml` und geschützte `.env.google-calendar`                   | [Google Calendar](GOOGLE-CALENDAR.md)     |
 | Stripe / Cal.com / Svix          | `compose.provider-events.yaml` und geschützte `.env.provider-events`                   | [Anbieterereignisse](PROVIDER-EVENTS.md)  |
 
-Google benötigt OAuth-Client-ID, Client-Secret, öffentliche HTTPS-Origin und einen eigenen
-Verschlüsselungsschlüssel. Die Event-Empfänger benötigen verbindungsspezifische Webhook-Signaturschlüssel.
-Diese sind nicht mit allgemeinen API-Schlüsseln austauschbar.
+Die Event-Empfänger benötigen verbindungsspezifische Webhook-Signaturschlüssel. Diese sind nicht mit
+allgemeinen API-Schlüsseln austauschbar.
 
 `WEBHOOK_URL` ist eine verbliebene Legacy-Einstellung; der frühere globale Versand wird nicht mehr verwendet.
 Maßgeblich sind die mandantengebundene Outbox und die dokumentierten Adapter.

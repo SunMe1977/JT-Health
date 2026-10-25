@@ -1,0 +1,6 @@
+# Add to the existing deployment's compose arguments after creating the protected file.
+# The file is read only as container environment; do not commit its secret values.
+services:
+  backend:
+    env_file:
+      - .env.provider-events

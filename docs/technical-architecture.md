@@ -18,13 +18,12 @@ flowchart LR
     B --> W[Whisper]
     B --> O[PDF und OCR Worker]
     B --> R[Referenzanbieter Simulation]
-    B --> G[Google Calendar]
     E[Stripe Cal.com Svix] --> B
 ```
 
-KI und Google sind externe Verbindungen. Whisper, Dokumentworker und Referenzanbieter sind selbst gehostete
-Dienste. Browser-Spracherkennung ist eine separate Browserfunktion und folgt nicht dem Whisper-Datenpfad. Alle
-optionalen Verbindungen benötigen ihre dokumentierte Konfiguration.
+KI und die eingehenden Anbieterereignisse sind externe Verbindungen. Whisper, Dokumentworker und
+Referenzanbieter sind selbst gehostete Dienste. Browser-Spracherkennung ist eine separate Browserfunktion und
+folgt nicht dem Whisper-Datenpfad. Alle optionalen Verbindungen benötigen ihre dokumentierte Konfiguration.
 
 | Baustein               | Technik / Quelle                                         | Aufgabe                                        |
 | ---------------------- | -------------------------------------------------------- | ---------------------------------------------- |
@@ -142,8 +141,7 @@ Die [Integrationsübersicht](INTEGRATIONS.md) trennt vier Ebenen:
 1. Sandbox-Aktionen ohne reale Buchungen oder Zahlungen.
 2. Optionaler Referenzanbieter mit realen internen HTTP-Aufrufen, aber simulierten Fachaktionen.
 3. Anbieter-Vorlagen als Einrichtungshilfe ohne automatische Verbindung.
-4. Konkrete Adapter: Google Calendar lesend und signaturgeprüfte Ereignisannahme für Stripe, Cal.com und Svix
-   im Arbeitsstand.
+4. Konkrete Adapter: signaturgeprüfte Ereignisannahme für Stripe, Cal.com und Svix im Arbeitsstand.
 
 Das Portal verwendet separate Einladungen, Sitzungen und persönliche Freigaben. PDF/OCR benötigt den
 Dokumentworker; KI-Zusammenfassungen benötigen zusätzliche Einwilligung und Quellenprüfung. Kein Import wird

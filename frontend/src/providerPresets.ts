@@ -14,20 +14,6 @@ type ProviderPreset = {
 // Public preparation metadata only. These presets do not enable adapters or contain credentials.
 export const providerPresets: ProviderPreset[] = [
   {
-    id: 'google-calendar',
-    name: 'Google Calendar',
-    category: 'Kalender',
-    description: 'Termine und Kalender über die Google Calendar API anbinden.',
-    authentication: 'OAuth 2.0',
-    requirements: [
-      'Google-Cloud-Projekt mit aktivierter Calendar API',
-      'OAuth-Client und registrierte Weiterleitungsadresse',
-      'Kalenderauswahl und Freigabe durch den Kontoinhaber',
-    ],
-    note: 'Für Praxen mit bestehenden Google-Kalendern. Berechtigungen auf die benötigten Kalenderfunktionen begrenzen.',
-    docs: 'https://developers.google.com/workspace/calendar/api/auth',
-  },
-  {
     id: 'microsoft-calendar',
     name: 'Microsoft 365 / Outlook',
     category: 'Kalender',

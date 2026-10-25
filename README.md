@@ -26,7 +26,7 @@ Zertifizierung oder Konformitätsaussage.
 | Nachvollziehbarkeit           | Audit, Modell-/Prompt-Metadaten, Entwurfs- und Versionskontrollen                       | API-Schutz des Audits ersetzt keinen manipulationssicheren Archivbetrieb         |
 | Patientenportal               | Einladungen, Unterlagen und persönliche Freigaben; optional PDF/OCR                     | Identitätsprüfung und fachliche Abnahme bleiben erforderlich                     |
 | Integrationen                 | Sandbox, optionaler Referenzanbieter und Anbieter-Vorlagen                              | Simulation ist keine reale Buchung oder Zahlung                                  |
-| Reale Adapter im Arbeitsstand | Google Calendar lesend; signierte Ereignisse von Stripe, Cal.com und Svix               | Konten, Konfiguration und Live-Abnahme separat erforderlich                      |
+| Reale Adapter im Arbeitsstand | Signierte Ereignisse von Stripe, Cal.com und Svix                                        | Konten, Konfiguration und Live-Abnahme separat erforderlich                      |
 | Pilotbetrieb                  | Getrennter Stack, Admin-MFA, private Serverentwürfe, Release-/Backup-/Monitor-Werkzeuge | Externe Freigaben und Betriebsnachweise bleiben offen                            |
 
 Der Integrationsumfang steht unter [Integration Studio](docs/INTEGRATIONS.md). Lokale Änderungen müssen vor

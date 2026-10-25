@@ -8,6 +8,7 @@ import { hasPermission } from '../rolePermissions'
 import './integrations.css'
 import ReferenceProviderPanel from './ReferenceProviderPanel'
 import ProviderPresetsPanel from './ProviderPresetsPanel'
+import ProviderEventsPanel from './ProviderEventsPanel'
 
 const labels: Record<string, string> = {
   calendar: 'Kalender',
@@ -77,12 +78,13 @@ export default function IntegrationStudio() {
         <Link to="/settings">Zurück zu Einstellungen</Link>
       </header>
       <ProviderPresetsPanel />
+      <ProviderEventsPanel />
       <div className="integration-notice">
         <strong>Sandbox für externe Anbieter</strong>
         <p>
           Kalender, Telefonie, Zahlungen, Transport und Webhook-Zustellungen sind lokale Tests. Keine externen
-          Buchungen, Geldbewegungen oder Nachrichten. Nur synthetische Angaben verwenden. Google, Microsoft,
-          Cal.com und Fonio sind mögliche Anbieter, keine aktiven Verbindungen.
+          Buchungen, Geldbewegungen oder Nachrichten. Nur synthetische Angaben verwenden. Microsoft, Cal.com
+          und Fonio sind mögliche Anbieter, keine aktiven Verbindungen.
         </p>
       </div>
       <ReferenceProviderPanel />

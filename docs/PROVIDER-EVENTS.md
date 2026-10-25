@@ -1,6 +1,6 @@
 # Echte Anbieterereignisse
 
-[Dokumentation](README.md) · [Integration Studio](INTEGRATIONS.md) · [Google Calendar](GOOGLE-CALENDAR.md)
+[Dokumentation](README.md) · [Integration Studio](INTEGRATIONS.md)
 
 Implementiert ist ein eingehender, mandantengetrennter Webhook-Empfang für **Stripe, Cal.com und Svix**. Die
 Einrichtung und die letzten 100 empfangenen Ereignisse stehen im Integration Studio. Berechtigung:
@@ -70,10 +70,9 @@ Deduplizierung und Empfangszeit gespeichert. Vollständige Bodies, Patientenanga
 nicht gespeichert oder angezeigt. Termine, Rechnungen und Transportaufträge werden nicht automatisch geändert.
 Die Metadaten reichen nicht für eine spätere Wiederverarbeitung vollständiger Events.
 
-Google Calendar hat eine separate [OAuth- und Kalenderanbindung](GOOGLE-CALENDAR.md) mit geprüftem
-Benachrichtigungskanal und lesendem Terminabruf. Microsoft Graph, Fonio, Twilio, Mollie und Uber Health
-benötigen weiterhin eigene Empfänger bzw. Abonnements/API-Rückprüfungen. Diese Anbieter werden hier nicht mit
-ungesicherten generischen Webhooks als verbunden dargestellt.
+Microsoft Graph, Fonio, Twilio, Mollie und Uber Health benötigen weiterhin eigene Empfänger bzw.
+Abonnements/API-Rückprüfungen. Diese Anbieter werden hier nicht mit ungesicherten generischen Webhooks als
+verbunden dargestellt.
 
 ## Offizielle Quellen (05.10.2026)
 
@@ -92,7 +91,5 @@ kostenloser Nutzung.
   prüfen.
 - [Mollie Testmodus](https://help.mollie.com/hc/en-us/articles/214041689-How-do-I-test-the-payment-methods-and-webhook-on-my-website):
   Testzahlungen ohne Abbuchung; Empfänger in JT Health noch offen.
-- [Google Calendar API](https://developers.google.com/workspace/calendar/api/guides/quota): Quoten und
-  Bedingungen prüfen; lesender Adapter implementiert, OAuth-Client und Kalenderfreigabe erforderlich.
 - [Twilio Trial](https://www.twilio.com/docs/usage/trials): aktuelle Laufzeit, Umfang und Testbeschränkungen
   prüfen; Adapter noch offen.

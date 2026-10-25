@@ -83,6 +83,7 @@ public class SecurityConfig {
                     // Dedicated controllers validate scoped opaque credentials independently.
                     "/api/connect/**",
                     "/api/reference-events",
+                    "/api/provider-events/*",
                     "/api/patient-portal",
                     "/api/patient-portal/**",
                     "/actuator/health",

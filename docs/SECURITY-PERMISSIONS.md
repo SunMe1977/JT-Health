@@ -105,7 +105,7 @@ Dokumentfreigabe kombiniert Permission und Eigentümerprüfung:
 | Audit                                         | `AUDIT_READ`; eigene Aktivitäten separat über `ACTIVITY_READ_SELF`                                                                |
 | KI-Modelle                                    | Lesen `AI_MODEL_READ`, Auswahl ändern `AI_PROVIDER_MANAGE`                                                                        |
 | Benutzer                                      | Listen `USER_READ`, Anlegen `USER_CREATE`, Ändern `USER_UPDATE`, Reset `USER_PASSWORD_RESET`; Rollenänderung zusätzlich geschützt |
-| Integration Studio / Google / Eventverwaltung | `SETTINGS_MANAGE`; externe Callbackpfade prüfen eigene Protokolle                                                                 |
+| Integration Studio / Eventverwaltung | `SETTINGS_MANAGE`; externe Callbackpfade prüfen eigene Protokolle                                                                 |
 | Portal                                        | Eigene Zugangstokens und persönliche Freigaben; keine pauschale Mitarbeiterfreigabe                                               |
 
 Wichtige Verwaltungsendpunkte:

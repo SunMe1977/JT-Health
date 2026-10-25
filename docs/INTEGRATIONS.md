@@ -1,8 +1,7 @@
 # Integration Studio und Patientenportal
 
 [Dokumentation](README.md) · [Anbietervorlagen](PROVIDER-PRESETS.md) ·
-[Referenzanbieter](REFERENCE-PROVIDER.md) · [Google Calendar](GOOGLE-CALENDAR.md) ·
-[Anbieterereignisse](PROVIDER-EVENTS.md)
+[Referenzanbieter](REFERENCE-PROVIDER.md) · [Anbieterereignisse](PROVIDER-EVENTS.md)
 
 Implementierungsstand vom 5. Oktober 2026 im bestehenden Backend, einschließlich lokaler Adapterergänzungen.
 Vor Übergabe oder Deployment Commit und Arbeitsverzeichnis prüfen; diese Seite bestätigt keine
@@ -10,11 +9,6 @@ Live-Aktivierung. Aufruf: **Einstellungen → Integration Studio**, URL `/integr
 `/patient-portal`, unabhängig von Mitarbeiterkonten.
 
 ## Funktionsumfang und klare Grenzen
-
-Google Calendar kann über [OAuth verbunden werden](GOOGLE-CALENDAR.md): Kalender auswählen, kommende Termine
-lesen und Änderungshinweise empfangen. Es erfolgt keine automatische Übernahme in den
-JT-Health-Praxiskalender. Echte Google-Zugangsdaten und Kalenderfreigabe sind für den Live-Betrieb weiterhin
-erforderlich.
 
 [Anbieterereignisse](PROVIDER-EVENTS.md) können von Stripe, Cal.com und Svix signaturgeprüft empfangen und als
 Metadaten angezeigt werden. Dafür müssen Betreiber den Webhook registrieren und den Signaturschlüssel im
@@ -25,8 +19,8 @@ Der optionale [verbundene Referenzanbieter](REFERENCE-PROVIDER.md) ergänzt die 
 In-Process-Sandbox um echte HTTP-Aufrufe, einen simulierten OAuth/PKCE-Ablauf, synthetische
 SMART/FHIR-Antworten und signierte Zustellungen mit Wiederholungen. PDF/OCR läuft lokal in einem isolierten
 Dienst. Quellengebundene Zusammenfassungen haben eine verpflichtende fachliche Prüfung. Die folgenden
-Sandbox-Verträge bleiben kompatibel; die Aktionen dieses Referenzanbieters bleiben simuliert. Google und der
-Event-Empfang sind davon getrennte Adapter.
+Sandbox-Verträge bleiben kompatibel; die Aktionen dieses Referenzanbieters bleiben simuliert. Der
+Event-Empfang ist davon ein getrennter Adapter.
 
 | Bereich          | Implementiert                                                                                                                                         | Externe Voraussetzung / verbleibende Grenze                                                                  |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -34,7 +28,7 @@ Event-Empfang sind davon getrennte Adapter.
 | API-Zugänge      | Einmalige Geheimnisse, SHA-256-Speicherung, Zwecke, Scopes, 30 Tage Laufzeit, Widerruf                                                                | Opaque Sandbox-Tokens, kein OAuth-Authorization-Server                                                       |
 | Entwicklerportal | API-Verträge, Beispiele, Fehlercodes, ausführbare Sandbox                                                                                             | Öffentliche Anbieterregistrierung separat zu entscheiden                                                     |
 | Webhooks         | Transaktionale Outbox, HMAC-Prüfbeispiel; optional echte HTTP-Zustellung zum Referenzanbieter, persistente Retry-Queue, signierter Telefonie-Callback | Festes internes Simulationsziel; keine frei wählbaren externen Callback-URLs                                 |
-| Kalender         | Free/busy, 10-Minuten-Hold, Überschneidungsschutz, Bestätigung, Stornierung                                                                           | Eigener Sandbox-Kalender; keine Synchronisierung mit Praxisterminen, Google, M365 oder Cal.com               |
+| Kalender         | Free/busy, 10-Minuten-Hold, Überschneidungsschutz, Bestätigung, Stornierung                                                                           | Eigener Sandbox-Kalender; keine Synchronisierung mit Praxisterminen, M365 oder Cal.com               |
 | Telefonie        | Rückrufmarker, Einwilligungsmarker, verpflichtende Übergabe → Übernahme → Abschluss                                                                   | Kein Fonio-/Telefonnetzanschluss und keine Gesprächsaufzeichnung                                             |
 | FHIR R4          | Collection-Export und bestätigter Textimport; Referenzanbieter mit Discovery, PKCE und synthetischem Patientenkontext                                 | Begrenzte SMART-Protokollsimulation, kein konformer vollständiger SMART/FHIR-Server und keine Zertifizierung |
 | Patientenbereich | Einmaleinladungen, TXT/PDF/OCR, Originalspeicherung, persönliche Freigaben, widerrufbare KI-Zustimmung, Quellenentwürfe und fachlicher Prüfschritt    | Keine automatische medizinische Freigabe, kein Selbstregistrierungs-/Identitätsdienst                        |

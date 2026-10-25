@@ -65,6 +65,7 @@ backend/test_output.txt
 .pilot/
 .env.pilot
 .env.integrations
+.env.provider-events
 pilot-mfa*.json
 *.otpauth
 

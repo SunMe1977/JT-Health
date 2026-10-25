@@ -20,7 +20,7 @@ Freigabe für echte Patientendaten.
 | Zugriff            | Übernehmer kann klonen, benötigte Branches sehen und vereinbarte Rechte ausüben   |
 
 Die Dokumentationsdurchsicht am 24.10.2026 fand lokal Commit `9649f58` vom 05.10.2026 sowie nicht eingecheckte
-Integrationsänderungen, insbesondere Google Calendar und Provider-Ereignisse. Das ist eine Momentaufnahme,
+Integrationsänderungen, insbesondere Provider-Ereignisse. Das ist eine Momentaufnahme,
 kein dauerhaft gültiger Releasebezeichner. Bei Übergabe neu erfassen und den vollständigen Stand abgleichen.
 
 Ein Repository-Link beweist keine fortbestehende Einladung oder Berechtigung. Zugriff mit dem tatsächlichen
@@ -59,7 +59,7 @@ Kontoinhaber, Rechnungen und aktive Konfigurationen sind noch einzutragen.
 | Kilo oder DeepSeek       | Externe Dokumentations-KI                          | Aktiver Anbieter, Modell, Key-Inhaber, Budget und Verträge              |
 | Whisper                  | Spracheingabe auf dem eigenen Server               | Dienstzustand, Modellvolume, Ressourcen; kein OpenAI-Key nötig          |
 | Backupziel / Alarmziel   | Wiederanlauf und Ausfallmeldung                    | Getrennte Konten, Schlüssel, Empfänger und überprüfter Zeitplan         |
-| Optionale Integrationen  | Google, Event-Empfänger, Referenzanbieter, PDF/OCR | Nur tatsächlich aktivierte Dienste und deren Secrets übergeben          |
+| Optionale Integrationen  | Event-Empfänger, Referenzanbieter, PDF/OCR | Nur tatsächlich aktivierte Dienste und deren Secrets übergeben          |
 
 Geheime Werte über einen geschützten Tresor oder einen vereinbarten sicheren Übergabeweg übertragen. In
 E-Mail, Repository und Übergabeprotokoll nur Zweck, Variablenname, Zuständigkeit und Speicherort festhalten.
@@ -77,7 +77,7 @@ oder Neuzuweisen ist getrennt von den folgenden Laufzeitabhängigkeiten zu entsc
 - **Browser-Spracherkennung:** eigenständige Browserfunktion; deren mögliche externe Verarbeitung nicht mit
   Whisper gleichsetzen.
 - **PDF/OCR und Referenzanbieter:** optionale selbst gehostete Dienste mit eigenen internen Schlüsseln.
-- **Google und Webhook-Anbieter:** optionale externe Konten mit gesonderter Konfiguration und Abnahme.
+- **Webhook-Anbieter:** optionale externe Konten mit gesonderter Konfiguration und Abnahme.
 
 Vor dem Abschalten eines API-Kontos den aktiven Provider und alle betroffenen Umgebungen prüfen. Ein
 Free-Modellname ist keine Zusage dauerhaft kostenfreien Betriebs.
